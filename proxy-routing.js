@@ -5,6 +5,7 @@
  */
 
 export const DEFAULT_BACKEND_TARGETS = Object.freeze({
+    onlineconf: 'http://localhost:8004',
     auth: 'http://localhost:8001',
     pin: 'http://localhost:8002',
     user: 'http://localhost:8003',
@@ -18,6 +19,8 @@ export const DEFAULT_BACKEND_TARGETS = Object.freeze({
  */
 export function resolveBackendService(pathname) {
     const path = String(pathname || '/').split('?')[0].replace(/\/+$/, '') || '/';
+
+    if (path === '/api/v1/onlineconf' || path.startsWith('/api/v1/onlineconf/')) return 'onlineconf';
 
     if (path === '/api/v1/auth' || path.startsWith('/api/v1/auth/')) {
         return 'auth';
@@ -52,6 +55,7 @@ export function createViteProxyConfig(targets) {
     const proxy = (target) => ({ target, changeOrigin: true });
 
     return {
+        '/api/v1/onlineconf': proxy(targets.onlineconf),
         '/api/v1/auth': proxy(targets.auth),
         '/api/v1/users/me': proxy(targets.user),
         '/api/v1/users': proxy(targets.pin),
@@ -71,10 +75,11 @@ export function createViteProxyConfig(targets) {
 export function resolveBackendTargets(env = {}) {
     if (env.API_MODE === 'mock') {
         const mockTarget = env.API_TARGET || 'http://localhost:3001';
-        return { auth: mockTarget, pin: mockTarget, user: mockTarget };
+        return { onlineconf: env.ONLINECONF_API_TARGET || DEFAULT_BACKEND_TARGETS.onlineconf, auth: mockTarget, pin: mockTarget, user: mockTarget };
     }
 
     return {
+        onlineconf: env.ONLINECONF_API_TARGET || DEFAULT_BACKEND_TARGETS.onlineconf,
         auth: env.AUTH_API_TARGET || DEFAULT_BACKEND_TARGETS.auth,
         pin: env.PIN_API_TARGET || DEFAULT_BACKEND_TARGETS.pin,
         user: env.USER_API_TARGET || DEFAULT_BACKEND_TARGETS.user,

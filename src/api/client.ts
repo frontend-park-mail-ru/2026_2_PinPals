@@ -9,7 +9,7 @@ function getCsrfToken() {
     return cookie ? decodeURIComponent(cookie.slice('csrf_token='.length)) : '';
 }
 
-export async function apiRequest<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+export async function apiRequest<T = unknown>(path: string, options: RequestInit = {}, onResponse?: (response: Response) => void): Promise<T> {
     const headers = new Headers(options.headers);
     headers.set('Accept', 'application/json');
 
@@ -43,7 +43,12 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
         window.dispatchEvent(new Event('app:auth-expired'));
     }
 
-    if (response.status === 204) {
+    if (response.ok && /^\/api\/v1\/auth\/(login|logout|register)$/.test(path)) {
+        window.dispatchEvent(new Event('app:session-changed'));
+    }
+
+    onResponse?.(response);
+    if (response.status === 204 || (response.status === 304 && headers.has('If-None-Match'))) {
         return null as T;
     }
 

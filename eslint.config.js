@@ -10,6 +10,7 @@ const sharedRules = {
 
 export default [
     eslint.configs.recommended,
+    { files: ['src/sw.js'], languageOptions: { globals: { __PICKKING_PRECACHE_URLS__: 'readonly' } } },
     ...tseslint.configs.recommended,
     {
         files: ['src/**/*.{js,ts}', 'server.js', 'server.dev.js', 'vite.config.js', 'eslint.config.js'],

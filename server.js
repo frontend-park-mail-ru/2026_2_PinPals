@@ -16,8 +16,9 @@ const apiMode = String(process.env.API_MODE || 'backend').trim().toLowerCase();
 const mockApiPort = Number(process.env.MOCK_API_PORT) || 3001;
 const mockApiTarget = process.env.API_TARGET || `http://127.0.0.1:${mockApiPort}`;
 const backendTargets = apiMode === 'mock'
-    ? { auth: mockApiTarget, pin: mockApiTarget, user: mockApiTarget }
+    ? { onlineconf: process.env.ONLINECONF_API_TARGET || DEFAULT_BACKEND_TARGETS.onlineconf, auth: mockApiTarget, pin: mockApiTarget, user: mockApiTarget }
     : {
+        onlineconf: process.env.ONLINECONF_API_TARGET || DEFAULT_BACKEND_TARGETS.onlineconf,
         auth: process.env.AUTH_API_TARGET || DEFAULT_BACKEND_TARGETS.auth,
         pin: process.env.PIN_API_TARGET || DEFAULT_BACKEND_TARGETS.pin,
         user: process.env.USER_API_TARGET || DEFAULT_BACKEND_TARGETS.user,
@@ -58,8 +59,24 @@ app.use((req, res, next) => {
     return next();
 });
 
-// Статика из production-сборки Vite.
+// Check deep links before static middleware can serve an admin HTML document.
+app.use('/admin', async (req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/assets/')) return next();
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+        const session = await fetch(new URL('/api/v1/onlineconf/admin/me', backendTargets.onlineconf), {
+            headers: { cookie: req.headers.cookie || '' }, signal: AbortSignal.timeout(4000),
+        });
+        await session.body?.cancel();
+        res.status(session.ok ? 200 : session.status);
+    } catch {
+        res.status(503);
+    }
+    res.sendFile(path.join(__dirname, 'dist/admin/index.html'));
+});
 app.use(express.static(path.join(__dirname, 'dist')));
+
+app.use('/internal', (_req, res) => res.sendStatus(404));
 
 // SPA fallback.
 app.get('*any', (req, res) => {

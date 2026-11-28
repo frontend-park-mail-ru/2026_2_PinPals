@@ -10,14 +10,15 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env scripts/dev.js",
     "dev:server": "node --env-file-if-exists=.env server.dev.js",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && npm run build:admin",
     "preview": "vite preview",
     "start": "node --env-file-if-exists=.env server.js",
-    "lint": "eslint \"src/**/*.{js,ts}\" server.js server.dev.js vite.config.js eslint.config.js",
+    "lint": "eslint \"src/**/*.{js,ts}\" server.js server.dev.js vite.config.js eslint.config.js && eslint \"admin/**/*.ts\"",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "dev:mock": "node --env-file-if-exists=.env server.dev.js",
-    "dev:frontend": "vite"
+    "dev:frontend": "vite",
+    "build:admin": "vite build --config admin/vite.config.js"
   },
   "dependencies": {
     "express": "^5.3.0",

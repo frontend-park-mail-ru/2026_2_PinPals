@@ -129,7 +129,7 @@ export class SavedPinsPicker {
             grid.append(fragment);
             this.updateCount();
         } catch (cause: unknown) {
-            grid.classList.remove('is-empty')
+            grid.classList.remove('is-empty');
             if (this.isDestroyed || !this.element?.isConnected) return;
             grid.textContent = '';
             if (error) {

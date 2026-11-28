@@ -43,7 +43,7 @@ function offlineServiceWorkerPlugin() {
             const precacheFiles = [...new Set(['/', '/index.html', ...builtFiles, ...publicFiles])];
 
             const workerTemplate = readFileSync(path.join(__dirname, 'src/sw.js'), 'utf-8');
-            const cacheMarker = "'__PICKKING_CACHE_NAME__'";
+            const cacheMarker = '\'' + '__PICKKING_CACHE_NAME__' + '\'';
             const precacheMarker = '__PICKKING_PRECACHE_URLS__';
 
             if (workerTemplate.split(cacheMarker).length - 1 !== 1) {
@@ -106,6 +106,18 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [
+            {
+                name: 'admin-dev-routes',
+                configureServer(server) {
+                    server.middlewares.use((request, _response, next) => {
+                        const pathname = request.url?.split('?')[0] || '';
+                        if (/^\/admin(?:\/|$)/.test(pathname) && !path.extname(pathname)) {
+                            request.url = '/admin/index.html';
+                        }
+                        next();
+                    });
+                },
+            },
             babelTypeScriptPlugin(),
             handlebarsPlugin(),
             offlineServiceWorkerPlugin(),

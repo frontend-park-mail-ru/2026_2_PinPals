@@ -1,3 +1,4 @@
+import { startOnlineConf } from './api/onlineconf';
 import './app.scss';
 import { routes } from './routes';
 import type { AppRoute, Router } from './routes';
@@ -218,7 +219,7 @@ window.addEventListener('click', (event) => {
     if (
         targetLink &&
         href &&
-        href.startsWith('/') &&
+        href.startsWith('/') && !/^\/admin(?:\/|$)/.test(href) &&
         targetLink.target !== '_blank'
     ) {
         event.preventDefault();
@@ -235,6 +236,8 @@ window.addEventListener('popstate', () => {
     lastRenderedSearch = window.location.search;
     renderPage();
 });
+
+startOnlineConf();
 
 // Первый рендер при загрузке страницы
 renderPage();

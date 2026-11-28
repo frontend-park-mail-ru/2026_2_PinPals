@@ -1,3 +1,4 @@
+import { getPageSize, canLike, onLikesChange } from '../../api/onlineconf';
 
 import './PinPage.scss';
 import { resolveImageUrl, resolveAvatarUrl, DEFAULT_AVATAR_URL } from '../../api/user';
@@ -69,6 +70,9 @@ export class PinPage {
         this.recommendationsObservers = [];
     }
 
+    private unsubscribeLikes?: () => void;
+    private likesRequest = 0;
+
     render() {
         const backUrl = this.router?.getBackUrl('/home') || '/home';
         const wrapper = document.createElement('div');
@@ -76,6 +80,8 @@ export class PinPage {
         this.element = wrapper.firstElementChild as DomRoot;
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
+        this.unsubscribeLikes = onLikesChange(() => { void this.refreshLikes(); });
+        this.updateLike();
         this.setupEvents();
         void this.loadData();
         return this.element;
@@ -106,21 +112,9 @@ export class PinPage {
 
     /** Загружает лайки и комментарии с backend. */
     async loadPinDetails() {
-        const [likesResult, commentsResult] = await Promise.allSettled([
-            // Используем контрактный метод получения статистики лайков
-            fetchPinLikesStatistics(this.pinId),
-            fetchPinComments(this.pinId),
-        ]);
+        void this.refreshLikes();
+        const [commentsResult] = await Promise.allSettled([fetchPinComments(this.pinId)]);
         if (this.isDestroyed || !this.element?.isConnected) return;
-
-        if (likesResult.status === 'fulfilled') {
-            // Наш бэкенд возвращает likes_count и liked_by_me
-            this.interactions.likes_count = likesResult.value.likes_count;
-            this.interactions.is_liked = Boolean(likesResult.value.liked_by_me ?? likesResult.value.is_liked ?? false);
-            this.updateLike();
-        } else {
-            this.showActionMessage('Не удалось загрузить статистику лайков.');
-        }
 
         if (commentsResult.status === 'fulfilled') {
             this.comments = commentsResult.value;
@@ -192,7 +186,7 @@ export class PinPage {
      * Две независимые бесконечные ленты рекомендаций
      */
     async loadRecommendations() {
-        const PAGE_SIZE = 30;
+
         const BATCH_SIZE = 8;
 
         const sideBox = this.element?.querySelector('#pinSideRecommendations');
@@ -240,64 +234,18 @@ export class PinPage {
 
             if (!pagePromise) {
                 pagePromise = (async () => {
-                    const data = await fetchPins(PAGE_SIZE, nextCursor);
+                    const data = await fetchPins(await getPageSize(), nextCursor);
                     if (this.isDestroyed || !this.element?.isConnected) return;
 
-                    const raw = data.pins || [];
-                    if (!raw.length) {
-                        // Конец выдачи: начинаем новый цикл с первой страницы,
-                        // чтобы бесконечная лента не останавливалась на последнем пине.
-                        if (seen.size <= 1) {
-                            hasMore = false;
-                            return;
-                        }
-                        seen.clear();
-                        seen.add(this.pinId);
-                        nextCursor = null;
-                        const restarted = await fetchPins(PAGE_SIZE, null);
-                        if (this.isDestroyed || !this.element?.isConnected) return;
-                        const restartedPins = restarted.pins || [];
-                        if (!restartedPins.length) {
-                            hasMore = false;
-                            return;
-                        }
-                        nextCursor = restarted.next_cursor ?? null;
-                        const restartedFresh = restartedPins.filter((pin) => !seen.has(String(pin.pin_id)));
-                        if (!restartedFresh.length) {
-                            hasMore = false;
-                            return;
-                        }
-                        restartedFresh.forEach((pin) => seen.add(String(pin.pin_id)));
-                        queue.push(...restartedFresh);
-                        return;
-                    }
-
                     nextCursor = data.next_cursor ?? null;
-                    let fresh = raw.filter((pin) => !seen.has(String(pin.pin_id)));
-
-                    // Все пины текущего цикла уже показаны: начинаем следующий,
-                    // но по-прежнему исключаем открытый пин из рекомендаций.
-                    if (!fresh.length) {
-                        seen.clear();
-                        seen.add(this.pinId);
-                        nextCursor = null;
-                        const restarted = await fetchPins(PAGE_SIZE, null);
-                        if (this.isDestroyed || !this.element?.isConnected) return;
-                        const restartedPins = restarted.pins || [];
-                        if (!restartedPins.length) {
-                            hasMore = false;
-                            return;
+                    hasMore = nextCursor !== null;
+                    for (const pin of data.pins || []) {
+                        const id = String(pin.pin_id);
+                        if (!seen.has(id)) {
+                            seen.add(id);
+                            queue.push(pin);
                         }
-                        nextCursor = restarted.next_cursor ?? null;
-                        fresh = restartedPins.filter((pin) => !seen.has(String(pin.pin_id)));
                     }
-
-                    if (!fresh.length) {
-                        hasMore = false;
-                        return;
-                    }
-                    fresh.forEach((pin) => seen.add(String(pin.pin_id)));
-                    queue.push(...fresh);
                 })().finally(() => {
                     pagePromise = null;
                 });
@@ -308,9 +256,10 @@ export class PinPage {
 
         const appendBatch = async (container: Element, count = BATCH_SIZE) => {
             let remaining = count;
-            while (remaining > 0 && hasMore && !this.isDestroyed && this.element?.isConnected) {
+            while (remaining > 0 && (hasMore || queue.length) && !this.isDestroyed && this.element?.isConnected) {
                 if (!queue.length) await ensureQueue();
-                if (!queue.length) break;
+                if (!queue.length && !hasMore) break;
+                if (!queue.length) continue;
                 const portion = queue.splice(0, Math.min(remaining, queue.length));
                 appendTo(container, portion);
                 remaining -= portion.length;
@@ -341,7 +290,7 @@ export class PinPage {
                     .finally(() => {
                         // Повторное наблюдение важно, если после вставки карточек
                         // sentinel всё ещё остаётся в зоне rootMargin.
-                        if (!this.isDestroyed && sentinel.isConnected) {
+                        if (!this.isDestroyed && sentinel.isConnected && (hasMore || queue.length)) {
                             observer.unobserve(sentinel);
                             observer.observe(sentinel);
                         }
@@ -459,7 +408,23 @@ export class PinPage {
         }
     }
 
+    private async refreshLikes() {
+        const request = ++this.likesRequest;
+        this.interactions = { is_liked: false, likes_count: 0 };
+        this.updateLike();
+        if (!canLike() || !this.pin) return;
+        try {
+            const stats = await fetchPinLikesStatistics(this.pinId);
+            if (this.isDestroyed || request !== this.likesRequest || !canLike()) return;
+            this.interactions = { is_liked: Boolean(stats.liked_by_me ?? stats.is_liked), likes_count: stats.likes_count };
+            this.updateLike();
+        } catch {
+            if (request === this.likesRequest && canLike()) this.showActionMessage('Не удалось загрузить статистику лайков.');
+        }
+    }
+
     async changeLike() {
+        if (!canLike()) return;
         if (localStorage.getItem('isAuth') !== 'true') {
             this.showActionMessage('Войдите в аккаунт, чтобы поставить лайк.');
             return;
@@ -562,6 +527,7 @@ export class PinPage {
     updateLike() {
         const button = this.element?.querySelector<HTMLButtonElement>('[data-action="like"]');
         if (!button) return;
+        button.hidden = !canLike();
         button.classList.toggle('is-active', Boolean(this.interactions.is_liked));
         button.querySelector('[data-like-count]').textContent = String(this.interactions.likes_count || 0);
         button.setAttribute('aria-pressed', String(Boolean(this.interactions.is_liked)));
@@ -622,6 +588,7 @@ export class PinPage {
 
     /** Очищает таймеры и ресурсы страницы. */
     destroy() {
+        this.unsubscribeLikes?.();
         this.isDestroyed = true;
         clearTimeout(this.loadingTimer);
         this.recommendationsObservers.forEach((observer) => observer.disconnect());

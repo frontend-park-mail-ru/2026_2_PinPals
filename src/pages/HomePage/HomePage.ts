@@ -1,3 +1,4 @@
+import { getPageSize } from '../../api/onlineconf';
 
 import './HomePage.scss';
 import { fetchPins } from '../../api/user';
@@ -6,8 +7,6 @@ import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
 import type { Pin, PinCursor } from '../../types/models';
 import type { Router } from '../../routes';
-
-const PAGE_SIZE = 30;
 
 export class HomePage {
     router?: Router;
@@ -61,24 +60,12 @@ export class HomePage {
             isLoading = true;
 
             try {
-                const data = await fetchPins(PAGE_SIZE, nextCursor);
+                const data = await fetchPins(await getPageSize(), nextCursor);
                 const pins = data.pins || [];
 
-                if (!pins.length) {
-                    // Совсем пустая лента: больше не запрашиваем.
-                    if (nextCursor === null) {
-                        hasMore = false;
-                        return;
-                    }
-                    // Дошли до конца: следующий запрос начнёт ленту заново.
-                    nextCursor = null;
-                    return;
-                }
-
                 appendPins(pins);
-                // Если next_cursor пришёл пустым, курсор остаётся null,
-                // и следующая порция снова начнётся с самого начала. Лента бесконечная.
                 nextCursor = data.next_cursor ?? null;
+                hasMore = nextCursor !== null;
             } catch (error: unknown) {
                 hasMore = false;
                 if (loadError) {

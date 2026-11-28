@@ -27,6 +27,7 @@ self.addEventListener('fetch', (event) => {
 
     // Не сохраняем API и пользовательские загрузки: там могут быть личные данные.
     if (request.method !== 'GET' || url.origin !== self.location.origin
+        || url.pathname === '/admin' || url.pathname.startsWith('/admin/')
         || url.pathname.startsWith('/api/') || url.pathname.startsWith('/images/')) {
         return;
     }

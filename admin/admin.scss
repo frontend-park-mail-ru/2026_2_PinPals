@@ -1,0 +1,662 @@
+/* Подключение локального шрифта Unkempt */
+@font-face {
+    font-family: 'Unkempt';
+    src: url('/fonts/Unkempt-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Unkempt';
+    src: url('/fonts/Unkempt-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Подключение локального шрифта Palanquin */
+@font-face {
+    font-family: 'Palanquin';
+    src: url('/fonts/Palanquin-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Palanquin';
+    src: url('/fonts/Palanquin-Medium.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --color-back:            #FFFFFC;   /* основной фон */
+    --color-input:           #F0F2F1;   /* светло-зелёный (рамки, инпуты) */
+    --color-input-focus:     #d8e0dd;
+    --color-search:          #C9E3D8; /* зелёный при фокусе */
+    --color-accent:          #85A696;   /* тёмно-зелёный (текст, ссылки) */
+    --color-text:            #665140;   /* коричневый (лого, кнопки) */
+    --color-active:          #46382C;   /* коричневый hover */
+    --color-error:            #FF3F3F;   /* ошибки, крестик hover */
+    --color-gray-light:       #F0F0F0;   /* заглушка картинки */
+
+    --overlay-shadow:        rgba(0, 0, 0, 0.50);   /* затемнение модалок */
+    --overlay-menu:          rgba(255, 255, 252, 0.8); /* фон сайдбара */
+    --overlay-menu-active:   rgba(70, 56, 44, 0.35);
+    --overlay-input:         rgba(70, 56, 44, 0.5);
+
+    --font-main:             'Palanquin', sans-serif;
+    --font-logo:             'Unkempt', cursive;
+}
+
+/* =========================================
+   ОБЩИЕ НАСТРОЙКИ
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-back);
+    color: var(--color-text);
+    font-family: var(--font-main);
+}
+
+a {
+    color: var(--color-accent);
+    transition: color 0.2s ease;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: var(--font-main);
+}
+
+
+/* =========================================
+   ШАПКА
+========================================= */
+
+.admin-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    background-color: var(--color-back);
+    border-bottom: 3px solid var(--color-accent);
+    box-sizing: border-box;
+    z-index: 100;
+}
+
+
+/* Логотип и название */
+
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.admin-logo {
+    height: 48px;
+    width: auto;
+    object-fit: contain;
+}
+
+.admin-brand-name {
+    font-family: var(--font-logo);
+    font-size: 36px;
+    font-weight: 700;
+
+    color: var(--color-text);
+}
+
+.admin-brand-divider {
+    height: 32px;
+    width: 1px;
+
+    background-color: var(--color-search);
+
+    margin: 0 6px;
+}
+
+.admin-brand-section {
+    font-family: var(--font-main);
+    font-size: 20px;
+    font-weight: 600;
+
+    color: var(--color-accent);
+}
+
+
+/* Кнопка возврата */
+
+.admin-back-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    min-height: 44px;
+    border-radius: 20px;
+    color: var(--color-text);
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.admin-back-link:hover {
+    background-color: var(--color-search);
+    color: var(--color-active);
+}
+
+
+/* =========================================
+   ОСНОВНАЯ ОБЛАСТЬ
+========================================= */
+
+.shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 32px;
+    max-width: 1500px;
+
+    padding: 32px 40px;
+    padding-top: 110px; // отступ под шапку
+
+    margin: 0 auto;
+    min-height: 100vh;
+}
+
+/* =========================================
+   БОКОВАЯ НАВИГАЦИЯ
+========================================= */
+
+.admin-nav {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    padding: 12px;
+
+    height: fit-content;
+
+    background-color: var(--overlay-menu);
+
+    border: 1px solid var(--color-search);
+
+    border-radius: 20px;
+}
+
+.admin-nav a {
+    display: flex;
+    align-items: center;
+
+    min-height: 46px;
+
+    padding: 10px 16px;
+
+    border-radius: 12px;
+
+    color: var(--color-text);
+
+    font-size: 16px;
+    font-weight: 500;
+
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.admin-nav a:hover {
+    background-color: var(--color-input);
+}
+
+.admin-nav a[aria-current="page"] {
+    background-color: var(--color-search);
+
+    color: var(--color-active);
+
+    font-weight: 700;
+}
+
+
+/* =========================================
+   ОСНОВНОЙ КОНТЕНТ
+========================================= */
+
+.admin-main {
+    min-width: 0;
+    width: 100%;
+    padding: 8px 0;
+}
+
+.admin-main h1 {
+    font-size: 32px;
+    line-height: 1.2;
+
+    font-weight: 600;
+
+    color: var(--color-text);
+
+    margin: 0 0 24px;
+}
+
+.admin-main h2 {
+    font-size: 24px;
+    font-weight: 600;
+
+    color: var(--color-text);
+
+    margin: 32px 0 16px;
+}
+
+.admin-main h3 {
+    font-size: 19px;
+    font-weight: 600;
+
+    margin: 24px 0 12px;
+}
+
+.admin-main p {
+    color: var(--color-text);
+}
+
+
+/* =========================================
+   ФОРМЫ
+========================================= */
+
+.admin-main form {
+    display: grid;
+
+    gap: 16px;
+
+    margin: 20px 0;
+
+    max-width: 700px;
+}
+
+.admin-main label {
+    display: grid;
+    gap: 6px;
+
+    color: var(--color-text);
+
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.admin-main input:not([type="checkbox"]),
+.admin-main select,
+.admin-main textarea {
+    width: 100%;
+    min-width: 0;
+
+    padding: 11px 14px;
+
+    border: 1px solid var(--color-input-focus);
+
+    border-radius: 12px;
+
+    outline: none;
+
+    background-color: var(--color-input);
+
+    color: var(--color-text);
+
+    font-size: 16px;
+
+    transition: all 0.2s ease;
+}
+
+.admin-main input:focus,
+.admin-main select:focus,
+.admin-main textarea:focus {
+    border-color: var(--color-accent);
+
+    background-color: var(--color-back);
+
+    box-shadow: 0 0 0 3px rgba(133, 166, 150, 0.15);
+}
+
+.admin-main textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.admin-main input[type="checkbox"] {
+    accent-color: var(--color-accent);
+    width: 17px;
+    height: 17px;
+}
+
+
+/* =========================================
+   FIELDSET
+========================================= */
+
+.admin-main fieldset {
+    padding: 18px;
+
+    border: 1px solid var(--color-search);
+
+    border-radius: 16px;
+
+    background-color: rgba(240, 242, 241, 0.45);
+}
+
+.admin-main legend {
+    padding: 0 8px;
+
+    font-size: 17px;
+    font-weight: 600;
+
+    color: var(--color-text);
+}
+
+.admin-main fieldset label,
+.admin-main .check {
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    margin: 6px 16px 6px 0;
+
+    font-weight: 400;
+}
+
+
+/* =========================================
+   КНОПКИ
+========================================= */
+
+.admin-main button,
+.admin-main .button {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: fit-content;
+
+    min-height: 42px;
+
+    padding: 9px 20px;
+
+    border: none;
+
+    border-radius: 14px;
+
+    background-color: var(--color-text);
+
+    color: var(--color-back);
+
+    font-size: 16px;
+    font-weight: 500;
+
+    cursor: pointer;
+
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.admin-main button:hover,
+.admin-main .button:hover {
+    background-color: var(--color-active);
+}
+
+.admin-main button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.admin-main button.secondary {
+    background-color: var(--color-input);
+
+    color: var(--color-text);
+}
+
+.admin-main button.secondary:hover {
+    background-color: var(--color-search);
+}
+
+
+/* =========================================
+   ФИЛЬТРЫ И ДЕЙСТВИЯ
+========================================= */
+
+.admin-main .filters,
+.admin-main .actions {
+    display: flex;
+
+    flex-wrap: wrap;
+
+    align-items: end;
+
+    gap: 12px;
+}
+
+.admin-main .filters {
+    padding: 18px;
+
+    background-color: var(--color-input);
+
+    border-radius: 16px;
+
+    margin-bottom: 24px;
+}
+
+.admin-main .filters label {
+    flex: 1;
+    min-width: 140px;
+}
+
+
+/* =========================================
+   ТАБЛИЦЫ
+========================================= */
+
+.admin-main table {
+    width: 100%;
+
+    border-collapse: separate;
+    border-spacing: 0;
+
+    overflow: hidden;
+
+    background-color: var(--color-back);
+
+    border: 1px solid var(--color-search);
+
+    border-radius: 16px;
+
+    margin: 20px 0;
+}
+
+.admin-main th,
+.admin-main td {
+    padding: 13px 16px;
+
+    text-align: left;
+
+    border-bottom: 1px solid var(--color-input);
+
+    overflow-wrap: anywhere;
+}
+
+.admin-main th {
+    background-color: var(--color-input);
+
+    color: var(--color-text);
+
+    font-weight: 700;
+}
+
+.admin-main tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-main tbody tr:hover {
+    background-color: rgba(201, 227, 216, 0.25);
+}
+
+
+/* =========================================
+   ИСТОРИЯ И РАСКРЫВАЮЩИЕСЯ БЛОКИ
+========================================= */
+
+.admin-main details {
+    margin: 12px 0;
+
+    padding: 16px 20px;
+
+    border: 1px solid var(--color-search);
+
+    border-radius: 14px;
+
+    background-color: var(--color-back);
+}
+
+.admin-main summary {
+    cursor: pointer;
+
+    color: var(--color-text);
+
+    font-weight: 600;
+}
+
+.admin-main details[open] {
+    background-color: rgba(240, 242, 241, 0.45);
+}
+
+.admin-main pre {
+    padding: 16px;
+
+    border-radius: 12px;
+
+    background-color: var(--color-input);
+
+    color: var(--color-text);
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    font: 13px/1.6 monospace;
+
+    overflow-x: auto;
+}
+
+
+/* =========================================
+   СООБЩЕНИЯ И ОШИБКИ
+========================================= */
+
+.admin-main [role="alert"] {
+    padding: 14px 18px;
+
+    border-radius: 12px;
+
+    background-color: rgba(255, 63, 63, 0.08);
+
+    color: var(--color-error);
+}
+
+.admin-main small {
+    color: var(--color-accent);
+}
+
+
+/* =========================================
+   АДАПТИВНОСТЬ
+========================================= */
+
+@media (max-width: 900px) {
+
+    .shell {
+        grid-template-columns: 1fr;
+
+        padding: 24px;
+        gap: 20px;
+    }
+
+    .admin-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .admin-nav a {
+        flex: 0 0 auto;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .admin-header {
+        height: 70px;
+        padding: 0 12px;
+    }
+
+    .admin-logo {
+        height: 38px;
+    }
+
+    .admin-brand-name {
+        font-size: 25px;
+    }
+
+    .admin-brand-section {
+        font-size: 15px;
+    }
+
+    .admin-brand-divider {
+        margin: 0 2px;
+        height: 24px;
+    }
+
+    .admin-back-link {
+        padding: 8px 10px;
+        min-height: 38px;
+        font-size: 13px;
+    }
+
+    .shell {
+        padding: 18px 14px;
+    }
+
+    .admin-main h1 {
+        font-size: 26px;
+    }
+
+    .admin-main table {
+        display: block;
+        overflow-x: auto;
+    }
+
+    .admin-nav a {
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+
+}
