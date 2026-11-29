@@ -20,9 +20,9 @@
     <div class="header-right">
         {{#if isAuth}}
             <div class="user-menu-wrapper">
-                <div class="user-avatar" title="Профиль">
+                <button type="button" class="user-avatar" title="Профиль" aria-label="Меню профиля" aria-expanded="false">
                     <img src="{{userAvatarUrl}}" alt="">
-                </div>
+                </button>
                 <div class="user-dropdown">
                     <div class="user-name">{{userName}}</div>
                     <a class="btn-profile-menu" href="/profile">Профиль</a>
@@ -30,8 +30,8 @@
                 </div>
             </div>
         {{else}}
-            <a class="btn-header btn-login-header" href="/login" style="display: flex; align-items: center; text-decoration: none;">Вход</a>
-            <a class="btn-header btn-register-header" href="/signup" style="display: flex; align-items: center; text-decoration: none;">Регистрация</a>
+            <a class="btn-header btn-login-header" href="/login">Вход</a>
+            <a class="btn-header btn-register-header" href="/signup">Регистрация</a>
         {{/if}}
     </div>
 </header>

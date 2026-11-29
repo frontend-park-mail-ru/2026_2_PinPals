@@ -1,7 +1,7 @@
 .profile-edit-page {
     min-height: 100vh;
     box-sizing: border-box;
-    padding-top: 92px;
+    padding-top: calc(var(--header-height) + 12px);
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-main), sans-serif;
@@ -43,6 +43,7 @@
 }
 
 .profile-edit-actions .btn {
+    box-sizing: border-box;
     width: auto;
     min-width: 140px;
     display: inline-flex;
@@ -264,6 +265,7 @@
     }
     .profile-avatar-actions {
         flex-direction: row;
+        flex-wrap: wrap;
     }
     .profile-avatar-actions .btn {
         width: 100%;

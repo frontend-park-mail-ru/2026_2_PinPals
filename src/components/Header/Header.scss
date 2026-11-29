@@ -3,7 +3,7 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 80px;
+    height: var(--header-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -51,6 +51,9 @@
 }
 
 .btn-header {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
     font-family: 'Palanquin', sans-serif;
     font-size: 20px;
     font-weight: 500;
@@ -88,6 +91,9 @@
 }
 
 .user-avatar {
+    display: block;
+    box-sizing: border-box;
+    padding: 0;
     width: 48px;
     height: 48px;
     border-radius: 50%;
@@ -105,9 +111,15 @@
     object-fit: cover;
 }
 
+.user-avatar img[src="/img/default-avatar.svg"] {
+    box-sizing: border-box;
+    padding: 4px;
+    object-fit: contain;
+}
+
 .user-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
+  top: 100%;
   right: 0;
   min-width: 200px;
   max-width: 260px;
@@ -127,8 +139,7 @@
   box-sizing: border-box;
 }
 
-.user-menu-wrapper:hover .user-dropdown,
-.user-dropdown:hover {
+.user-avatar[aria-expanded="true"] + .user-dropdown {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -184,20 +195,6 @@
     background-color: #524030;
 }
 
-@media (max-width: 768px) {
-    .home-header {
-        padding: 0 12px;
-    }
-
-    .header-center {
-        padding: 0 16px;
-    }
-
-    .logo-text-small {
-        font-size: 22px;
-    }
-}
-
 .header-left-group {
     display: flex;
     align-items: center;
@@ -222,4 +219,23 @@
 .header-back .icon {
     width: 26px;
     height: 26px;
+}
+
+@media (max-width: 1024px) {
+    .home-header {
+        padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+        border-bottom: 2px solid var(--color-search);
+    }
+
+    .header-center,
+    .btn-register-header { display: none; }
+
+    .header-left-group { gap: 4px; }
+    .header-back, .logo-img-small, .user-avatar { width: 44px; height: 44px; }
+    .logo-text-small { font-size: 32px; }
+    .btn-login-header { height: 44px; padding-inline: 16px; }
+
+    .search-page .header-left { display: none; }
+    .search-page .header-center { display: flex; padding: 0 8px; }
+    .search-page .search-input { height: 44px; font-size: 16px; }
 }

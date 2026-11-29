@@ -1,7 +1,7 @@
 .board-page {
     min-height: 100vh;
     box-sizing: border-box;
-    padding-top: 80px;
+    padding-top: var(--header-height);
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-main), sans-serif;

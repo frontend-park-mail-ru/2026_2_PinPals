@@ -7,11 +7,11 @@ import {
     fetchUserPublicDesks,
     fetchUserSavedPins,
     fetchMyDesks,
-    setUserSubscription,
     resolveAvatarUrl,
     DEFAULT_AVATAR_URL
 } from '../../api/user';
 import { Header } from '../../components/Header/Header';
+import { bindSubscriptionButton } from '../../components/SubscriptionButton/bindSubscriptionButton';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { BoardCard } from '../../components/BoardCard/BoardCard';
 import template from './ProfilePage.hbs';
@@ -259,7 +259,13 @@ export class ProfilePage {
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
         if (this.userId) {
-            this.setupSubscriptionButton(this.userId);
+            bindSubscriptionButton({
+                authorId: this.userId,
+                button: this.element.querySelector('.profile-subscription'),
+                errorMessage: this.element.querySelector('.profile-subscription-error'),
+                router: this.router,
+                signal: this.subscriptionEvents.signal,
+            });
             return;
         }
         this.element.querySelector('#profileActionButton').addEventListener('click', () => {
@@ -271,46 +277,6 @@ export class ProfilePage {
         });
     }
 
-    private setupSubscriptionButton(authorId: string): void {
-        const button = this.element.querySelector<HTMLButtonElement>('.profile-subscription');
-        if (!button) return;
-        const errorMessage = this.element.querySelector('.profile-subscription-error');
-        const subscriptionKey = (viewerId: string) => `subscription:${viewerId}:${authorId}`;
-        const refresh = () => {
-            const viewerId = localStorage.getItem('userId');
-            button.hidden = viewerId === authorId;
-            const subscribed = viewerId && localStorage.getItem(subscriptionKey(viewerId)) === 'true';
-            button.classList.toggle('btn-first', !subscribed);
-            button.classList.toggle('btn-second', subscribed);
-            button.textContent = subscribed ? 'Вы подписаны' : 'Подписаться';
-        };
-        refresh();
-        const options = { signal: this.subscriptionEvents.signal };
-        window.addEventListener('storage', refresh, options);
-        window.addEventListener('app:subscription-changed', refresh, options);
-        button.addEventListener('click', async () => {
-            const viewerId = localStorage.getItem('userId');
-            if (!viewerId || localStorage.getItem('isAuth') !== 'true') {
-                this.router?.navigateTo('/login');
-                return;
-            }
-            const key = subscriptionKey(viewerId);
-            const subscribe = localStorage.getItem(key) !== 'true';
-            button.disabled = true;
-            errorMessage.hidden = true;
-            try {
-                await setUserSubscription(authorId, subscribe);
-                if (subscribe) localStorage.setItem(key, 'true');
-                else localStorage.removeItem(key);
-                window.dispatchEvent(new Event('app:subscription-changed'));
-            } catch (error: unknown) {
-                errorMessage.textContent = getErrorMessage(error) || 'Не удалось изменить подписку.';
-                errorMessage.hidden = false;
-            } finally {
-                button.disabled = false;
-            }
-        }, options);
-    }
 
     /** Обновляет шапку после изменения авторизации. */
     refreshHeader() {

@@ -1,6 +1,6 @@
 .profile-page {
     min-height: 100vh;
-    padding-top: 82px;
+    padding-top: var(--header-height);
     box-sizing: border-box;
     background: var(--color-back);
     color: var(--color-text);
@@ -217,6 +217,9 @@
 }
 
 @media (max-width: 650px) {
+    .profile-toolbar,
+    .profile-toolbar-actions { flex-wrap: wrap; }
+
     .profile-heading-row {
         flex-direction: column;
         gap: 10px;

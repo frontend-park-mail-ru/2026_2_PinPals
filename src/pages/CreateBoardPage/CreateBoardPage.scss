@@ -1,7 +1,7 @@
 .create-board-page {
     min-height: 100vh;
     box-sizing: border-box;
-    padding-top: 80px;
+    padding-top: var(--header-height);
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-main), sans-serif;
@@ -218,6 +218,8 @@
 }
 
 @media (max-width: 430px) {
+    .create-board-actions { flex-direction: column; gap: 8px; }
+
     .create-board-main {
         padding: 10px 8px 24px;
     }

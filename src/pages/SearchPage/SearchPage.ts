@@ -30,7 +30,7 @@ export class SearchPage {
         const needsLogin = type === 'users' && localStorage.getItem('isAuth') !== 'true';
         const page = document.createElement('div');
         page.className = 'search-page';
-        page.innerHTML = template({ tabs, needsLogin });
+        page.innerHTML = template({ tabs, needsLogin, query });
         page.prepend(this.header.render());
         const status = page.querySelector<HTMLElement>('[role="status"]');
         const results = page.querySelector<HTMLElement>('.search-results');
@@ -68,7 +68,9 @@ export class SearchPage {
             }
         };
         retry.addEventListener('click', load);
-        if (!query || Array.from(query).length > 100) {
+        if (!query) {
+            status.textContent = 'Введите запрос в поле поиска.';
+        } else if (Array.from(query).length > 100) {
             status.textContent = 'Введите запрос длиной от 1 до 100 символов.';
         } else if (!needsLogin) {
             void load();
