@@ -11,6 +11,9 @@ export const DEFAULT_BACKEND_TARGETS = Object.freeze({
     chat: 'http://localhost:8004',
 });
 
+const subscriptionRoute = '^/api/v1/users/[0-9]+/subscription/?(?:[?]|$)';
+const subscriptionPath = new RegExp(subscriptionRoute);
+
 /**
  * Определяет backend-сервис по исходному pathname.
  *
@@ -26,7 +29,7 @@ export function resolveBackendService(pathname) {
 
     if (path === '/api/v1/chats' || path.startsWith('/api/v1/chats/')) return 'chat';
 
-    if (path === '/api/v1/users/me' || path === '/api/v1/users/search') {
+    if (path === '/api/v1/users/me' || path === '/api/v1/users/search' || subscriptionPath.test(path)) {
         return 'user';
     }
 
@@ -55,6 +58,7 @@ export function createViteProxyConfig(targets) {
     return {
         '/api/v1/auth': proxy(targets.auth),
         '/api/v1/users/me': proxy(targets.user),
+        [subscriptionRoute]: proxy(targets.user),
         '/api/v1/users/search': proxy(targets.user),
         '/api/v1/users': proxy(targets.pin),
         '/api/v1/pins': proxy(targets.pin),

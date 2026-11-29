@@ -44,6 +44,7 @@ await mkdir(UPLOAD_DIR, { recursive: true });
 // -----------------------------------------------------------------------------
 const users = new Map();
 const usersById = new Map();
+const subscriptions = new Map(); // subscriber ID -> set of author IDs
 const sessions = new Map(); // access_token -> user_id
 const pins = new Map();
 const desks = new Map();
@@ -515,6 +516,22 @@ app.post('/api/v1/auth/logout', requireAuth, requireCsrf, (req, res) => {
 // -----------------------------------------------------------------------------
 app.get('/api/v1/users/me', requireAuth, requireActiveUser, (req, res) => {
     return res.status(200).json(publicUser(req.user));
+});
+
+app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    const authorId = validId(req.params.userID);
+    if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
+    if (authorId === req.user.user_id) return res.status(400).json({ error: 'некорректные данные подписки' });
+    if (!usersById.has(authorId)) return res.status(404).json({ error: 'пользователь не найден' });
+    getSet(subscriptions, req.user.user_id).add(authorId);
+    return res.sendStatus(204);
+});
+
+app.delete('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    const authorId = validId(req.params.userID);
+    if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
+    if (!getSet(subscriptions, req.user.user_id).delete(authorId)) return res.status(404).json({ error: 'подписка не найдена' });
+    return res.sendStatus(204);
 });
 
 app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
