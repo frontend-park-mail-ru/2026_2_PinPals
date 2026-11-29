@@ -155,6 +155,8 @@ export async function fetchMyProfile(): Promise<User> {
     return apiRequest<User>('/api/v1/users/me');
 }
 
+export function fetchUserProfile(userId: number): Promise<User> {
+    return apiRequest<User>(`/api/v1/users/${userId}`);
 export async function fetchUserPublicDesks(userId: string): Promise<Desk[]> {
     const result = await apiRequest<{ desks?: Desk[] }>(`/api/v1/users/${encodeURIComponent(userId)}/desks`);
     return result.desks || [];
