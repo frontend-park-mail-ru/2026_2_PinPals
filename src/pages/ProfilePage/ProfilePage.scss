@@ -146,14 +146,6 @@
     background: var(--color-active);
 }
 
-.profile-action-message {
-    margin: -4px 6px 10px;
-    color: var(--overlay-input);
-    font-size: 13px;
-    text-align: right;
-}
-
-.profile-action-message[hidden],
 .profile-content-state[hidden] {
     display: none;
 }
@@ -163,10 +155,8 @@
 }
 
 .profile-pins-grid {
-    display: block;
     column-count: 6;
-    align-items: start;
-    gap: 12px;
+    column-gap: 12px;
     width: 100%;
 }
 
@@ -228,7 +218,7 @@
     .profile-toolbar { align-items: flex-start; }
     .profile-tab { font-size: 19px; }
     .profile-create-button { min-height: 36px; padding: 0 11px; font-size: 14px; }
-    .profile-pins-grid { column-count: 2; gap: 8px; }
+    .profile-pins-grid { column-count: 2; column-gap: 8px; }
     .profile-pins-grid > .pin-card { margin-bottom: 8px; border-radius: 12px; }
     .profile-boards-grid { grid-template-columns: minmax(0, 1fr); }
 }

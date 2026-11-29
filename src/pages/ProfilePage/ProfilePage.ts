@@ -3,6 +3,7 @@ import './ProfilePage.scss';
 import {
     fetchMyProfile,
     fetchUserProfile,
+    fetchPinById,
     fetchUserPublicDesks,
     fetchUserSavedPins,
     fetchMyDesks,
@@ -43,22 +44,23 @@ function formatFollowers(count: number): string {
  */
 export class ProfilePage {
     router?: Router;
-    userId?: number;
-    isOtherUser: boolean;
     activeTab: 'pins' | 'boards';
     element: DomRoot | null;
     header: Header | null;
     isDestroyed: boolean;
     profile: User | null;
+    userId: string | null;
+    pinId: string | null;
     /**
      * @param {Object} options
      * @param {import('../../routes').Router} options.router
      * @param {'pins'|'boards'} [options.activeTab='pins']
      */
-    constructor({ router, activeTab = 'pins', userId }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: number } = {}) {
+    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | number | null; pinId?: string | null } = {}) {
         this.router = router;
-        this.userId = userId;
-        this.isOtherUser = Boolean(userId && String(userId) !== localStorage.getItem('userId'));
+        const id = userId == null ? null : String(userId);
+        this.userId = id === localStorage.getItem('userId') ? null : id;
+        this.pinId = pinId;
         this.activeTab = activeTab === 'boards' ? 'boards' : 'pins';
         this.element = null;
         this.header = null;
@@ -72,19 +74,23 @@ export class ProfilePage {
      * @returns {HTMLElement}
      */
     render() {
-        const userName = localStorage.getItem('userName')
+        const userName = this.userId ? 'Пользователь' : localStorage.getItem('userName')
             || localStorage.getItem('userTag')
             || 'Пользователь';
-        const userAvatarUrl = resolveAvatarUrl(localStorage.getItem('userAvatarUrl') || '');
+        const userAvatarUrl = resolveAvatarUrl(this.userId ? '' : localStorage.getItem('userAvatarUrl'));
         const followersLabel = 'Подписчики: —';
+        const profileUrl = this.userId ? `/profile/${encodeURIComponent(this.userId)}` : '/profile';
+        const sourcePin = this.pinId ? `?pinId=${encodeURIComponent(this.pinId)}` : '';
 
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({
-            userName: this.isOtherUser ? 'Пользователь' : userName,
-            userAvatarUrl: this.isOtherUser ? DEFAULT_AVATAR_URL : userAvatarUrl,
-            isOtherUser: this.isOtherUser,
-            profilePath: this.isOtherUser ? `/profile/${this.userId}` : '/profile',
+            userName,
+            isOtherUser: Boolean(this.userId),
             chatUrl: `/chats?user=${this.userId}`,
+            profileTitle: this.userId ? 'Идеи автора' : 'Ваши сохраненные идеи',
+            pinsUrl: `${profileUrl}/pins${sourcePin}`,
+            boardsUrl: `${profileUrl}/boards${sourcePin}`,
+            userAvatarUrl,
             userInitial: userName.trim().charAt(0).toUpperCase() || 'П',
             followersLabel,
             isPinsTab: this.activeTab === 'pins',
@@ -105,19 +111,21 @@ export class ProfilePage {
 
     /** Загружает содержимое вкладки с backend. */
     async loadContent() {
+        if (this.userId) {
+            await this.loadAuthorContent();
+            return;
+        }
         try {
             // The profile endpoint is the source of truth. Do not rely only on
             // stale localStorage values after a refresh or profile update.
-            this.profile = this.isOtherUser ? await fetchUserProfile(this.userId) : await fetchMyProfile();
+            this.profile = await fetchMyProfile();
             if (this.isDestroyed || !this.element?.isConnected) return;
 
-            if (!this.isOtherUser) {
-                localStorage.setItem('isAuth', 'true');
-                localStorage.setItem('userId', String(this.profile.user_id));
-                localStorage.setItem('userName', this.profile.name || '');
-                localStorage.setItem('userTag', this.profile.user_tag || '');
-                localStorage.setItem('userAvatarUrl', this.profile.avatar_url || '');
-            }
+            localStorage.setItem('isAuth', 'true');
+            localStorage.setItem('userId', String(this.profile.user_id));
+            localStorage.setItem('userName', this.profile.name || '');
+            localStorage.setItem('userTag', this.profile.user_tag || '');
+            localStorage.setItem('userAvatarUrl', this.profile.avatar_url || '');
             this.renderProfileSummary(this.profile);
             this.header?.refresh();
 
@@ -128,7 +136,7 @@ export class ProfilePage {
                 this.renderPins(pins);
             } else {
                 // Contract endpoint: includes private desks owned by current user.
-                const boards = this.isOtherUser ? await fetchUserPublicDesks(this.profile.user_id) : await fetchMyDesks();
+                const boards = await fetchMyDesks();
                 if (this.isDestroyed || !this.element?.isConnected) return;
                 this.renderBoards(boards);
             }
@@ -140,6 +148,40 @@ export class ProfilePage {
                 return;
             }
             this.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные профиля.');
+        }
+    }
+
+    /** Данные автора берём из пина, поскольку отдельного API чужого профиля пока нет. */
+    async loadAuthorContent(): Promise<void> {
+        try {
+            if (this.pinId) {
+                const pin = await fetchPinById(this.pinId);
+                if (this.isDestroyed || !this.element?.isConnected) return;
+                if (pin.author && String(pin.author.user_id) === this.userId) {
+                    this.renderProfileSummary(pin.author);
+                }
+            }
+            if (!this.pinId && this.userId) {
+                try {
+                    const author = await fetchUserProfile(Number(this.userId));
+                    if (this.isDestroyed || !this.element?.isConnected) return;
+                    this.renderProfileSummary(author);
+                } catch (error: unknown) {
+                    if (!isApiError(error) || (error.status !== 404 && error.status !== 405)) throw error;
+                }
+            }
+            if (this.activeTab === 'boards') {
+                const boards = await fetchUserPublicDesks(this.userId);
+                if (this.isDestroyed || !this.element?.isConnected) return;
+                this.renderBoards(boards);
+            } else {
+                const pins = await fetchUserSavedPins(this.userId);
+                if (this.isDestroyed || !this.element?.isConnected) return;
+                this.renderPins(pins);
+            }
+        } catch (error: unknown) {
+            if (this.isDestroyed || !this.element?.isConnected) return;
+            this.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные автора.');
         }
     }
 
@@ -180,7 +222,7 @@ export class ProfilePage {
         const fragment = document.createDocumentFragment();
         pins.forEach((pin) => fragment.append(new PinCard(pin).render()));
         grid.append(fragment);
-        this.showContentMessage(pins.length ? '' : 'Пока нет сохранённых пинов.');
+        this.showContentMessage(pins.length ? '' : (this.userId ? 'У автора пока нет пинов.' : 'Пока нет сохранённых пинов.'));
     }
 
     /**
@@ -195,7 +237,7 @@ export class ProfilePage {
         const fragment = document.createDocumentFragment();
         boards.forEach((board) => fragment.append(new BoardCard(board).render()));
         grid.append(fragment);
-        this.showContentMessage(boards.length ? '' : this.isOtherUser ? 'Пока нет публичных досок.' : 'Пока нет досок. Создайте первую доску.');
+        this.showContentMessage(boards.length ? '' : (this.userId ? 'У автора пока нет публичных досок.' : 'Пока нет досок. Создайте первую доску.'));
     }
 
     /**
@@ -212,7 +254,8 @@ export class ProfilePage {
 
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
-        this.element.querySelector('#profileActionButton')?.addEventListener('click', () => {
+        if (this.userId) return;
+        this.element.querySelector('#profileActionButton').addEventListener('click', () => {
             if (this.activeTab === 'pins') {
                 this.router.navigateTo('/create-pin');
                 return;
