@@ -22,6 +22,7 @@ type RenderedPage = {
 };
 
 const currentStack: RenderedPage[] = [];
+const sidebar = new Sidebar();
 let lastRenderedPathname = window.location.pathname;
 let lastRenderedSearch = window.location.search;
 
@@ -158,6 +159,7 @@ function renderPage() {
     }
 
     const pathname = window.location.pathname;
+    sidebar.setActivePath(pathname);
     const found = findRoute(pathname);
     if (!found) {
         destroyFrom(0);
@@ -237,10 +239,9 @@ window.addEventListener('popstate', () => {
     renderPage();
 });
 
-// Первый рендер при загрузке страницы
-renderPage();
 // Меню живёт вне стека страниц, поэтому доступно на любой странице
-document.body.append(new Sidebar().render());
+document.body.append(sidebar.render());
+renderPage();
 
 // Service Worker кэширует оболочку приложения и локальные ресурсы для запуска без сети.
 function registerServiceWorker() {

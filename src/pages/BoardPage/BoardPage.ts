@@ -117,6 +117,7 @@ export class BoardPage {
             this.element.querySelector('#boardPinsCount').textContent = getPinsLabel(pins.length || result.pins_count || 0);
             this.element.querySelector('#boardDescription').textContent = this.board.description || '';
 
+
             this.element.querySelector('#boardDelete').hidden = !this.isOwner;
             this.element.querySelector('#boardAddPins').hidden = !this.isOwner;
             this.element.querySelector('#boardEdit').hidden = !this.isOwner;
@@ -195,6 +196,15 @@ export class BoardPage {
 
         // Добавление пинов
         this.element.querySelector('#boardAddPins').addEventListener('click', () => void this.savedPinsPicker?.open());
+        const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription');
+
+        descriptionInput.addEventListener('input', () => {
+            const lines = descriptionInput.value.split('\n');
+
+            if (lines.length > 5) {
+                descriptionInput.value = lines.slice(0, 5).join('\n');
+            }
+        });
     }
 
     openEditModal() {
@@ -228,9 +238,27 @@ export class BoardPage {
         const saveBtn = this.element.querySelector<HTMLButtonElement>('#editBoardSave');
 
         const name = nameInput.value.trim();
+        const description = descriptionInput.value.trim();
+
         if (!name) {
             this.showEditMessage('Название не может быть пустым.');
             nameInput.focus();
+            return;
+        }
+        if (name.length > 40) {
+            this.showMessage('Название доски не должно превышать 40 символов.');
+            return;
+        }
+
+        if (description.split('\n').length > 5) {
+            this.showMessage('Описание доски не должно превышать 5 строк.');
+            descriptionInput.focus();
+            return;
+        }
+
+        if (description.length > 300) {
+            this.showMessage('Описание доски не должно превышать 500 символов.');
+            descriptionInput.focus();
             return;
         }
 
@@ -240,7 +268,6 @@ export class BoardPage {
 
         if (name !== (prev.name || '')) patch.name = name;
 
-        const description = descriptionInput.value.trim();
         if (description !== (prev.description || '')) {
             patch.description = description || null;
         }

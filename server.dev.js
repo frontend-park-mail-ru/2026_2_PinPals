@@ -685,7 +685,7 @@ app.post('/api/v1/users/me/avatar', requireAuth, requireCsrf, requireActiveUser,
 // -----------------------------------------------------------------------------
 // Pins — соответствие PR #62.
 // -----------------------------------------------------------------------------
-function searchCollection(req, res, key, records, field, serialize) {
+function searchCollection(req, res, key, records, fields, serialize) {
     const q = String(req.query.q || '').trim().toLowerCase();
     const limit = Number(req.query.limit ?? 20);
     const offset = Number(req.query.offset ?? 0);
@@ -693,22 +693,22 @@ function searchCollection(req, res, key, records, field, serialize) {
         !Number.isSafeInteger(offset) || offset < 0) {
         return res.status(400).json({ error: 'invalid_search_parameters' });
     }
-    const matches = records.filter(item => item[field]?.toLowerCase().includes(q));
+    const matches = records.filter(item => fields.some(field => item[field]?.toLowerCase().includes(q)));
     return res.json({ [key]: matches.slice(offset, offset + limit).map(item => serialize(item)) });
 }
 
 app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
     const active = Array.from(usersById.values()).filter(user => !user.deleted_at);
-    return searchCollection(req, res, 'users', active, 'user_tag', ({ user_id, name, user_tag, description, avatar_url }) =>
+    return searchCollection(req, res, 'users', active, ['name', 'user_tag'], ({ user_id, name, user_tag, description, avatar_url }) =>
         ({ user_id, name, user_tag, description, avatar_url }));
 });
 
 app.get('/api/v1/pins/search', (req, res) =>
-    searchCollection(req, res, 'pins', Array.from(pins.values()), 'name', serializePin));
+    searchCollection(req, res, 'pins', Array.from(pins.values()), ['name'], serializePin));
 
 app.get('/api/v1/desks/search', (req, res) => {
     const visible = Array.from(desks.values()).filter(desk => desk.entry_status === 0);
-    return searchCollection(req, res, 'desks', visible, 'name', serializeDesk);
+    return searchCollection(req, res, 'desks', visible, ['name'], serializeDesk);
 });
 
 app.post('/api/v1/pins/search', (req, res) => {
@@ -1181,19 +1181,6 @@ function requireChatMember(req, res, next) {
     req.chat = chat;
     return next();
 }
-
-app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
-    const query = typeof req.query.q === 'string' ? req.query.q.trim().toLocaleLowerCase() : '';
-    const limit = Number(req.query.limit ?? 20);
-    const offset = Number(req.query.offset ?? 0);
-    if (!query || Array.from(query).length > 100 || !Number.isInteger(limit) || limit < 1 || limit > 100
-        || !Number.isSafeInteger(offset) || offset < 0) {
-        return res.status(400).json({ error: 'Некорректные параметры поиска.' });
-    }
-    const users = [...usersById.values()].filter((user) => !user.deleted_at
-        && [user.name, user.user_tag].some((value) => value.toLocaleLowerCase().includes(query)));
-    return res.json({ users: users.slice(offset, offset + limit).map(chatUser) });
-});
 
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));

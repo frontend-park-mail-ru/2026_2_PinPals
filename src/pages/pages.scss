@@ -19,6 +19,9 @@
 /* ========================================= */
 .sign-up-box,
 .login-box {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background-color: var(--color-back);
     border-radius: 30px;
     width: 100%;

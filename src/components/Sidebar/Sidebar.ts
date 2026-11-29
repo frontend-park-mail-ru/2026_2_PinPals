@@ -33,11 +33,22 @@ export class Sidebar {
         return this.element;
     }
 
+    setActivePath(pathname: string): void {
+        const path = pathname.replace(/\/$/, '') || '/home';
+        for (const link of this.element.querySelectorAll('.sidebar-item')) {
+            if (link.getAttribute('href') === path) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        }
+    }
+
     private readInitialState(): boolean {
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved !== null) return saved === 'true';
         } catch { /* localStorage недоступен */ }
-        return window.innerWidth <= 768; // на телефонах по умолчанию скрыто
+        return false;
     }
 }

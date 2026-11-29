@@ -1,5 +1,5 @@
 .search-page main {
-    padding: 88px 16px 32px;
+    padding: calc(var(--header-height) + 8px) 16px 32px;
     font-family: var(--font-main), sans-serif;
     color: var(--color-text);
 

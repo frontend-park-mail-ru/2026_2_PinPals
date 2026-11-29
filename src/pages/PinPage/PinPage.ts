@@ -16,6 +16,7 @@ import {
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Comment as CommentComponent } from '../../components/Comment/Comment';
 import { Header } from '../../components/Header/Header';
+import { bindSubscriptionButton } from '../../components/SubscriptionButton/bindSubscriptionButton';
 import template from './PinPage.hbs';
 import type { Comment, LikeStatistics, Pin, PinCursor } from '../../types/models';
 import type { Router } from '../../routes';
@@ -42,6 +43,8 @@ async function copyToClipboard(text: string): Promise<void> {
 /** Страница просмотра одного пина. */
 export class PinPage {
     private pinColumns = new PinColumns();
+    private mobileLayout = window.matchMedia('(max-width: 1024px)');
+    private pageEvents = new AbortController();
     router?: Router;
     pinId: string;
     pin: Pin | null;
@@ -92,6 +95,16 @@ export class PinPage {
             this.pin = await fetchPinById(this.pinId);
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.renderPin();
+            const authorId = this.pin.author?.user_id || this.pin.creator_id;
+            if (authorId) {
+                bindSubscriptionButton({
+                    authorId: String(authorId),
+                    button: this.element.querySelector('[data-action="subscribe"]'),
+                    errorMessage: this.element.querySelector('#pinSubscribeError'),
+                    router: this.router,
+                    signal: this.pageEvents.signal,
+                });
+            }
             void this.loadRecommendations();
             void this.loadPinDetails();
         } catch (error: unknown) {
@@ -157,17 +170,18 @@ export class PinPage {
         description.textContent = this.pin.description || '';
         description.hidden = !this.pin.description;
 
-        const isMyPin = String(this.pin.creator_id) === localStorage.getItem('userId');
-        const chatLink = this.element.querySelector<HTMLAnchorElement>('#pinChatLink');
-        chatLink.hidden = isMyPin || !this.pin.creator_id;
-        chatLink.href = `/chats?user=${encodeURIComponent(String(this.pin.creator_id))}`;
+        const author = this.pin.author;
+        const authorId = author?.user_id || this.pin.creator_id;
+        const isMyPin = String(authorId) === localStorage.getItem('userId');
+        for (const link of this.element.querySelectorAll<HTMLAnchorElement>('#pinChatLink, #pinMessageAuthor')) {
+            link.hidden = isMyPin || !authorId;
+            if (authorId) link.href = `/chats?user=${encodeURIComponent(authorId)}`;
+        }
         const ownerActions = this.element.querySelector('#pinOwnerActions');
         if (ownerActions) ownerActions.hidden = !isMyPin;
-        const author = this.pin.author;
         const authorName = author?.name?.trim() || author?.user_tag?.trim()
             || (isMyPin ? (localStorage.getItem('userName') || 'Вы') : 'Автор пина');
         this.element.querySelector('#pinAuthorName').textContent = authorName;
-        const authorId = author?.user_id || this.pin.creator_id;
         if (authorId) {
             const profileUrl = isMyPin ? '/profile'
                 : `/profile/${encodeURIComponent(authorId)}?pinId=${encodeURIComponent(this.pinId)}`;
@@ -341,24 +355,8 @@ export class PinPage {
             void this.changeLike();
         });
 
-        const shareButton = this.element.querySelector('[data-action="share"]');
-        shareButton.addEventListener('click', async () => {
-            try {
-                await copyToClipboard(window.location.href);
-                this.showActionMessage('');
-                const original = shareButton.innerHTML;
-                shareButton.innerHTML = '<svg class="icon pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-                shareButton.classList.add('is-active');
-                setTimeout(() => {
-                    if (!this.isDestroyed) {
-                        shareButton.innerHTML = original;
-                        shareButton.classList.remove('is-active');
-                    }
-                }, 1500);
-            } catch {
-                this.showActionMessage('Не удалось скопировать ссылку.');
-            }
-        });
+        this.setupMobileDialogs();
+        this.element.querySelector('[data-action="share"]').addEventListener('click', () => void this.sharePin());
 
         const saveModal = this.element.querySelector('#pinSaveModal');
         this.element.querySelector<HTMLButtonElement>('[data-action="save"]').addEventListener('click', () => void this.openSaveModal());
@@ -378,9 +376,71 @@ export class PinPage {
         deleteModal.addEventListener('click', (event) => { if (event.target === deleteModal) deleteModal.hidden = true; });
         this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm').addEventListener('click', () => void this.deleteCurrentPin());
 
+        this.element.querySelector('#pinCommentInput').addEventListener('input', () => this.updateCommentButton());
         this.element.querySelector('#pinCommentForm').addEventListener('submit', (event) => {
             void this.submitComment(event);
         });
+    }
+
+    private setupMobileDialogs() {
+        const commentsDialog = this.element.querySelector<HTMLDialogElement>('#pinCommentsDialog');
+        const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
+        const comments = this.element.querySelector('.pin-comments');
+        const inlinePanel = comments.parentElement;
+
+        // Переносим ту же форму, чтобы при повороте экрана сохранился черновик.
+        const updateLayout = () => {
+            if (this.mobileLayout.matches) {
+                commentsDialog.append(comments);
+            } else {
+                commentsDialog.close();
+                moreDialog.close();
+                inlinePanel.append(comments);
+            }
+        };
+        updateLayout();
+        this.mobileLayout.addEventListener('change', updateLayout, { signal: this.pageEvents.signal });
+
+        this.element.querySelector('[data-action="comments"]').addEventListener('click', () => commentsDialog.showModal());
+        this.element.querySelector('[data-action="more"]').addEventListener('click', () => moreDialog.showModal());
+        for (const dialog of [commentsDialog, moreDialog]) {
+            dialog.addEventListener('click', event => {
+                if (event.target !== dialog) return;
+                const bounds = dialog.getBoundingClientRect();
+                if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) {
+                    dialog.close();
+                }
+            });
+        }
+        moreDialog.querySelector('[data-action="copy"]').addEventListener('click', () => {
+            moreDialog.close();
+            void this.copyPinLink();
+        });
+        moreDialog.querySelector('[data-action="sheet-save"]').addEventListener('click', () => {
+            moreDialog.close();
+            void this.openSaveModal();
+        });
+    }
+
+    private async copyPinLink() {
+        try {
+            await copyToClipboard(window.location.href);
+            this.showActionMessage('Ссылка скопирована.');
+        } catch {
+            this.showActionMessage('Не удалось скопировать ссылку.');
+        }
+    }
+
+    private async sharePin() {
+        if (this.mobileLayout.matches && navigator.share) {
+            try {
+                await navigator.share({ title: this.pin?.name || 'PicKing', url: window.location.href });
+                return;
+            } catch (error) {
+                if (error instanceof DOMException && error.name === 'AbortError') return;
+            }
+        }
+        await this.copyPinLink();
     }
 
     openEditPin() {
@@ -394,12 +454,27 @@ export class PinPage {
     async saveEditPin(event: Event): Promise<void> {
         event.preventDefault();
         const submitButton = this.element.querySelector<HTMLButtonElement>('#pinEditSubmit');
-        const name = this.element.querySelector<HTMLInputElement>('#pinEditName').value.trim();
-        const description = this.element.querySelector<HTMLInputElement>('#pinEditDescription').value.trim();
+        const nameInput = this.element.querySelector<HTMLInputElement>('#pinEditName');
+        const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#pinEditDescription');
+
+        const name = nameInput.value.trim();
+        const description = descriptionInput.value.trim();
         if (!name) {
             this.showEditMessage('Укажите название пина.');
             return;
         }
+        if (name.length > 40) {
+            this.showEditMessage('Название пина не должно превышать 40 символов.');
+            nameInput.focus();
+            return;
+        }
+
+        if (description.length > 500) {
+            this.showEditMessage('Описание пина не должно превышать 500 символов.');
+            descriptionInput.focus();
+            return;
+        }
+
         submitButton.disabled = true;
         try {
             const updatedPin = await updatePin(this.pinId, { name, description });
@@ -465,11 +540,14 @@ export class PinPage {
         const input = this.element.querySelector<HTMLInputElement>('#pinCommentInput');
         const text = input.value.trim();
         if (!text) return;
+        const message = this.element.querySelector('#pinCommentError');
+        message.hidden = true;
 
         try {
             const comment = await createPinComment(this.pinId, text);
             this.comments.push(comment);
             input.value = '';
+            this.updateCommentButton();
             this.renderComments();
             this.showActionMessage('');
         } catch (error: unknown) {
@@ -478,7 +556,8 @@ export class PinPage {
                 this.renderCommentsMessage(COMMENTS_UNAVAILABLE);
                 return;
             }
-            this.showActionMessage(getErrorMessage(error) || 'Не удалось добавить комментарий.');
+            message.textContent = getErrorMessage(error) || 'Не удалось добавить комментарий.';
+            message.hidden = false;
         }
     }
 
@@ -578,12 +657,17 @@ export class PinPage {
     /** Отключает отправку комментариев, если соответствующего API нет. */
     setCommentComposerEnabled(enabled: boolean): void {
         const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
-        const button = this.element?.querySelector<HTMLButtonElement>('#pinCommentForm button[type="submit"]');
         if (input) {
             input.disabled = !enabled;
             input.placeholder = enabled ? 'Добавьте комментарий' : 'Комментарии пока недоступны';
         }
-        if (button) button.disabled = !enabled;
+        this.updateCommentButton();
+    }
+
+    private updateCommentButton(): void {
+        const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
+        const button = this.element?.querySelector<HTMLButtonElement>('#pinCommentForm button[type="submit"]');
+        if (input && button) button.disabled = input.disabled || !input.value.trim();
     }
 
     /** Показывает сообщение о результате действия. */
@@ -601,6 +685,7 @@ export class PinPage {
 
     /** Очищает таймеры и ресурсы страницы. */
     destroy() {
+        this.pageEvents.abort();
         this.pinColumns.disconnect();
         this.isDestroyed = true;
         clearTimeout(this.loadingTimer);

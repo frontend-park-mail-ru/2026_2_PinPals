@@ -1,10 +1,5 @@
 <header class="home-header">
     <div class="header-left-group">
-        {{#if showBack}}
-            <a class="header-back" href="{{backUrl}}" data-router-back="{{backFallback}}" aria-label="Назад" title="Назад">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-            </a>
-        {{/if}}
         <a class="header-left" href="/home">
             {{#if isAuth}}
                 <img src="/img/logo_reg.png" alt="Logo" class="logo-img-small">
@@ -20,9 +15,9 @@
     <div class="header-right">
         {{#if isAuth}}
             <div class="user-menu-wrapper">
-                <div class="user-avatar" title="Профиль">
+                <button type="button" class="user-avatar" title="Профиль" aria-label="Меню профиля" aria-expanded="false">
                     <img src="{{userAvatarUrl}}" alt="">
-                </div>
+                </button>
                 <div class="user-dropdown">
                     <div class="user-name">{{userName}}</div>
                     <a class="btn-profile-menu" href="/profile">Профиль</a>
@@ -30,8 +25,8 @@
                 </div>
             </div>
         {{else}}
-            <a class="btn-header btn-login-header" href="/login" style="display: flex; align-items: center; text-decoration: none;">Вход</a>
-            <a class="btn-header btn-register-header" href="/signup" style="display: flex; align-items: center; text-decoration: none;">Регистрация</a>
+            <a class="btn-header btn-login-header" href="/login">Вход</a>
+            <a class="btn-header btn-register-header" href="/signup">Регистрация</a>
         {{/if}}
     </div>
 </header>

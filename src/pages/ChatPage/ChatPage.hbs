@@ -10,8 +10,8 @@
         <section class="chat-conversation" aria-label="Переписка">
             <p id="chatEmpty" class="chat-empty">Выберите чат или начните новый диалог</p>
             <header id="chatHeading" class="chat-heading" hidden>
-                <button type="button" data-action="back" class="chat-back">К чатам</button>
                 <a id="chatParticipant" class="chat-person"></a>
+                <button type="button" data-action="back" class="chat-back">К чатам</button>
             </header>
             <div id="chatHistory" class="chat-history" aria-label="Сообщения" tabindex="0" hidden></div>
             <p id="chatError" class="chat-error" role="alert" hidden></p>
@@ -19,9 +19,7 @@
                 <div id="chatReply" class="chat-reply" hidden><span id="chatReplyText"></span><button type="button" data-action="cancel-reply" aria-label="Отменить ответ">×</button></div>
                 <div class="chat-compose-row">
                     <textarea id="chatText" aria-label="Сообщение" aria-describedby="chatLength chatLengthError" placeholder="Напишите сообщение" rows="2" required></textarea>
-                    <button type="submit" id="chatSend" aria-label="Отправить сообщение" title="Отправить (Enter)" disabled>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg>
-                    </button>
+                    <button type="submit" class="send-button" id="chatSend" aria-label="Отправить сообщение" title="Отправить (Enter)" disabled></button>
                 </div>
                 <span id="chatLength" class="chat-length">0 / 4000</span>
                 <p id="chatLengthError" class="chat-length-error" role="status" hidden>Сообщение слишком длинное. Максимум — 4000 символов.</p>

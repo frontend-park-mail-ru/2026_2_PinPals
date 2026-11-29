@@ -4,7 +4,7 @@
 
 .app-sidebar {
     position: fixed;
-    top: 82px;
+    top: 80px;
     left: 0;
     bottom: 0;
     width: 90px;
@@ -14,15 +14,11 @@
     align-items: center;
     padding-top: 30px;
     box-sizing: border-box;
-    background-color: var(--overlay-menu);
-    border-right: 1px solid var(--color-search);
+    border-right: none;
     transition: transform 0.3s ease;
-}
-
-body.sidebar-collapsed .app-sidebar {
-    transform: translateX(-100%);
-    visibility: hidden; /* скрытые ссылки не ловят фокус клавиатуры */
-    transition: transform 0.3s ease, visibility 0s 0.3s;
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .sidebar-nav {
@@ -46,9 +42,13 @@ body.sidebar-collapsed .app-sidebar {
     transition: background-color 0.2s ease;
 }
 
-.sidebar-item:hover {
+.sidebar-item:hover,
+.sidebar-item[aria-current="page"] {
     background-color: var(--color-search);
 }
+
+.sidebar-item--search { display: none; }
+.sidebar-item--chats { order: -1; }
 
 .sidebar-icon {
     width: 34px;
@@ -85,23 +85,24 @@ body.sidebar-collapsed .app-sidebar {
 .sidebar-toggle {
     position: fixed;
     top: 50%;
-    left: 90px;
+    left: 89px;
     transform: translateY(-50%);
     z-index: 105;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
+    width: 40px;
     height: 60px;
     padding: 0;
-    border: 1px solid var(--color-search);
-    border-left: none;
+    border: none;
     border-radius: 0 20px 20px 0;
-    background-color: var(--overlay-menu);
     color: var(--color-text);
     cursor: pointer;
     box-shadow: 4px 0 8px rgba(102, 81, 64, 0.1);
     transition: left 0.3s ease, background-color 0.2s ease;
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .sidebar-toggle:hover {
@@ -127,17 +128,45 @@ body.sidebar-collapsed .sidebar-toggle-icon {
     transform: rotate(180deg);
 }
 
-/* Когда меню открыто, контент сдвигается вправо и не прячется под ним */
-#root {
-    transition: padding-left 0.3s ease;
-}
-
-body:not(.sidebar-collapsed) #root {
-    padding-left: 90px;
-}
-
-@media (max-width: 768px) {
-    body:not(.sidebar-collapsed) #root {
-        padding-left: 0; /* на телефоне меню ложится поверх */
+@media (width > 1024px) {
+    body.sidebar-collapsed .app-sidebar {
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 0.3s ease, visibility 0s 0.3s;
     }
+
+    #root { transition: padding-left 0.3s ease; }
+    body:not(.sidebar-collapsed) #root { padding-left: 90px; }
+}
+
+@media (max-width: 1024px) {
+    .app-sidebar {
+        top: auto;
+        inset-inline: 0;
+        width: min(440px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 5px 10px calc(5px + env(safe-area-inset-bottom));
+        border: 0;
+        border-radius: 18px 18px 0 0;
+        background: var(--color-back);
+        box-shadow: 0 -2px 12px rgba(70, 56, 44, 0.12);
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 0;
+    }
+
+    .sidebar-item {
+        width: 48px;
+        height: 44px;
+        border-radius: 10px;
+        color: var(--color-active);
+    }
+
+    .sidebar-icon { width: 32px; height: 32px; object-fit: contain; }
+    .sidebar-item--search { display: flex; }
+    .sidebar-item--chats { order: 0; }
+    .sidebar-item--boards, .sidebar-toggle, .sidebar-label { display: none; }
 }

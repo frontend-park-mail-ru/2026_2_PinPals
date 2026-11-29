@@ -1,5 +1,5 @@
 <main>
-    <h1>Результаты поиска</h1>
+    <h1>{{#if query}}Результаты поиска{{else}}Поиск{{/if}}</h1>
     <nav aria-label="Категории поиска">
         {{#each tabs}}
             <a href="{{href}}" {{#if active}}aria-current="page"{{/if}}>{{label}}</a>
