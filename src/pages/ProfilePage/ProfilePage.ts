@@ -2,6 +2,7 @@
 import './ProfilePage.scss';
 import {
     fetchMyProfile,
+    fetchUserProfile,
     fetchPinById,
     fetchUserPublicDesks,
     fetchUserSavedPins,
@@ -11,7 +12,7 @@ import {
     DEFAULT_AVATAR_URL
 } from '../../api/user';
 import { Header } from '../../components/Header/Header';
-import { PinCard } from '../../components/PinCard/PinCard';
+import { PinColumns } from '../../components/PinCard/pinColumns';
 import { BoardCard } from '../../components/BoardCard/BoardCard';
 import template from './ProfilePage.hbs';
 import type { Desk, Pin, User } from '../../types/models';
@@ -43,6 +44,7 @@ function formatFollowers(count: number): string {
  * Страница профиля с вкладками «Пины» и «Доски».
  */
 export class ProfilePage {
+    private pinColumns = new PinColumns();
     router?: Router;
     activeTab: 'pins' | 'boards';
     element: DomRoot | null;
@@ -57,9 +59,10 @@ export class ProfilePage {
      * @param {import('../../routes').Router} options.router
      * @param {'pins'|'boards'} [options.activeTab='pins']
      */
-    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | null; pinId?: string | null } = {}) {
+    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | number | null; pinId?: string | null } = {}) {
         this.router = router;
-        this.userId = userId;
+        const id = userId == null ? null : String(userId);
+        this.userId = id === localStorage.getItem('userId') ? null : id;
         this.pinId = pinId;
         this.activeTab = activeTab === 'boards' ? 'boards' : 'pins';
         this.element = null;
@@ -87,6 +90,8 @@ export class ProfilePage {
             userName,
             isOwnProfile: !this.userId,
             showSubscription: Boolean(this.userId),
+            isOtherUser: Boolean(this.userId),
+            chatUrl: `/chats?user=${this.userId}`,
             profileTitle: this.userId ? 'Идеи автора' : 'Ваши сохраненные идеи',
             pinsUrl: `${profileUrl}/pins${sourcePin}`,
             boardsUrl: `${profileUrl}/boards${sourcePin}`,
@@ -161,6 +166,15 @@ export class ProfilePage {
                     this.renderProfileSummary(pin.author);
                 }
             }
+            if (!this.pinId && this.userId) {
+                try {
+                    const author = await fetchUserProfile(Number(this.userId));
+                    if (this.isDestroyed || !this.element?.isConnected) return;
+                    this.renderProfileSummary(author);
+                } catch (error: unknown) {
+                    if (!isApiError(error) || (error.status !== 404 && error.status !== 405)) throw error;
+                }
+            }
             if (this.activeTab === 'boards') {
                 const boards = await fetchUserPublicDesks(this.userId);
                 if (this.isDestroyed || !this.element?.isConnected) return;
@@ -210,9 +224,8 @@ export class ProfilePage {
         const grid = this.element.querySelector<HTMLElement>('#profilePinsGrid');
         grid.replaceChildren();
 
-        const fragment = document.createDocumentFragment();
-        pins.forEach((pin) => fragment.append(new PinCard(pin).render()));
-        grid.append(fragment);
+        this.pinColumns.disconnect();
+        this.pinColumns.append(grid, pins);
         this.showContentMessage(pins.length ? '' : (this.userId ? 'У автора пока нет пинов.' : 'Пока нет сохранённых пинов.'));
     }
 
@@ -307,6 +320,7 @@ export class ProfilePage {
     /** Освобождает ресурсы страницы. */
     destroy() {
         this.subscriptionEvents.abort();
+        this.pinColumns.disconnect();
         this.isDestroyed = true;
         this.header?.destroy();
         this.header = null;

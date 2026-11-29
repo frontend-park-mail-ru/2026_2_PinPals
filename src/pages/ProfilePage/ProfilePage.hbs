@@ -42,14 +42,16 @@
                 >Доски</a>
             </nav>
 
-            {{#if isOwnProfile}}
             <div class="profile-toolbar-actions">
+                {{#if isOtherUser}}
+                <a class="profile-edit-link" href="{{chatUrl}}">Написать</a>
+                {{else}}
                 <a class="profile-edit-link" href="/profile/edit">Редактировать профиль</a>
                 <button class="profile-create-button" id="profileActionButton" type="button">
                     {{actionText}}
                 </button>
+                {{/if}}
             </div>
-            {{/if}}
         </section>
 
         {{#if isPinsTab}}

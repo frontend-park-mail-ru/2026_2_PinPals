@@ -1,3 +1,4 @@
+import { SearchPage } from './pages/SearchPage/SearchPage';
 import { SignUpPage } from './pages/SignUpPage/SignUpPage';
 import { LoginPage } from './pages/LoginPage/LoginPage';
 import { HomePage } from './pages/HomePage/HomePage';
@@ -7,6 +8,7 @@ import { ProfileEditPage } from './pages/ProfileEditPage/ProfileEditPage';
 import { BoardPage } from './pages/BoardPage/BoardPage';
 import { CreatePinPage } from './pages/CreatePinPage/CreatePinPage';
 import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
+import { ChatPage } from './pages/ChatPage/ChatPage';
 
 
 /** Объект роутера, который страницы используют для переходов. */
@@ -32,6 +34,15 @@ export type AppRoute = {
 };
 
 export const routes: AppRoute[] = [
+    {
+        pattern: /^\/search\/?$/,
+        pages: (_, { router }) => [{ key: 'search', instance: new SearchPage(router) }],
+    },
+    {
+        pattern: /^\/chats\/?$/,
+        requiresAuth: true,
+        pages: (match, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
+    },
     {
         pattern: /^\/profile\/edit\/?$/,
         requiresAuth: true,
@@ -82,10 +93,11 @@ export const routes: AppRoute[] = [
     },
     {
         pattern: /^\/profile\/(\d+)(?:\/(pins|boards))?\/?$/,
+        requiresAuth: true,
         pages: (match, { router }) => [
             { key: `profile:${match[1]}:${match[2] || 'pins'}`, instance: new ProfilePage({
                 router,
-                userId: match[1],
+                userId: Number(match[1]),
                 pinId: new URLSearchParams(window.location.search).get('pinId'),
                 activeTab: match[2] === 'boards' ? 'boards' : 'pins',
             }) },
