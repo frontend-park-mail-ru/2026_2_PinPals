@@ -75,13 +75,16 @@
 }
 
 .pin-main-image {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: calc(100vh - 124px);
-  border-radius: 16px;
-  object-fit: contain;
+    display: block;
+
+    width: auto;
+    height: auto;
+
+    max-width: 100%;
+    max-height: min(80vh, 900px);
+
+    border-radius: 16px;
+    object-fit: contain;
 }
 
 .pin-main-image--failed {
@@ -92,29 +95,6 @@
   padding: 24px;
   box-sizing: border-box;
 }
-
-
-.pin-back-button {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 0 0 15px;
-    background: rgba(255, 255, 252);
-    color: var(--color-text);
-    text-decoration: none;
-    font: 32px/1 Arial, sans-serif;
-    transition: background-color .2s ease;
-}
-
-.pin-back-button:hover {
-    background: #F6DFC9;
-}
-
 
 .pin-detail-panel {
     display: flex;
@@ -322,7 +302,6 @@
 
 .pin-description {
   display: -webkit-box;
-  -webkit-line-clamp: 15;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 0;
@@ -453,7 +432,9 @@
 
 .pin-page .pin-card img {
     display: block;
+    aspect-ratio: 4 / 5;
     width: 100%;
+    object-fit: cover;
     height: auto;
     transition: transform .2s ease;
 }
@@ -469,12 +450,6 @@
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
-}
-
-.pin-back-button .icon {
-    width: 26px;
-    height: 26px;
-    stroke-width: 2.2;
 }
 
 @media (max-width: 1050px) {
@@ -641,4 +616,54 @@ body:has(.pin-sheet[open]) { overflow: hidden; }
     }
     .pin-toolbar .pin-save-button { width: auto; min-width: 0; height: 44px; padding-inline: 12px; }
     .pin-owner-actions { grid-column: 1 / -1; }
+}
+
+.pin-back-button {
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    z-index: 5;
+
+    display: grid;
+    place-items: center;
+
+    width: 48px;
+    height: 48px;
+
+    border-radius : 0 0 20px 0;
+
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--color-text);
+
+    text-decoration: none;
+    cursor: pointer;
+
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.pin-back-button:hover {
+    background: var(--color-search);
+    transform: translateX(-2px);
+}
+
+.pin-back-button .icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#pinEditDescription {
+    height: 300px;
+    min-height: 300px;
+    max-height: 300px;
+
+    resize: none;
+    overflow-y: auto;
+
+    box-sizing: border-box;
+    line-height: 20px;
 }
