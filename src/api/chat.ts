@@ -40,17 +40,10 @@ export function openChatSocket(chatId: number): WebSocket {
     return new WebSocket(url);
 }
 
-// Контракты будущих маршрутов. В mock доступны уже сейчас.
 /** Ищет собеседников по имени или логину. */
 export async function searchChatUsers(query: string, signal?: AbortSignal): Promise<User[]> {
-    try {
-        return await apiRequest(`/api/v1/chats/users?q=${encodeURIComponent(query)}`, { signal });
-    } catch (error: unknown) {
-        if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-            throw new Error('Поиск пользователей пока недоступен. Откройте профиль собеседника и нажмите «Написать».', { cause: error });
-        }
-        throw error;
-    }
+    const result = await apiRequest<{ users: User[] }>(`/api/v1/users/search?q=${encodeURIComponent(query)}`, { signal });
+    return result.users;
 }
 
 /** Удаляет сообщение для обоих участников диалога. */

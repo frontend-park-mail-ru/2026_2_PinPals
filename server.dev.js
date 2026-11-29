@@ -1129,19 +1129,23 @@ function requireChatMember(req, res, next) {
     return next();
 }
 
+app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().toLocaleLowerCase() : '';
+    const limit = Number(req.query.limit ?? 20);
+    const offset = Number(req.query.offset ?? 0);
+    if (!query || Array.from(query).length > 100 || !Number.isInteger(limit) || limit < 1 || limit > 100
+        || !Number.isSafeInteger(offset) || offset < 0) {
+        return res.status(400).json({ error: 'Некорректные параметры поиска.' });
+    }
+    const users = [...usersById.values()].filter((user) => !user.deleted_at
+        && [user.name, user.user_tag].some((value) => value.toLocaleLowerCase().includes(query)));
+    return res.json({ users: users.slice(offset, offset + limit).map(chatUser) });
+});
+
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));
     if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
     return res.json(chatUser(user));
-});
-
-// Будущий маршрут chat_service: поиск по имени и логину, без ввода ID.
-app.get('/api/v1/chats/users', requireAuth, requireActiveUser, (req, res) => {
-    const query = typeof req.query.q === 'string' ? req.query.q.trim().toLocaleLowerCase().slice(0, 100) : '';
-    const result = query ? [...usersById.values()].filter((user) => !user.deleted_at
-        && user.user_id !== req.user.user_id
-        && `${user.name} ${user.user_tag}`.toLocaleLowerCase().includes(query)).slice(0, 30).map(chatUser) : [];
-    return res.json(result);
 });
 
 app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {

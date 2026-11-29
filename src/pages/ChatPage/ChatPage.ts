@@ -23,6 +23,9 @@ export class ChatPage {
     private historyLoaded = false;
     // Границу синхронизации сдвигает только загруженная HTTP-история, а не WebSocket.
     private syncedThroughId = 0;
+    private historySocket: WebSocket | null = null;
+    private lastFullSync = 0;
+    private deletedMessages = new Map<number, string>();
     private loadingOlder = false;
     private conversationVersion = 0;
     private chats: Chat[] = [];
@@ -146,8 +149,8 @@ export class ChatPage {
             if (chat?.last_message) {
                 const time = document.createElement('time');
                 time.className = 'chat-list-time';
-                time.dateTime = chat.updated_at;
-                time.textContent = new Date(chat.updated_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+                time.dateTime = chat.last_message.created_at;
+                time.textContent = new Date(chat.last_message.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
                 button.append(time);
             }
             list.append(button);
@@ -161,7 +164,6 @@ export class ChatPage {
         clearTimeout(this.searchTimer);
         const version = ++this.searchVersion;
         this.showError();
-        this.element.querySelector('#chatNewHint').hidden = !this.newChat;
         if (!this.newChat) { this.renderList(); return; }
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim();
         this.element.querySelector('#chatList').replaceChildren();
@@ -176,7 +178,7 @@ export class ChatPage {
             const users = await searchChatUsers(query, this.controller.signal);
             // Результаты предыдущего поискового запроса уже неактуальны.
             if (this.isDestroyed || version !== this.searchVersion || !this.newChat) return;
-            this.renderList(users);
+            this.renderList(users.filter((user) => user.user_id !== this.userId));
         } catch (error: unknown) {
             if (!this.isDestroyed && version === this.searchVersion && this.newChat) {
                 this.element.querySelector('#chatListStatus').textContent = getErrorMessage(error);
@@ -240,7 +242,6 @@ export class ChatPage {
             if (this.isDestroyed) return;
             if (!this.chats.some((item) => item.chat_id === chat.chat_id)) this.chats.unshift(chat);
             this.newChat = false;
-            this.element.querySelector('#chatNewHint').hidden = true;
             clearTimeout(this.searchTimer);
             this.searchVersion++;
             this.element.querySelector('[data-action="new"]').textContent = 'Новый чат';
@@ -261,6 +262,8 @@ export class ChatPage {
         this.hasOlder = false;
         this.historyLoaded = false;
         this.syncedThroughId = 0;
+        this.historySocket = null;
+        this.lastFullSync = 0;
         this.loadingOlder = false;
         this.selected = chat;
         this.messages = [];
@@ -291,6 +294,10 @@ export class ChatPage {
         const version = ++this.historyVersion;
         const latestKnownId = this.syncedThroughId;
         const wasLoaded = this.historyLoaded;
+        const openSocket = this.socket?.readyState === WebSocket.OPEN ? this.socket : null;
+        // После переподключения сверяем также старые страницы. Без сокета делаем это раз в минуту.
+        const syncLoadedRange = openSocket !== this.historySocket || (!openSocket && Date.now() - this.lastFullSync >= 60_000);
+        const oldestToCheck = syncLoadedRange ? this.messages[0]?.message_id ?? latestKnownId : latestKnownId;
         let messages: ChatMessage[];
         let newestId: number;
         try {
@@ -300,7 +307,7 @@ export class ChatPage {
             // После долгого разрыва между последним известным сообщением и новой
             // страницей может быть больше 50 сообщений. Заполняем этот промежуток.
             while (wasLoaded && page.length === CHAT_PAGE_SIZE
-                && page[0].message_id > latestKnownId) {
+                && page[0].message_id > oldestToCheck) {
                 if (this.isDestroyed || this.selected?.chat_id !== chatId || version !== this.historyVersion) return;
                 page = await fetchChatMessages(chatId, this.controller.signal, page[0].message_id);
                 messages = [...page, ...messages];
@@ -316,6 +323,8 @@ export class ChatPage {
         const initial = !this.historyLoaded;
         if (initial) this.hasOlder = messages.length === CHAT_PAGE_SIZE;
         this.historyLoaded = true;
+        this.historySocket = openSocket;
+        if (initial || syncLoadedRange) this.lastFullSync = Date.now();
         this.syncedThroughId = Math.max(latestKnownId, newestId);
         const merged = this.mergeMessages(this.messages, messages);
         const changed = JSON.stringify(this.messages) !== JSON.stringify(merged);
@@ -327,7 +336,7 @@ export class ChatPage {
     }
 
     private messageText(message: ChatMessage): string {
-        return message.deleted_at ? 'Сообщение удалено' : message.body;
+        return message.deleted_at || this.deletedMessages.has(message.message_id) ? 'Сообщение удалено' : message.body;
     }
 
     private renderMessages(): void {
@@ -400,6 +409,7 @@ export class ChatPage {
     }
 
     private renderReply(): void {
+        if (this.replyId !== null && this.deletedMessages.has(this.replyId)) this.replyId = null;
         this.element.querySelector('#chatReply').hidden = this.replyId === null;
         const message = this.messages.find((item) => item.message_id === this.replyId);
         this.element.querySelector('#chatReplyText').textContent = message ? `Ответ: ${this.messageText(message)}` : '';
@@ -471,11 +481,7 @@ export class ChatPage {
             await deleteChatMessage(chatId, messageId, this.controller.signal);
             if (this.isDestroyed || version !== this.conversationVersion) return;
             this.historyVersion++;
-            this.messages = this.messages.map((message) => message.message_id === messageId
-                ? { ...message, body: '', deleted_at: new Date().toISOString() } : message);
-            if (this.replyId === messageId) this.replyId = null;
-            this.renderMessages();
-            this.renderReply();
+            this.markDeleted(messageId);
             this.showError();
             void this.refresh();
         } catch (error: unknown) {
@@ -483,9 +489,24 @@ export class ChatPage {
         }
     }
 
-    /** Объединяет сообщения по идентификатору, отдавая приоритет новым данным. */
+    private markDeleted(messageId: number, deletedAt = new Date().toISOString()): void {
+        this.deletedMessages.set(messageId, deletedAt);
+        this.messages = this.mergeMessages(this.messages, []);
+        this.renderMessages();
+        this.renderReply();
+        if (!this.newChat) this.renderList();
+    }
+
     private mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
-        return [...new Map([...current, ...incoming].map((message) => [message.message_id, message])).values()]
+        for (const message of incoming) {
+            if (message.deleted_at) this.deletedMessages.set(message.message_id, message.deleted_at);
+        }
+        const merged = new Map([...current, ...incoming].map((message) => [message.message_id, message]));
+        // Запоздалый ответ HTTP или WS не должен восстанавливать уже удалённый текст.
+        return [...merged.values()].map((message) => {
+            const deletedAt = this.deletedMessages.get(message.message_id);
+            return deletedAt ? { ...message, body: '', deleted_at: deletedAt } : message;
+        })
             .sort((a, b) => a.message_id - b.message_id);
     }
 
@@ -530,12 +551,17 @@ export class ChatPage {
                 const payload = JSON.parse(event.data);
                 if (payload.type === 'error' && typeof payload.error === 'string') {
                     this.showError(payload.error);
+                } else if (payload.type === 'message_deleted' && payload.chat_id === chatId
+                    && Number.isSafeInteger(payload.message_id) && payload.message_id > 0) {
+                    this.markDeleted(payload.message_id, typeof payload.deleted_at === 'string' ? payload.deleted_at : undefined);
+                    void this.refresh();
                 } else if (payload.type === 'message' && payload.message?.chat_id === chatId
                     && Number.isSafeInteger(payload.message.message_id) && typeof payload.message.body === 'string') {
                     const history = this.element.querySelector('#chatHistory');
                     const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
                     this.messages = this.mergeMessages(this.messages, [payload.message]);
                     this.renderMessages();
+                    this.renderReply();
                     if (atBottom) history.scrollTop = history.scrollHeight;
                     void this.refresh();
                 }
