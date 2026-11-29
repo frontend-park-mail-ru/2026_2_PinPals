@@ -37,8 +37,24 @@
   gap: 8px;
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 260px;
+  max-width: 100%;
   margin-right: 4px;
+}
+
+.profile-author-title {
+    overflow-wrap: anywhere;
+}
+
+.profile-subscription {
+    width: auto;
+    flex: none;
+    height: 40px;
+    font-size: 16px;
+}
+
+.profile-subscription-error {
+    color: var(--color-error);
+    text-align: right;
 }
 
 .profile-avatar {

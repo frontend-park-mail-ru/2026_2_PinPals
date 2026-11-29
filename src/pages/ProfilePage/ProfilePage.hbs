@@ -1,7 +1,9 @@
 <div class="profile-page">
     <main class="profile-main">
         <section class="profile-heading-row">
-            <h1 class="profile-title">{{profileTitle}}</h1>
+            {{#if isOwnProfile}}
+                <h1 class="profile-title">{{profileTitle}}</h1>
+            {{/if}}
 
             <div class="profile-user-card">
                 {{#if userAvatarUrl}}
@@ -10,11 +12,21 @@
                     <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
                 {{/if}}
                 <div class="profile-user-info">
-                    <span class="profile-user-name">{{userName}}</span>
+                    {{#if isOwnProfile}}
+                        <span class="profile-user-name">{{userName}}</span>
+                    {{else}}
+                        <h1 class="profile-title profile-author-title">{{profileTitle}} <span data-author-name></span></h1>
+                    {{/if}}
                     <span class="profile-followers">{{followersLabel}}</span>
                 </div>
+                {{#if showSubscription}}
+                    <button class="btn profile-subscription" type="button"></button>
+                {{/if}}
             </div>
         </section>
+        {{#if showSubscription}}
+            <p class="profile-subscription-error" role="alert" hidden></p>
+        {{/if}}
 
         <section class="profile-toolbar">
             <nav class="profile-tabs" aria-label="Сохранённые идеи">

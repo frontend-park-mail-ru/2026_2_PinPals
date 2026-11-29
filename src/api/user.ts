@@ -155,6 +155,19 @@ export async function fetchMyProfile(): Promise<User> {
     return apiRequest<User>('/api/v1/users/me');
 }
 
+export async function setUserSubscription(userId: string, subscribed: boolean): Promise<void> {
+    try {
+        await apiRequest(`/api/v1/users/${encodeURIComponent(userId)}/subscription`, {
+            method: subscribed ? 'POST' : 'DELETE',
+        });
+    } catch (error: unknown) {
+        // Подписку могли удалить в другом браузере.
+        if (!subscribed && isApiError(error) && error.status === 404 &&
+            error.payload && 'error' in error.payload && error.payload.error === 'подписка не найдена') return;
+        throw error;
+    }
+}
+
 export async function fetchUserPublicDesks(userId: string): Promise<Desk[]> {
     const result = await apiRequest<{ desks?: Desk[] }>(`/api/v1/users/${encodeURIComponent(userId)}/desks`);
     return result.desks || [];

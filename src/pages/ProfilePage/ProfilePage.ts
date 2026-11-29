@@ -6,6 +6,7 @@ import {
     fetchUserPublicDesks,
     fetchUserSavedPins,
     fetchMyDesks,
+    setUserSubscription,
     resolveAvatarUrl,
     DEFAULT_AVATAR_URL
 } from '../../api/user';
@@ -50,6 +51,7 @@ export class ProfilePage {
     profile: User | null;
     userId: string | null;
     pinId: string | null;
+    private subscriptionEvents = new AbortController();
     /**
      * @param {Object} options
      * @param {import('../../routes').Router} options.router
@@ -84,6 +86,7 @@ export class ProfilePage {
         wrapper.innerHTML = template({
             userName,
             isOwnProfile: !this.userId,
+            showSubscription: Boolean(this.userId),
             profileTitle: this.userId ? 'Идеи автора' : 'Ваши сохраненные идеи',
             pinsUrl: `${profileUrl}/pins${sourcePin}`,
             boardsUrl: `${profileUrl}/boards${sourcePin}`,
@@ -175,7 +178,7 @@ export class ProfilePage {
 
     renderProfileSummary(profile: User): void {
         const name = profile.name || profile.user_tag || 'Пользователь';
-        const nameElement = this.element.querySelector('.profile-user-name');
+        const nameElement = this.element.querySelector(this.userId ? '[data-author-name]' : '.profile-user-name');
         if (nameElement) nameElement.textContent = name;
 
         const followersElement = this.element.querySelector('.profile-followers');
@@ -242,7 +245,10 @@ export class ProfilePage {
 
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
-        if (this.userId) return;
+        if (this.userId) {
+            this.setupSubscriptionButton(this.userId);
+            return;
+        }
         this.element.querySelector('#profileActionButton').addEventListener('click', () => {
             if (this.activeTab === 'pins') {
                 this.router.navigateTo('/create-pin');
@@ -252,6 +258,47 @@ export class ProfilePage {
         });
     }
 
+    private setupSubscriptionButton(authorId: string): void {
+        const button = this.element.querySelector<HTMLButtonElement>('.profile-subscription');
+        if (!button) return;
+        const errorMessage = this.element.querySelector('.profile-subscription-error');
+        const subscriptionKey = (viewerId: string) => `subscription:${viewerId}:${authorId}`;
+        const refresh = () => {
+            const viewerId = localStorage.getItem('userId');
+            button.hidden = viewerId === authorId;
+            const subscribed = viewerId && localStorage.getItem(subscriptionKey(viewerId)) === 'true';
+            button.classList.toggle('btn-first', !subscribed);
+            button.classList.toggle('btn-second', subscribed);
+            button.textContent = subscribed ? 'Вы подписаны' : 'Подписаться';
+        };
+        refresh();
+        const options = { signal: this.subscriptionEvents.signal };
+        window.addEventListener('storage', refresh, options);
+        window.addEventListener('app:subscription-changed', refresh, options);
+        button.addEventListener('click', async () => {
+            const viewerId = localStorage.getItem('userId');
+            if (!viewerId || localStorage.getItem('isAuth') !== 'true') {
+                this.router?.navigateTo('/login');
+                return;
+            }
+            const key = subscriptionKey(viewerId);
+            const subscribe = localStorage.getItem(key) !== 'true';
+            button.disabled = true;
+            errorMessage.hidden = true;
+            try {
+                await setUserSubscription(authorId, subscribe);
+                if (subscribe) localStorage.setItem(key, 'true');
+                else localStorage.removeItem(key);
+                window.dispatchEvent(new Event('app:subscription-changed'));
+            } catch (error: unknown) {
+                errorMessage.textContent = getErrorMessage(error) || 'Не удалось изменить подписку.';
+                errorMessage.hidden = false;
+            } finally {
+                button.disabled = false;
+            }
+        }, options);
+    }
+
     /** Обновляет шапку после изменения авторизации. */
     refreshHeader() {
         this.header?.refresh();
@@ -259,6 +306,7 @@ export class ProfilePage {
 
     /** Освобождает ресурсы страницы. */
     destroy() {
+        this.subscriptionEvents.abort();
         this.isDestroyed = true;
         this.header?.destroy();
         this.header = null;
