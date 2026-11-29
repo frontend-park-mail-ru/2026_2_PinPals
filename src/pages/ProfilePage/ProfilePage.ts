@@ -2,6 +2,7 @@
 import './ProfilePage.scss';
 import {
     fetchMyProfile,
+    fetchUserProfile,
     fetchPinById,
     fetchUserPublicDesks,
     fetchUserSavedPins,
@@ -56,9 +57,10 @@ export class ProfilePage {
      * @param {import('../../routes').Router} options.router
      * @param {'pins'|'boards'} [options.activeTab='pins']
      */
-    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | null; pinId?: string | null } = {}) {
+    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | number | null; pinId?: string | null } = {}) {
         this.router = router;
-        this.userId = userId;
+        const id = userId == null ? null : String(userId);
+        this.userId = id === localStorage.getItem('userId') ? null : id;
         this.pinId = pinId;
         this.activeTab = activeTab === 'boards' ? 'boards' : 'pins';
         this.element = null;
@@ -84,7 +86,8 @@ export class ProfilePage {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({
             userName,
-            isOwnProfile: !this.userId,
+            isOtherUser: Boolean(this.userId),
+            chatUrl: `/chats?user=${this.userId}`,
             profileTitle: this.userId ? 'Идеи автора' : 'Ваши сохраненные идеи',
             pinsUrl: `${profileUrl}/pins${sourcePin}`,
             boardsUrl: `${profileUrl}/boards${sourcePin}`,
@@ -157,6 +160,15 @@ export class ProfilePage {
                 if (this.isDestroyed || !this.element?.isConnected) return;
                 if (pin.author && String(pin.author.user_id) === this.userId) {
                     this.renderProfileSummary(pin.author);
+                }
+            }
+            if (!this.pinId && this.userId) {
+                try {
+                    const author = await fetchUserProfile(Number(this.userId));
+                    if (this.isDestroyed || !this.element?.isConnected) return;
+                    this.renderProfileSummary(author);
+                } catch (error: unknown) {
+                    if (!isApiError(error) || (error.status !== 404 && error.status !== 405)) throw error;
                 }
             }
             if (this.activeTab === 'boards') {
