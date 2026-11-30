@@ -441,7 +441,7 @@ app.use(express.json({ limit: '2mb', strict: true }));
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
 // -----------------------------------------------------------------------------
-app.post('/api/v1/auth/register', async (req, res, next) => {
+app.post('/api/v1/auth/register', async (req, res) => {
     const body = req.body || {};
     const { name, user_tag: userTag, birth_date: birthDate, password } = body;
     const fields = {};
@@ -506,7 +506,7 @@ app.post('/api/v1/auth/register', async (req, res, next) => {
     return res.status(201).json(publicUser(user));
 });
 
-app.post('/api/v1/auth/login', async (req, res, next) => {
+app.post('/api/v1/auth/login', async (req, res) => {
     const userTag = typeof req.body?.user_tag === 'string' ? req.body.user_tag.trim() : '';
     const password = req.body?.password;
     const user = users.get(userTag);
@@ -570,7 +570,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
             }
 
             // clear_avatar=true → очистить аватар (только без файла).
-            if (multipartFields.clear_avatar === 'true') {
+            if (multipartFields.remove_avatar === 'true' || multipartFields.clear_avatar === 'true') {
                 if (avatarFile) {
                     return validationError(res, { avatar: 'cannot_combine_with_clear' });
                 }
@@ -904,9 +904,11 @@ app.get('/api/v1/pins/:pinID', (req, res) => {
     const result = serializePin(pin);
     const author = usersById.get(Number(pin.creator_id));
     if (author) {
+        const viewer = getRequestUser(req);
         result.author = {
             user_id: author.user_id,
             followers_count: followersCount(author.user_id),
+            is_subscribed: viewer ? Boolean(subscriptions.get(String(viewer.user_id))?.has(author.user_id)) : false,
             name: author.name,
             user_tag: author.user_tag,
             avatar_url: assetUrl(author.avatar_url),
@@ -1204,8 +1206,13 @@ function requireChatMember(req, res, next) {
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));
     if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
-    return res.json({ ...chatUser(user), followers_count: followersCount(user.user_id) });
+    return res.json({
+        ...chatUser(user),
+        followers_count: followersCount(user.user_id),
+        is_subscribed: Boolean(subscriptions.get(String(req.user.user_id))?.has(user.user_id)),
+    });
 });
+
 
 app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {
     const result = [...chats.values()].filter((chat) => chat.members.includes(req.user.user_id))

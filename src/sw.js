@@ -1,6 +1,6 @@
 // Vite подставляет список production-файлов при сборке.
 const CACHE_NAME = '__PICKKING_CACHE_NAME__';
-const PRECACHE_URLS = __PICKKING_PRECACHE_URLS__;
+const PRECACHE_URLS = '__PICKKING_PRECACHE_URLS__';
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

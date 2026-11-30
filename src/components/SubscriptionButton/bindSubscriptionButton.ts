@@ -6,15 +6,38 @@ type SubscriptionOptions = {
     authorId: string;
     button: HTMLButtonElement;
     errorMessage: HTMLElement;
+    initialSubscribed?: boolean;
     router?: Router;
     signal: AbortSignal;
 };
 
+/** Синхронизирует состояние подписки в localStorage по ответу сервера. */
+export function syncSubscriptionStorage(authorId: string, isSubscribed?: boolean): void {
+    if (typeof isSubscribed !== 'boolean') return;
+    const viewerId = localStorage.getItem('userId');
+    if (!viewerId) return;
+
+    const key = `subscription:${viewerId}:${authorId}`;
+    if (isSubscribed) localStorage.setItem(key, 'true');
+    else localStorage.removeItem(key);
+}
+
 /** Кнопка подписки в профиле и в меню пина использует одно состояние. */
-export function bindSubscriptionButton({ authorId, button, errorMessage, router, signal }: SubscriptionOptions) {
+export function bindSubscriptionButton({
+                                           authorId,
+                                           button,
+                                           errorMessage,
+                                           initialSubscribed,
+                                           router,
+                                           signal,
+                                       }: SubscriptionOptions) {
     const labelElement = button.querySelector('[data-subscription-label]') ?? button;
     const label = labelElement.textContent.trim();
     const subscriptionKey = (viewerId: string) => `subscription:${viewerId}:${authorId}`;
+
+    // Если бэкенд прислал актуальный статус — обновляем хранилище до первой отрисовки
+    syncSubscriptionStorage(authorId, initialSubscribed);
+
     const refresh = () => {
         const viewerId = localStorage.getItem('userId');
         const subscribed = Boolean(viewerId && localStorage.getItem(subscriptionKey(viewerId)) === 'true');

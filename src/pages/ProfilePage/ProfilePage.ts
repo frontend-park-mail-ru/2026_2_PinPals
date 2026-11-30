@@ -11,7 +11,7 @@ import {
     DEFAULT_AVATAR_URL
 } from '../../api/user';
 import { Header } from '../../components/Header/Header';
-import { bindSubscriptionButton } from '../../components/SubscriptionButton/bindSubscriptionButton';
+import { bindSubscriptionButton, syncSubscriptionStorage } from '../../components/SubscriptionButton/bindSubscriptionButton';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { BoardCard } from '../../components/BoardCard/BoardCard';
 import template from './ProfilePage.hbs';
@@ -191,6 +191,18 @@ export class ProfilePage {
     }
 
     renderProfileSummary(profile: User): void {
+        if (this.userId && typeof profile.is_subscribed === 'boolean') {
+            syncSubscriptionStorage(this.userId, profile.is_subscribed);
+            // Обновляем состояние кнопки без повторного вызова loadAuthorContent
+            const btn = this.element.querySelector<HTMLButtonElement>('.profile-subscription');
+            if (btn) {
+                btn.classList.toggle('btn-first', !profile.is_subscribed);
+                btn.classList.toggle('btn-second', profile.is_subscribed);
+                btn.setAttribute('aria-pressed', String(profile.is_subscribed));
+                btn.textContent = profile.is_subscribed ? 'Вы подписаны' : 'Подписаться';
+            }
+        }
+
         const name = profile.name || profile.user_tag || 'Пользователь';
         const nameElement = this.element.querySelector(this.userId ? '[data-author-name]' : '.profile-user-name');
         if (nameElement) nameElement.textContent = name;

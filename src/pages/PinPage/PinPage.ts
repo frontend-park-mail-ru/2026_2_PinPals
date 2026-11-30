@@ -101,6 +101,7 @@ export class PinPage {
                     authorId: String(authorId),
                     button: this.element.querySelector('[data-action="subscribe"]'),
                     errorMessage: this.element.querySelector('#pinSubscribeError'),
+                    initialSubscribed: this.pin.author?.is_subscribed,
                     router: this.router,
                     signal: this.pageEvents.signal,
                 });
@@ -117,6 +118,7 @@ export class PinPage {
             this.loadingTimer = null;
         }
     }
+
 
     /** Загружает лайки и комментарии с backend. */
     async loadPinDetails() {

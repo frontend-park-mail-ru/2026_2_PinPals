@@ -62,7 +62,7 @@ export class HomePage {
                 // Если next_cursor пришёл пустым, курсор остаётся null,
                 // и следующая порция снова начнётся с самого начала. Лента бесконечная.
                 nextCursor = data.next_cursor ?? null;
-            } catch (error: unknown) {
+            } catch {
                 hasMore = false;
                 if (loadError) {
                     loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу.';
