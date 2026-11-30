@@ -1,24 +1,30 @@
 <div class="app-sidebar-root">
     <aside class="app-sidebar" aria-label="Главное меню">
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Разделы приложения">
             <a class="sidebar-item" href="/home" aria-label="Главная">
-                <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>
-                </svg>
+                <img class="sidebar-icon" src="/img/home.png" alt="">
                 <span class="sidebar-label">Главная</span>
             </a>
-            <a class="sidebar-item" href="/create-pin" aria-label="Создать пин">
-                <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14"/>
+            <a class="sidebar-item sidebar-item--search" href="/search" aria-label="Поиск">
+                <svg class="sidebar-icon" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6.5"/><path d="m13 13 5.5 5.5"/>
                 </svg>
+                <span class="sidebar-label">Поиск</span>
+            </a>
+            <a class="sidebar-item" href="/create-pin" aria-label="Создать пин">
+                <img class="sidebar-icon" src="/img/plus.png" alt="">
                 <span class="sidebar-label">Создать пин</span>
             </a>
-            <a class="sidebar-item" href="/profile/boards" aria-label="Мои доски">
+            <a class="sidebar-item sidebar-item--boards" href="/profile/boards" aria-label="Мои доски">
                 <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/>
                     <rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>
                 </svg>
                 <span class="sidebar-label">Мои доски</span>
+            </a>
+            <a class="sidebar-item sidebar-item--chats" href="/chats" aria-label="Чаты">
+                <img class="sidebar-icon" src="/img/chat.png" alt="">
+                <span class="sidebar-label">Чаты</span>
             </a>
         </nav>
     </aside>

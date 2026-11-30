@@ -44,12 +44,17 @@ await mkdir(UPLOAD_DIR, { recursive: true });
 // -----------------------------------------------------------------------------
 const users = new Map();
 const usersById = new Map();
+const subscriptions = new Map(); // subscriber ID -> set of author IDs
 const sessions = new Map(); // access_token -> user_id
 const pins = new Map();
 const desks = new Map();
 const savedPins = new Map();
 const likedPins = new Map();
 const comments = new Map();
+const chats = new Map();
+const chatMessages = new Map();
+let nextChatId = 1;
+let nextMessageId = 1;
 
 let nextUserId = 2;
 let nextPinId = 31;
@@ -320,11 +325,20 @@ function clearSessionCookies(req, res) {
     res.clearCookie('csrf_token', { ...options, httpOnly: false });
 }
 
+function followersCount(userId) {
+    let count = 0;
+    for (const authors of subscriptions.values()) {
+        if (authors.has(userId)) count++;
+    }
+    return count;
+}
+
 function publicUser(user) {
     return {
         user_id: user.user_id,
         name: user.name,
         user_tag: user.user_tag,
+        followers_count: followersCount(user.user_id),
         birth_date: user.birth_date,
         description: user.description ?? null,
         avatar_url: user.avatar_url ?? null,
@@ -396,6 +410,11 @@ function getUserDesks(userId) {
     return Array.from(desks.values()).filter((desk) => desk.creator_id === Number(userId));
 }
 
+function canViewDesk(desk, user) {
+    return desk.entry_status === 0 || isDeskOwner(desk, user) ||
+        (desk.entry_status === 1 && subscriptions.get(String(user?.user_id))?.has(desk.creator_id));
+}
+
 function isDeskOwner(desk, user) {
     return Boolean(desk && user && Number(desk.creator_id) === Number(user.user_id));
 }
@@ -422,7 +441,7 @@ app.use(express.json({ limit: '2mb', strict: true }));
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
 // -----------------------------------------------------------------------------
-app.post('/api/v1/auth/register', async (req, res, next) => {
+app.post('/api/v1/auth/register', async (req, res) => {
     const body = req.body || {};
     const { name, user_tag: userTag, birth_date: birthDate, password } = body;
     const fields = {};
@@ -487,7 +506,7 @@ app.post('/api/v1/auth/register', async (req, res, next) => {
     return res.status(201).json(publicUser(user));
 });
 
-app.post('/api/v1/auth/login', async (req, res, next) => {
+app.post('/api/v1/auth/login', async (req, res) => {
     const userTag = typeof req.body?.user_tag === 'string' ? req.body.user_tag.trim() : '';
     const password = req.body?.password;
     const user = users.get(userTag);
@@ -513,6 +532,22 @@ app.get('/api/v1/users/me', requireAuth, requireActiveUser, (req, res) => {
     return res.status(200).json(publicUser(req.user));
 });
 
+app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    const authorId = validId(req.params.userID);
+    if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
+    if (authorId === req.user.user_id) return res.status(400).json({ error: 'некорректные данные подписки' });
+    if (!usersById.has(authorId)) return res.status(404).json({ error: 'пользователь не найден' });
+    getSet(subscriptions, req.user.user_id).add(authorId);
+    return res.sendStatus(204);
+});
+
+app.delete('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    const authorId = validId(req.params.userID);
+    if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
+    if (!getSet(subscriptions, req.user.user_id).delete(authorId)) return res.status(404).json({ error: 'подписка не найдена' });
+    return res.sendStatus(204);
+});
+
 app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     try {
         const contentType = req.get('Content-Type') || '';
@@ -535,7 +570,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
             }
 
             // clear_avatar=true → очистить аватар (только без файла).
-            if (multipartFields.clear_avatar === 'true') {
+            if (multipartFields.remove_avatar === 'true' || multipartFields.clear_avatar === 'true') {
                 if (avatarFile) {
                     return validationError(res, { avatar: 'cannot_combine_with_clear' });
                 }
@@ -627,6 +662,8 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
 });
 
 app.delete('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    subscriptions.delete(String(req.user.user_id));
+    for (const authors of subscriptions.values()) authors.delete(req.user.user_id);
     users.delete(req.user.user_tag);   // Удаляем по никнейму
     usersById.delete(req.user.user_id); // Удаляем по ID
     return res.status(204).end();
@@ -664,6 +701,33 @@ app.post('/api/v1/users/me/avatar', requireAuth, requireCsrf, requireActiveUser,
 // -----------------------------------------------------------------------------
 // Pins — соответствие PR #62.
 // -----------------------------------------------------------------------------
+function searchCollection(req, res, key, records, fields, serialize) {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const limit = Number(req.query.limit ?? 20);
+    const offset = Number(req.query.offset ?? 0);
+    if (!q || Array.from(q).length > 100 || !Number.isInteger(limit) || limit < 1 || limit > 100 ||
+        !Number.isSafeInteger(offset) || offset < 0) {
+        return res.status(400).json({ error: 'invalid_search_parameters' });
+    }
+    const matches = records.filter(item => fields.some(field => item[field]?.toLowerCase().includes(q)));
+    return res.json({ [key]: matches.slice(offset, offset + limit).map(item => serialize(item)) });
+}
+
+app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
+    const active = Array.from(usersById.values()).filter(user => !user.deleted_at);
+    return searchCollection(req, res, 'users', active, ['name', 'user_tag'], ({ user_id, name, user_tag, description, avatar_url }) =>
+        ({ user_id, name, user_tag, description, avatar_url }));
+});
+
+app.get('/api/v1/pins/search', (req, res) =>
+    searchCollection(req, res, 'pins', Array.from(pins.values()), ['name'], serializePin));
+
+app.get('/api/v1/desks/search', (req, res) => {
+    const viewer = getRequestUser(req);
+    const visible = Array.from(desks.values()).filter(desk => canViewDesk(desk, viewer));
+    return searchCollection(req, res, 'desks', visible, ['name'], serializeDesk);
+});
+
 app.post('/api/v1/pins/search', (req, res) => {
     const requestedLimit = req.body?.limit == null ? 20 : Number(req.body.limit);
     if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 100) {
@@ -840,8 +904,11 @@ app.get('/api/v1/pins/:pinID', (req, res) => {
     const result = serializePin(pin);
     const author = usersById.get(Number(pin.creator_id));
     if (author) {
+        const viewer = getRequestUser(req);
         result.author = {
             user_id: author.user_id,
+            followers_count: followersCount(author.user_id),
+            is_subscribed: viewer ? Boolean(subscriptions.get(String(viewer.user_id))?.has(author.user_id)) : false,
             name: author.name,
             user_tag: author.user_tag,
             avatar_url: assetUrl(author.avatar_url),
@@ -987,8 +1054,9 @@ app.post('/api/v1/pins/:pinID/comments', requireAuth, requireCsrf, requireActive
 app.get('/api/v1/users/:userID/desks', (req, res) => {
     const userId = validId(req.params.userID);
     if (!userId) return res.status(400).json({ error: 'invalid_id' });
+    const viewer = getRequestUser(req);
     const result = getUserDesks(userId)
-        .filter((desk) => desk.entry_status === 0)
+        .filter((desk) => canViewDesk(desk, viewer))
         .slice(0, 100)
         .map((desk) => serializeDesk(desk));
     return res.status(200).json({ desks: result });
@@ -1030,7 +1098,7 @@ app.get('/api/v1/desks/:deskID', (req, res) => {
     if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
 
     const user = getRequestUser(req);
-    if (desk.entry_status !== 0 && !isDeskOwner(desk, user)) {
+    if (!canViewDesk(desk, user)) {
         return res.status(403).json({ error: 'forbidden', message: 'Доступ к доске запрещён.' });
     }
     return res.status(200).json(serializeDesk(desk, true));
@@ -1102,6 +1170,112 @@ app.delete('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requir
     if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
     if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
     desk.pin_ids = desk.pin_ids.filter((id) => id !== pinId);
+    return res.status(204).end();
+});
+
+// -----------------------------------------------------------------------------
+// Личные сообщения: HTTP-контракт chat_service (WebSocket заменён polling).
+// -----------------------------------------------------------------------------
+function chatUser(user) {
+    if (!user || user.deleted_at) return { user_id: user?.user_id || 0, name: 'Пользователь удалён', user_tag: '', avatar_url: null };
+    return { user_id: user.user_id, name: user.name, user_tag: user.user_tag, avatar_url: user.avatar_url };
+}
+
+function serializeChat(chat, userId) {
+    const participantId = chat.members.find((id) => id !== userId);
+    const list = chatMessages.get(chat.chat_id) || [];
+    return {
+        chat_id: chat.chat_id,
+        name: '',
+        created_at: chat.created_at,
+        participant: { ...chatUser(usersById.get(participantId)), user_id: participantId },
+        last_message: list.findLast((message) => !message.deleted_at) || null,
+        updated_at: chat.updated_at,
+    };
+}
+
+function requireChatMember(req, res, next) {
+    const chat = chats.get(Number(req.params.chatID));
+    if (!chat || !chat.members.includes(req.user.user_id)) {
+        return res.status(404).json({ error: 'not_found', message: 'Чат не найден.' });
+    }
+    req.chat = chat;
+    return next();
+}
+
+app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
+    const user = usersById.get(Number(req.params.userID));
+    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
+    return res.json({
+        ...chatUser(user),
+        followers_count: followersCount(user.user_id),
+        is_subscribed: Boolean(subscriptions.get(String(req.user.user_id))?.has(user.user_id)),
+    });
+});
+
+
+app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {
+    const result = [...chats.values()].filter((chat) => chat.members.includes(req.user.user_id))
+        .map((chat) => serializeChat(chat, req.user.user_id))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.chat_id - a.chat_id);
+    return res.json(result);
+});
+
+app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    const userId = req.body?.user_id;
+    if (!Number.isSafeInteger(userId) || userId <= 0 || userId === req.user.user_id) {
+        return res.status(400).json({ error: 'bad_request', message: 'Выберите другого пользователя.' });
+    }
+    const user = usersById.get(userId);
+    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
+    let chat = [...chats.values()].find((item) => item.members.includes(userId) && item.members.includes(req.user.user_id));
+    if (chat) return res.status(201).json(serializeChat(chat, req.user.user_id));
+    const now = new Date().toISOString();
+    chat = { chat_id: nextChatId++, members: [req.user.user_id, userId], created_at: now, updated_at: now };
+    chats.set(chat.chat_id, chat);
+    chatMessages.set(chat.chat_id, []);
+    return res.status(201).json(serializeChat(chat, req.user.user_id));
+});
+
+app.get('/api/v1/chats/:chatID/messages', requireAuth, requireActiveUser, requireChatMember, (req, res) => {
+    const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+    const beforeId = req.query.before_id === undefined ? 0 : Number(req.query.before_id);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(beforeId) || beforeId < 0) {
+        return res.status(400).json({ error: 'некорректные параметры пагинации' });
+    }
+    return res.json((chatMessages.get(req.chat.chat_id) || [])
+        .filter((message) => !beforeId || message.message_id < beforeId).slice(-limit));
+});
+
+app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
+    // body — контракт Go; text поддерживает старую вкладку фронта до обновления.
+    const rawBody = req.body?.body ?? req.body?.text;
+    const body = typeof rawBody === 'string' ? rawBody.trim() : '';
+    if (!body || Array.from(body).length > 4000) return res.status(400).json({ error: 'bad_request', message: 'Сообщение должно содержать от 1 до 4000 символов.' });
+    const participant = usersById.get(req.chat.members.find((id) => id !== req.user.user_id));
+    if (!participant || participant.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Собеседник удалил аккаунт.' });
+    const list = chatMessages.get(req.chat.chat_id);
+    const relatedTo = req.body.related_to ?? null;
+    if (relatedTo !== null && (!Number.isSafeInteger(relatedTo) || !list.some((item) => item.message_id === relatedTo && !item.deleted_at))) {
+        return res.status(400).json({ error: 'bad_request', message: 'Сообщение для ответа не найдено в этом чате.' });
+    }
+    const message = {
+        message_id: nextMessageId++, chat_id: req.chat.chat_id, author_id: req.user.user_id,
+        author_name: req.user.name, author_tag: req.user.user_tag,
+        body, related_to: relatedTo, created_at: new Date().toISOString(), deleted_at: null,
+    };
+    list.push(message);
+    req.chat.updated_at = message.created_at;
+    return res.status(201).json(message);
+});
+
+// Будущий маршрут chat_service. В mock — мягкое удаление для обоих участников.
+app.delete('/api/v1/chats/:chatID/messages/:messageID', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
+    const message = chatMessages.get(req.chat.chat_id).find((item) => item.message_id === Number(req.params.messageID));
+    if (!message) return res.status(404).json({ error: 'not_found', message: 'Сообщение не найдено.' });
+    if (message.author_id !== req.user.user_id) return res.status(403).json({ error: 'forbidden', message: 'Можно удалить только свои сообщения.' });
+    message.body = '';
+    message.deleted_at ||= new Date().toISOString();
     return res.status(204).end();
 });
 

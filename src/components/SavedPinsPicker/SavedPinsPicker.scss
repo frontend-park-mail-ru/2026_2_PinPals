@@ -75,7 +75,6 @@
 
 .saved-pins-grid.is-empty {
     display: block;
-    white-space: nowrap;
 }
 
 .saved-pin-option {
@@ -156,7 +155,7 @@
 
 @media (max-width: 600px) {
     .saved-pins-modal { padding: 10px; }
-    .saved-pins-dialog { padding: 14px; max-height: 90vh; }
+    .saved-pins-dialog { padding: 14px; max-height: calc(100dvh - 20px); overflow-y: auto; }
     .saved-pins-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .saved-pins-dialog footer { flex-direction: column-reverse; }
     .saved-pins-dialog footer button { width: 100%; }

@@ -9,6 +9,7 @@ import {
     updateBoard,
 } from '../../api/user';
 import { Header } from '../../components/Header/Header';
+import { PinColumns } from '../../components/PinCard/pinColumns';
 import { PinCard } from '../../components/PinCard/PinCard';
 import { SavedPinsPicker } from '../../components/SavedPinsPicker/SavedPinsPicker';
 import template from './BoardPage.hbs';
@@ -34,7 +35,7 @@ function getPinsLabel(count: number): string {
 function getVisibilityLabel(entryStatus: Desk['entry_status']): string {
     const labels: Record<Desk['entry_status'], string> = {
         0: 'Публичный для всех',
-        1: 'Для подписчиков (доступ пока не поддерживается)',
+        1: 'Для подписчиков',
         2: 'Приватный',
     };
     return labels[entryStatus] ?? labels[0];
@@ -46,6 +47,7 @@ type BoardWithPins = Desk & {
 };
 
 export class BoardPage {
+    private pinColumns = new PinColumns();
     boardId: string;
     router?: Router;
     board: BoardWithPins | null;
@@ -115,6 +117,7 @@ export class BoardPage {
             this.element.querySelector('#boardPinsCount').textContent = getPinsLabel(pins.length || result.pins_count || 0);
             this.element.querySelector('#boardDescription').textContent = this.board.description || '';
 
+
             this.element.querySelector('#boardDelete').hidden = !this.isOwner;
             this.element.querySelector('#boardAddPins').hidden = !this.isOwner;
             this.element.querySelector('#boardEdit').hidden = !this.isOwner;
@@ -134,20 +137,8 @@ export class BoardPage {
         const grid = this.element.querySelector('#boardPinsGrid');
         grid.replaceChildren();
 
-        // Динамически определяем количество колонок в зависимости от ширины экрана
-        const columnCount = window.innerWidth <= 600 ? 2 : window.innerWidth <= 900 ? 3 : window.innerWidth <= 1200 ? 4 : 6;
-
-        // Создаем элементы колонок внутри сетки
-        const columns = Array.from({ length: columnCount }, () => {
-            const column = document.createElement('div');
-            column.className = 'pin-masonry-column';
-            grid.appendChild(column);
-            return column;
-        });
-
-        let nextColumn = 0;
-
-        pins.forEach((pin) => {
+        this.pinColumns.disconnect();
+        this.pinColumns.append(grid, pins, pin => {
             const card = new PinCard(pin).render();
             // Кнопка удаления пина с доски — только для владельца
             if (this.isOwner) {
@@ -160,9 +151,7 @@ export class BoardPage {
                 card.append(removeBtn);
             }
 
-            // Распределяем пины поочередно по колонкам
-            columns[nextColumn % columns.length].appendChild(card);
-            nextColumn += 1;
+            return card;
         });
 
         this.showMessage(pins.length ? '' : 'В этой доске пока нет пинов.');
@@ -207,6 +196,15 @@ export class BoardPage {
 
         // Добавление пинов
         this.element.querySelector('#boardAddPins').addEventListener('click', () => void this.savedPinsPicker?.open());
+        const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription');
+
+        descriptionInput.addEventListener('input', () => {
+            const lines = descriptionInput.value.split('\n');
+
+            if (lines.length > 5) {
+                descriptionInput.value = lines.slice(0, 5).join('\n');
+            }
+        });
     }
 
     openEditModal() {
@@ -240,9 +238,27 @@ export class BoardPage {
         const saveBtn = this.element.querySelector<HTMLButtonElement>('#editBoardSave');
 
         const name = nameInput.value.trim();
+        const description = descriptionInput.value.trim();
+
         if (!name) {
             this.showEditMessage('Название не может быть пустым.');
             nameInput.focus();
+            return;
+        }
+        if (name.length > 40) {
+            this.showMessage('Название доски не должно превышать 40 символов.');
+            return;
+        }
+
+        if (description.split('\n').length > 5) {
+            this.showMessage('Описание доски не должно превышать 5 строк.');
+            descriptionInput.focus();
+            return;
+        }
+
+        if (description.length > 300) {
+            this.showMessage('Описание доски не должно превышать 500 символов.');
+            descriptionInput.focus();
             return;
         }
 
@@ -252,7 +268,6 @@ export class BoardPage {
 
         if (name !== (prev.name || '')) patch.name = name;
 
-        const description = descriptionInput.value.trim();
         if (description !== (prev.description || '')) {
             patch.description = description || null;
         }
@@ -315,6 +330,7 @@ export class BoardPage {
     refreshHeader() { this.header?.refresh(); }
 
     destroy() {
+        this.pinColumns.disconnect();
         this.isDestroyed = true;
         this.header?.destroy();
         this.header = null;

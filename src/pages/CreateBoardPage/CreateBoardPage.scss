@@ -1,7 +1,7 @@
 .create-board-page {
     min-height: 100vh;
     box-sizing: border-box;
-    padding-top: 80px;
+    padding-top: var(--header-height);
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-main), sans-serif;
@@ -9,7 +9,6 @@
 
 .create-board-title-wrap {
     padding: 10px 14px 12px;
-    border-bottom: 3px solid var(--color-accent);
 }
 
 .create-board-title-wrap h1 {
@@ -218,6 +217,8 @@
 }
 
 @media (max-width: 430px) {
+    .create-board-actions { flex-direction: column; gap: 8px; }
+
     .create-board-main {
         padding: 10px 8px 24px;
     }
@@ -225,12 +226,4 @@
     .create-board-preview {
         min-height: 220px;
     }
-}
-.create-board-visibility-unavailable {
-    opacity: 0.55;
-    cursor: not-allowed !important;
-}
-
-.create-board-visibility-unavailable i {
-    opacity: 0.55;
 }

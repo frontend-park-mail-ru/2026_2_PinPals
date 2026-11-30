@@ -1,20 +1,43 @@
 <div class="profile-page">
     <main class="profile-main">
         <section class="profile-heading-row">
-            <h1 class="profile-title">{{profileTitle}}</h1>
+            {{#if isOwnProfile}}
+                <h1 class="profile-title">{{profileTitle}}</h1>
+            {{/if}}
 
             <div class="profile-user-card">
-                {{#if userAvatarUrl}}
-                    <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
+                {{#if isOwnProfile}}
+                    <a class="profile-avatar-link" href="/profile/edit" aria-label="Редактировать профиль">
+                        {{#if userAvatarUrl}}
+                            <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
+                        {{else}}
+                            <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
+                        {{/if}}
+                    </a>
                 {{else}}
-                    <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
+                    {{#if userAvatarUrl}}
+                        <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
+                    {{else}}
+                        <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
+                    {{/if}}
                 {{/if}}
+
                 <div class="profile-user-info">
-                    <span class="profile-user-name">{{userName}}</span>
+                    {{#if isOwnProfile}}
+                        <span class="profile-user-name">{{userName}}</span>
+                    {{else}}
+                        <h1 class="profile-title profile-author-title">{{profileTitle}} <span data-author-name></span></h1>
+                    {{/if}}
                     <span class="profile-followers">{{followersLabel}}</span>
                 </div>
+                {{#if showSubscription}}
+                    <button class="btn profile-subscription" type="button">Подписаться</button>
+                {{/if}}
             </div>
         </section>
+        {{#if showSubscription}}
+            <p class="profile-subscription-error" role="alert" hidden></p>
+        {{/if}}
 
         <section class="profile-toolbar">
             <nav class="profile-tabs" aria-label="Сохранённые идеи">
@@ -30,14 +53,24 @@
                 >Доски</a>
             </nav>
 
-            {{#if isOwnProfile}}
             <div class="profile-toolbar-actions">
+                {{#if isOtherUser}}
+                <a class="profile-edit-link" href="{{chatUrl}}">Написать</a>
+                {{else}}
                 <a class="profile-edit-link" href="/profile/edit">Редактировать профиль</a>
-                <button class="profile-create-button" id="profileActionButton" type="button">
-                    {{actionText}}
-                </button>
+                <div class="profile-create-dropdown">
+                    <button class="profile-create-button" id="profileCreateToggle" type="button" aria-expanded="false">
+                        Создать
+                        <span class="profile-create-arrow">▾</span>
+                    </button>
+
+                    <div class="profile-create-menu" id="profileCreateMenu" hidden>
+                        <button type="button" id="createPinOption">Создать пин</button>
+                        <button type="button" id="createBoardOption">Создать доску</button>
+                    </div>
+                </div>
+                {{/if}}
             </div>
-            {{/if}}
         </section>
 
         {{#if isPinsTab}}

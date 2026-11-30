@@ -262,6 +262,24 @@ export class ProfileEditPage {
             return;
         }
 
+        if (name.length > 32) {
+            this.showMessage('Имя не должно превышать 32 символа.');
+            nameInput.focus();
+            return;
+        }
+
+        if (userTag.length > 32) {
+            this.showMessage('Никнейм не должен превышать 32 символа.');
+            tagInput.focus();
+            return;
+        }
+
+        if (description.length > 300) {
+            this.showMessage('Описание профиля не должно превышать 300 символов.');
+            descriptionInput.focus();
+            return;
+        }
+
         // Патч только из изменённых текстовых полей.
         const patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url'>> = {};
         const prev = this.profile;
@@ -286,15 +304,11 @@ export class ProfileEditPage {
         submitBtn.textContent = 'Сохранение…';
 
         try {
-            // Если пользователь удалил аватар,
-            // отправляем null в JSON-запросе.
             if (hasAvatarRemove) {
                 patch.avatar_url = null;
             }
 
             // Отправляем все изменения одним запросом.
-            // Без файла — JSON.
-            // С файлом — multipart/form-data.
             const updated = await updateMyProfile(
                 patch,
                 hasAvatarFile ? this.pendingAvatarFile : null,

@@ -15,6 +15,7 @@ export interface HeaderOptions {
  * Шапка сайта: логотип, слот по центру, меню пользователя.
  */
 export class Header {
+    private menuEvents?: AbortController;
     center?: HTMLElement;
     router?: Router;
     backFallback: string;
@@ -49,7 +50,7 @@ export class Header {
             return;
         }
 
-        this.searchBar?.destroy();
+        this.destroy();
         this.searchBar = null;
 
         const nextElement = this.buildElement();
@@ -83,8 +84,18 @@ export class Header {
         if (this.center) {
             centerSlot.append(this.center);
         } else {
-            this.searchBar = new SearchBar();
-            centerSlot.append(this.searchBar.render());
+            const params = new URLSearchParams(/^\/search\/?$/.test(location.pathname) ? location.search : '');
+            this.searchBar = new SearchBar({ initialQuery: params.get('q') || '' });
+            const form = this.searchBar.render() as HTMLFormElement;
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const query = String(new FormData(form).get('q') || '').trim();
+                if (!query) return;
+                const search = new URLSearchParams({ q: query });
+                if (params.has('type')) search.set('type', params.get('type'));
+                this.router.navigateTo('/search?' + search);
+            });
+            centerSlot.append(form);
         }
 
         return element;
@@ -95,6 +106,39 @@ export class Header {
         if (!logoutBtn) {
             return;
         }
+
+        const menu = this.element.querySelector('.user-menu-wrapper');
+        const avatar = menu.querySelector<HTMLButtonElement>('.user-avatar');
+        let pinned = false;
+        const setOpen = (open: boolean) => avatar.setAttribute('aria-expanded', String(open));
+        const close = () => {
+            pinned = false;
+            setOpen(false);
+        };
+
+        avatar.addEventListener('click', () => {
+            pinned = !pinned;
+            setOpen(pinned);
+        });
+        menu.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'mouse') setOpen(true);
+        });
+        menu.addEventListener('pointerleave', event => {
+            if (event.pointerType === 'mouse' && !pinned) setOpen(false);
+        });
+        menu.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                close();
+                avatar.focus();
+            }
+        });
+        menu.addEventListener('focusout', event => {
+            if (!menu.contains(event.relatedTarget as Node | null)) close();
+        });
+        this.menuEvents = new AbortController();
+        document.addEventListener('pointerdown', event => {
+            if (!menu.contains(event.target as Node)) close();
+        }, { signal: this.menuEvents.signal });
 
         logoutBtn.addEventListener('click', async () => {
             try {
@@ -117,6 +161,7 @@ export class Header {
     }
 
     destroy(): void {
+        this.menuEvents?.abort();
         this.searchBar?.destroy();
     }
 }

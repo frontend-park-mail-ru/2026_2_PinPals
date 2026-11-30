@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from './pageSize';
 import { isApiError } from '../utils/errors';
 
 import { apiRequest } from './client';
@@ -91,7 +92,7 @@ export async function logoutUser() {
 
 // ===== Pins =====
 
-export async function fetchPins(limit = 20, cursor: PinCursor | null = null): Promise<PinSearchResponse> {
+export async function fetchPins(limit = PAGE_SIZE, cursor: PinCursor | null = null): Promise<PinSearchResponse> {
     return apiRequest<PinSearchResponse>('/api/v1/pins/search', {
         method: 'POST',
         body: JSON.stringify({ limit, cursor }),
@@ -155,6 +156,23 @@ export async function fetchMyProfile(): Promise<User> {
     return apiRequest<User>('/api/v1/users/me');
 }
 
+export async function setUserSubscription(userId: string, subscribed: boolean): Promise<void> {
+    try {
+        await apiRequest(`/api/v1/users/${encodeURIComponent(userId)}/subscription`, {
+            method: subscribed ? 'POST' : 'DELETE',
+        });
+    } catch (error: unknown) {
+        // Подписку могли удалить в другом браузере.
+        if (!subscribed && isApiError(error) && error.status === 404 &&
+            error.payload && 'error' in error.payload && error.payload.error === 'подписка не найдена') return;
+        throw error;
+    }
+}
+
+export function fetchUserProfile(userId: number): Promise<User> {
+    return apiRequest<User>(`/api/v1/users/${userId}`);
+}
+
 export async function fetchUserPublicDesks(userId: string): Promise<Desk[]> {
     const result = await apiRequest<{ desks?: Desk[] }>(`/api/v1/users/${encodeURIComponent(userId)}/desks`);
     return result.desks || [];
@@ -164,31 +182,34 @@ export async function updateMyProfile(
     patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url'>>,
     avatarFile?: File | null,
 ): Promise<User> {
+    const { avatar_url: avatarUrl, ...textPatch } = patch;
 
-    // Если фотография не меняется — отправляем JSON.
-    if (!avatarFile) {
+    if (!avatarFile && avatarUrl !== null) {
         return apiRequest<User>('/api/v1/users/me', {
             method: 'PATCH',
-            body: JSON.stringify(patch),
+            body: JSON.stringify(textPatch),
         });
     }
 
-    // Если выбран файл — отправляем multipart/form-data.
     const formData = new FormData();
 
-    if (patch.name !== undefined) {
-        formData.append('name', patch.name);
+    if (textPatch.name !== undefined) {
+        formData.append('name', textPatch.name);
     }
 
-    if (patch.user_tag !== undefined) {
-        formData.append('user_tag', patch.user_tag);
+    if (textPatch.user_tag !== undefined) {
+        formData.append('user_tag', textPatch.user_tag);
     }
 
-    if (patch.description !== undefined) {
-        formData.append('description', patch.description ?? '');
+    if (textPatch.description !== undefined) {
+        formData.append('description', textPatch.description ?? '');
     }
 
-    formData.append('avatar', avatarFile);
+    if (avatarFile) {
+        formData.append('avatar', avatarFile);
+    } else {
+        formData.append('remove_avatar', 'true');
+    }
 
     return apiRequest<User>('/api/v1/users/me', {
         method: 'PATCH',
@@ -219,16 +240,12 @@ export async function fetchBoardPreview(deskId: string | number): Promise<Pin[]>
 }
 
 export async function createBoard(board: { title: string; description?: string; visibility: string; avatar_img_url?: string }): Promise<Desk & { board_id?: number | string; id?: number | string }> {
-    if (['subscribers', 'friends'].includes(board.visibility)) {
-        throw new Error('Доступ для подписчиков пока не поддерживается текущим backend. Выберите публичную или приватную доску.');
-    }
-
     return apiRequest<Desk & { board_id?: number | string; id?: number | string }>('/api/v1/desks', {
         method: 'POST',
         body: JSON.stringify({
             name: board.title,
             description: board.description || '',
-            entry_status: board.visibility === 'private' ? 2 : 0,
+            entry_status: board.visibility === 'private' ? 2 : board.visibility === 'subscribers' ? 1 : 0,
             ...(board.avatar_img_url !== undefined ? { avatar_img_url: board.avatar_img_url } : {}),
         }),
     });
@@ -290,8 +307,8 @@ export async function fetchUserSavedPins(userId: string | number): Promise<Pin[]
     const seenCursors = new Set<string>();
     let cursor: PinCursor | null = null;
 
-    for (let page = 0; page < 20; page += 1) {
-        const data = await fetchPins(100, cursor);
+    for (let page = 0; page < Math.ceil(2000 / PAGE_SIZE); page += 1) {
+        const data = await fetchPins(PAGE_SIZE, cursor);
         const pagePins = data.pins || [];
         result.push(...pagePins.filter((pin) => String(pin.creator_id) === String(userId)));
 

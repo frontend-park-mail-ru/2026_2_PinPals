@@ -1,3 +1,17 @@
+.send-button {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-input) url('/img/send.svg') center / 24px 24px no-repeat;
+    cursor: pointer;
+
+    &:enabled:hover { background-color: var(--color-search); }
+    &:disabled { opacity: .5; cursor: default; }
+}
+
 .input-wrapper label {
     display: none;
 }
