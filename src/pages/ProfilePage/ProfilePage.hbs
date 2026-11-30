@@ -1,9 +1,21 @@
 <div class="profile-page">
     <main class="profile-main">
         <section class="profile-heading-row">
-            {{#if isOwnProfile}}
-                <h1 class="profile-title">{{profileTitle}}</h1>
-            {{/if}}
+            <div class="profile-heading-title-row">
+                <a class="page-back-button"
+                href="/home"
+                data-router-back="/home"
+                aria-label="Назад"
+                title="Назад">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 12H5M11 6l-6 6 6 6"/>
+                    </svg>
+                </a>
+
+                {{#if isOwnProfile}}
+                    <h1 class="profile-title">{{profileTitle}}</h1>
+                {{/if}}
+            </div>
 
 
         <div class="profile-user-card">

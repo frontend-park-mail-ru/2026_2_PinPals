@@ -1,9 +1,14 @@
 import { PAGE_SIZE } from '../../api/pageSize';
 import './PinPage.scss';
-import { resolveImageUrl, resolveAvatarUrl, DEFAULT_AVATAR_URL } from '../../api/user';
+import {
+    resolveImageUrl,
+    resolveAvatarUrl,
+    DEFAULT_AVATAR_URL
+} from '../../api/user';
 import {
     addPinsToBoard,
     fetchMyDesks,
+    fetchBoardPreview,
     createPinComment,
     fetchPinById,
     fetchPinComments,
@@ -181,8 +186,11 @@ export class PinPage {
             link.hidden = isMyPin || !authorId;
             if (authorId) link.href = `/chats?user=${encodeURIComponent(authorId)}`;
         }
-        const ownerActions = this.element.querySelector('#pinOwnerActions');
-        if (ownerActions) ownerActions.hidden = !isMyPin;
+        const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
+        const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
+
+        if (editPinAction) editPinAction.hidden = !isMyPin;
+        if (deletePinAction) deletePinAction.hidden = !isMyPin;
         const sheetEdit = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-edit"]');
         const sheetDelete = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-delete"]');
 
@@ -374,14 +382,26 @@ export class PinPage {
 
         const editModal = this.element.querySelector('#pinEditModal');
         const deleteModal = this.element.querySelector('#pinDeleteModal');
-        this.element.querySelector('#pinEditButton').addEventListener('click', () => this.openEditPin());
         this.element.querySelector('#pinEditClose').addEventListener('click', () => { editModal.hidden = true; });
         this.element.querySelector('#pinEditCancel').addEventListener('click', () => { editModal.hidden = true; });
         editModal.addEventListener('click', (event) => { if (event.target === editModal) editModal.hidden = true; });
         this.element.querySelector('#pinEditForm').addEventListener('submit', (event) => void this.saveEditPin(event));
-        this.element.querySelector('#pinDeleteButton').addEventListener('click', () => { deleteModal.hidden = false; });
         this.element.querySelector('#pinDeleteClose').addEventListener('click', () => { deleteModal.hidden = true; });
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
+        const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
+        const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
+        const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
+
+        editPinAction?.addEventListener('click', () => {
+            moreDialog?.close();
+            this.openEditPin();
+        });
+
+        deletePinAction?.addEventListener('click', () => {
+            moreDialog?.close();
+            deleteModal.hidden = false;
+        });
+
         deleteModal.addEventListener('click', (event) => { if (event.target === deleteModal) deleteModal.hidden = true; });
         this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm').addEventListener('click', () => void this.deleteCurrentPin());
 
@@ -421,15 +441,6 @@ export class PinPage {
                 }
             });
         }
-        moreDialog.querySelector('[data-action="sheet-edit"]').addEventListener('click', () => {
-        moreDialog.close();
-        this.openEditPin();
-    });
-
-    moreDialog.querySelector('[data-action="sheet-delete"]').addEventListener('click', () => {
-        moreDialog.close();
-        this.element.querySelector('#pinDeleteModal').hidden = false;
-    });
     }
 
     private async copyPinLink() {
@@ -453,8 +464,10 @@ export class PinPage {
         await this.copyPinLink();
     }
 
-    openEditPin() {
-        if (!this.pin || String(this.pin.creator_id) !== localStorage.getItem('userId')) return;
+openEditPin() {
+    const authorId = this.pin?.author?.user_id || this.pin?.creator_id;
+
+    if (!this.pin || String(authorId) !== localStorage.getItem('userId')) return;
         this.element.querySelector<HTMLInputElement>('#pinEditName').value = this.pin.name || '';
         this.element.querySelector<HTMLInputElement>('#pinEditDescription').value = this.pin.description || '';
         this.element.querySelector('#pinEditMessage').hidden = true;
@@ -590,14 +603,36 @@ export class PinPage {
                 list.textContent = 'У вас пока нет досок.';
                 return;
             }
-            desks.forEach((desk) => {
+            for (const desk of desks) {
                 const option = document.createElement('button');
                 option.type = 'button';
                 option.className = 'pin-save-option';
-                option.textContent = desk.name || 'Без названия';
+
+                const preview = document.createElement('span');
+                preview.className = 'pin-save-preview';
+
+                const name = document.createElement('span');
+                name.className = 'pin-save-name';
+                name.textContent = desk.name || 'Без названия';
+
+                try {
+                    const pins = await fetchBoardPreview(desk.desk_id);
+
+                    if (pins.length && pins[0].image_url) {
+                        const image = document.createElement('img');
+                        image.src = resolveImageUrl(pins[0].image_url);
+                        image.alt = '';
+                        image.loading = 'lazy';
+                        preview.append(image);
+                    }
+                } catch {
+                    // Если превью не загрузилось, оставляем пустую миниатюру.
+                }
+
+                option.append(preview, name);
                 option.addEventListener('click', () => void this.saveToBoard(desk.desk_id, option));
                 list.append(option);
-            });
+            }
         } catch (error: unknown) {
             list.textContent = '';
             this.showSaveMessage(getErrorMessage(error) || 'Не удалось загрузить доски.');

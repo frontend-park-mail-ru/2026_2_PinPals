@@ -235,3 +235,18 @@
 .create-board-visibility-unavailable i {
     opacity: 0.55;
 }
+
+.create-board-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px 12px;
+}
+
+.create-board-heading h1 {
+    margin: 0;
+}
+
+.create-board-heading .page-back-button {
+    flex: 0 0 40px;
+}

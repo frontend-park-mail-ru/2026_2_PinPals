@@ -31,14 +31,10 @@
     gap: 14px;
 }
 
-
-
-
 .profile-modal-header {
     gap: 16px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     margin-bottom: 16px;
 }
 
@@ -94,8 +90,86 @@ dialog.profile-modal-box::backdrop { background: var(--overlay-shadow); }
     width: auto;
 }
 
+/* Редактирование доски */
+#editBoardModal {
+    position: fixed;
+    inset: var(--header-height) 0 0;
+    z-index: 300;
+    padding: 18px;
+    box-sizing: border-box;
+    place-items: center;
+}
 
+/* ВАЖНО: окно должно действительно скрываться */
+#editBoardModal[hidden] {
+    display: none !important;
+}
+
+#editBoardModal .board-edit-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+#editBoardModal .board-edit-back {
+    order: -1;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+#editBoardModal .board-edit-back:hover {
+    color: var(--color-active);
+    background: transparent;
+}
+
+#editBoardModal .board-edit-back .icon {
+    width: 25px;
+    height: 25px;
+    stroke-width: 1.8;
+}
+
+#editBoardModal .profile-modal-title {
+    margin: 0;
+}
+
+/* Телефон */
 @media (max-width: 600px) {
-    .profile-modal-actions { flex-direction: column; align-items: stretch; }
-    .profile-modal-actions .btn { width: 100%; box-sizing: border-box; }
+    #editBoardModal {
+        inset: var(--header-height) 0 0;
+        padding: 0;
+        place-items: stretch;
+    }
+
+    #editBoardModal .profile-modal-box {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        padding: 20px 16px;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    #editBoardModal .board-edit-header {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+    }
+
+    #editBoardModal .board-edit-back {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
 }

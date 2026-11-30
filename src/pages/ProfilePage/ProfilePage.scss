@@ -370,6 +370,14 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     .profile-user-actions {
         gap: 5px;
     }
+
+    .profile-heading-title-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+
 }
 
 /* Шапка чужого профиля */
@@ -400,4 +408,16 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     gap: 8px;
     margin: 0;
     white-space: nowrap;
+}
+
+.profile-heading-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.profile-heading-title-row .page-back-button {
+    flex: 0 0 48px;
 }
