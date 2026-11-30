@@ -348,14 +348,6 @@ body:has(.chat-page) {
     -webkit-backdrop-filter: blur(12px);
 }
 
-.chat-history {
-    background-color:#fff;
-    background-image: url('/img/chat.png');
-    background-repeat:repeat;
-    background-size:42px;
-    background-blend-mode:screen;
-}
-
 .chat-message-footer {
     width:100%;
     justify-content:flex-end;
@@ -377,8 +369,6 @@ body:has(.chat-page) {
         border:0;
         background:transparent;
     }
-    .chat-back::before {
-        content:'←';font-size:24px; }
 }
 
 /* Область переписки */
@@ -403,14 +393,14 @@ body:has(.chat-page) {
 .chat-message {
     position: relative;
     box-sizing: border-box;
-    padding: 10px 14px 42px;
+    margin: 10px;
+    padding: 10px 14px 22px;
     border-radius: 20px;
     transition: left 0.3s ease, background-color 0.2s ease;
     background: var(--overlay-menu);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-
-    border: none;
+    border: 2px solid var(--color-input);
 }
 
 /* Текст и время в одной строке */

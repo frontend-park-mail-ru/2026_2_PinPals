@@ -96,10 +96,14 @@ export class PinPage {
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.renderPin();
             const authorId = this.pin.author?.user_id || this.pin.creator_id;
-            if (authorId) {
+            const subscribeButton = this.element.querySelector<HTMLButtonElement>(
+                '[data-action="subscribe"]'
+            );
+
+            if (authorId && subscribeButton) {
                 bindSubscriptionButton({
                     authorId: String(authorId),
-                    button: this.element.querySelector('[data-action="subscribe"]'),
+                    button: subscribeButton,
                     errorMessage: this.element.querySelector('#pinSubscribeError'),
                     router: this.router,
                     signal: this.pageEvents.signal,
@@ -173,12 +177,17 @@ export class PinPage {
         const author = this.pin.author;
         const authorId = author?.user_id || this.pin.creator_id;
         const isMyPin = String(authorId) === localStorage.getItem('userId');
-        for (const link of this.element.querySelectorAll<HTMLAnchorElement>('#pinChatLink, #pinMessageAuthor')) {
+        for (const link of this.element.querySelectorAll<HTMLAnchorElement>('#pinChatLink')) {
             link.hidden = isMyPin || !authorId;
             if (authorId) link.href = `/chats?user=${encodeURIComponent(authorId)}`;
         }
         const ownerActions = this.element.querySelector('#pinOwnerActions');
         if (ownerActions) ownerActions.hidden = !isMyPin;
+        const sheetEdit = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-edit"]');
+        const sheetDelete = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-delete"]');
+
+        if (sheetEdit) sheetEdit.hidden = !isMyPin;
+        if (sheetDelete) sheetDelete.hidden = !isMyPin;
         const authorName = author?.name?.trim() || author?.user_tag?.trim()
             || (isMyPin ? (localStorage.getItem('userName') || 'Вы') : 'Автор пина');
         this.element.querySelector('#pinAuthorName').textContent = authorName;
@@ -412,14 +421,15 @@ export class PinPage {
                 }
             });
         }
-        moreDialog.querySelector('[data-action="copy"]').addEventListener('click', () => {
-            moreDialog.close();
-            void this.copyPinLink();
-        });
-        moreDialog.querySelector('[data-action="sheet-save"]').addEventListener('click', () => {
-            moreDialog.close();
-            void this.openSaveModal();
-        });
+        moreDialog.querySelector('[data-action="sheet-edit"]').addEventListener('click', () => {
+        moreDialog.close();
+        this.openEditPin();
+    });
+
+    moreDialog.querySelector('[data-action="sheet-delete"]').addEventListener('click', () => {
+        moreDialog.close();
+        this.element.querySelector('#pinDeleteModal').hidden = false;
+    });
     }
 
     private async copyPinLink() {

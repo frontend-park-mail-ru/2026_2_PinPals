@@ -60,6 +60,11 @@
     stroke-linejoin: round;
 }
 
+.sidebar-item--search .sidebar-icon {
+    height: 30;
+    stroke-width: 1.5;
+}
+
 .sidebar-label {
     position: absolute;
     left: calc(100% + 14px);
