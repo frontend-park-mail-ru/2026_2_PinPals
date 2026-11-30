@@ -28,13 +28,14 @@ export interface User {
     description?: string | null;
     avatar_url?: string | null;
     followers_count?: number;
+    is_subscribed?: boolean;
     created_at?: string;
 }
 
 export interface Pin {
     pin_id: number | string;
     creator_id?: number | string;
-    author?: Pick<User, 'user_id' | 'name' | 'user_tag' | 'avatar_url'> | null;
+    author?: Pick<User, 'user_id' | 'name' | 'user_tag' | 'avatar_url' | 'followers_count' | 'is_subscribed'> | null;
     image_url: string;
     name?: string | null;
     description?: string | null;

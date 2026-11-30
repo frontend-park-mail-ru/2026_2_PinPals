@@ -121,7 +121,7 @@ export class LoginPage {
 
             this.router.refreshHeader();
             this.router.navigateTo('/home');
-        } catch (error: unknown) {
+        } catch {
             if (errorContainer) {
                 errorContainer.textContent = 'Неверный логин или пароль';
             }

@@ -35,7 +35,7 @@ function getPinsLabel(count: number): string {
 function getVisibilityLabel(entryStatus: Desk['entry_status']): string {
     const labels: Record<Desk['entry_status'], string> = {
         0: 'Публичный для всех',
-        1: 'Для подписчиков (доступ пока не поддерживается)',
+        1: 'Для подписчиков',
         2: 'Приватный',
     };
     return labels[entryStatus] ?? labels[0];

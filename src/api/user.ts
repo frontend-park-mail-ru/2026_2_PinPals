@@ -182,31 +182,34 @@ export async function updateMyProfile(
     patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url'>>,
     avatarFile?: File | null,
 ): Promise<User> {
+    const { avatar_url: avatarUrl, ...textPatch } = patch;
 
-    // Если фотография не меняется — отправляем JSON.
-    if (!avatarFile) {
+    if (!avatarFile && avatarUrl !== null) {
         return apiRequest<User>('/api/v1/users/me', {
             method: 'PATCH',
-            body: JSON.stringify(patch),
+            body: JSON.stringify(textPatch),
         });
     }
 
-    // Если выбран файл — отправляем multipart/form-data.
     const formData = new FormData();
 
-    if (patch.name !== undefined) {
-        formData.append('name', patch.name);
+    if (textPatch.name !== undefined) {
+        formData.append('name', textPatch.name);
     }
 
-    if (patch.user_tag !== undefined) {
-        formData.append('user_tag', patch.user_tag);
+    if (textPatch.user_tag !== undefined) {
+        formData.append('user_tag', textPatch.user_tag);
     }
 
-    if (patch.description !== undefined) {
-        formData.append('description', patch.description ?? '');
+    if (textPatch.description !== undefined) {
+        formData.append('description', textPatch.description ?? '');
     }
 
-    formData.append('avatar', avatarFile);
+    if (avatarFile) {
+        formData.append('avatar', avatarFile);
+    } else {
+        formData.append('remove_avatar', 'true');
+    }
 
     return apiRequest<User>('/api/v1/users/me', {
         method: 'PATCH',
@@ -237,16 +240,12 @@ export async function fetchBoardPreview(deskId: string | number): Promise<Pin[]>
 }
 
 export async function createBoard(board: { title: string; description?: string; visibility: string; avatar_img_url?: string }): Promise<Desk & { board_id?: number | string; id?: number | string }> {
-    if (['subscribers', 'friends'].includes(board.visibility)) {
-        throw new Error('Доступ для подписчиков пока не поддерживается текущим backend. Выберите публичную или приватную доску.');
-    }
-
     return apiRequest<Desk & { board_id?: number | string; id?: number | string }>('/api/v1/desks', {
         method: 'POST',
         body: JSON.stringify({
             name: board.title,
             description: board.description || '',
-            entry_status: board.visibility === 'private' ? 2 : 0,
+            entry_status: board.visibility === 'private' ? 2 : board.visibility === 'subscribers' ? 1 : 0,
             ...(board.avatar_img_url !== undefined ? { avatar_img_url: board.avatar_img_url } : {}),
         }),
     });

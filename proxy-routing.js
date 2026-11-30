@@ -13,6 +13,8 @@ export const DEFAULT_BACKEND_TARGETS = Object.freeze({
 
 const subscriptionRoute = '^/api/v1/users/[0-9]+/subscription/?(?:[?]|$)';
 const subscriptionPath = new RegExp(subscriptionRoute);
+const publicProfileRoute = '^/api/v1/users/[^/?]+/?(?:[?]|$)';
+const publicProfilePath = new RegExp(publicProfileRoute);
 
 /**
  * Определяет backend-сервис по исходному pathname.
@@ -29,7 +31,7 @@ export function resolveBackendService(pathname) {
 
     if (path === '/api/v1/chats' || path.startsWith('/api/v1/chats/')) return 'chat';
 
-    if (path === '/api/v1/users/me' || path === '/api/v1/users/search' || subscriptionPath.test(path)) {
+    if (publicProfilePath.test(path) || subscriptionPath.test(path)) {
         return 'user';
     }
 
@@ -46,8 +48,8 @@ export function resolveBackendService(pathname) {
 }
 
 /**
- * Строит proxy-конфигурацию Vite. Более специфичный /users/me
- * расположен раньше общего /users, чтобы запрос профиля шёл в user_service.
+ * Строит proxy-конфигурацию Vite. Маршруты профиля и подписки
+ * расположены раньше общего /users.
  *
  * @param {{auth:string,pin:string,user:string,chat:string}} targets
  * @returns {Record<string, {target:string, changeOrigin:boolean}>}
@@ -57,9 +59,8 @@ export function createViteProxyConfig(targets) {
 
     return {
         '/api/v1/auth': proxy(targets.auth),
-        '/api/v1/users/me': proxy(targets.user),
         [subscriptionRoute]: proxy(targets.user),
-        '/api/v1/users/search': proxy(targets.user),
+        [publicProfileRoute]: proxy(targets.user),
         '/api/v1/users': proxy(targets.pin),
         '/api/v1/pins': proxy(targets.pin),
         '/api/v1/chats': { ...proxy(targets.chat), ws: true },
