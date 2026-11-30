@@ -92,6 +92,20 @@ export const routes: AppRoute[] = [
         ],
     },
     {
+        pattern: /^\/profile\/demo(?:\/(pins|boards))?\/?$/,
+        requiresAuth: true,
+        pages: (match, { router }) => [
+            {
+                key: `profile-demo:${match[1] || 'pins'}`,
+                instance: new ProfilePage({
+                    router,
+                    demoProfile: true,
+                    activeTab: match[1] === 'boards' ? 'boards' : 'pins',
+                }),
+            },
+        ],
+    },
+    {
         pattern: /^\/profile\/(\d+)(?:\/(pins|boards))?\/?$/,
         requiresAuth: true,
         pages: (match, { router }) => [

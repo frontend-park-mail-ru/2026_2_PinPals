@@ -5,35 +5,48 @@
                 <h1 class="profile-title">{{profileTitle}}</h1>
             {{/if}}
 
-            <div class="profile-user-card">
-                {{#if isOwnProfile}}
-                    <a class="profile-avatar-link" href="/profile/edit" aria-label="Редактировать профиль">
-                        {{#if userAvatarUrl}}
-                            <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
-                        {{else}}
-                            <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
-                        {{/if}}
-                    </a>
-                {{else}}
+
+        <div class="profile-user-card">
+            {{#if isOwnProfile}}
+                <a class="profile-avatar-link" href="/profile/edit" aria-label="Редактировать профиль">
                     {{#if userAvatarUrl}}
                         <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
                     {{else}}
                         <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
                     {{/if}}
+                </a>
+            {{else}}
+                {{#if userAvatarUrl}}
+                    <img class="profile-avatar" src="{{userAvatarUrl}}" alt="Аватар пользователя">
+                {{else}}
+                    <div class="profile-avatar profile-avatar--placeholder" aria-hidden="true">{{userInitial}}</div>
+                {{/if}}
+            {{/if}}
+
+            <div class="profile-user-info">
+                {{#if isOwnProfile}}
+                    <span class="profile-user-name">{{userName}}</span>
+                {{else}}
+                    <h1 class="profile-title profile-author-title">
+                        {{profileTitle}} <span data-author-name></span>
+                    </h1>
                 {{/if}}
 
-                <div class="profile-user-info">
-                    {{#if isOwnProfile}}
-                        <span class="profile-user-name">{{userName}}</span>
-                    {{else}}
-                        <h1 class="profile-title profile-author-title">{{profileTitle}} <span data-author-name></span></h1>
-                    {{/if}}
-                    <span class="profile-followers">{{followersLabel}}</span>
-                </div>
+                <span class="profile-followers">{{followersLabel}}</span>
+
                 {{#if showSubscription}}
-                    <button class="btn profile-subscription" type="button">Подписаться</button>
+                    <div class="profile-user-actions">
+                        <a class="profile-message-link" href="{{chatUrl}}" aria-label="Написать сообщение" title="Написать сообщение">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z"/>
+                            </svg>
+                        </a>
+                        <button class="btn profile-subscription" type="button">Подписаться</button>
+                    </div>
                 {{/if}}
             </div>
+        </div>
+
         </section>
         {{#if showSubscription}}
             <p class="profile-subscription-error" role="alert" hidden></p>
@@ -53,10 +66,8 @@
                 >Доски</a>
             </nav>
 
-            <div class="profile-toolbar-actions">
-                {{#if isOtherUser}}
-                <a class="profile-edit-link" href="{{chatUrl}}">Написать</a>
-                {{else}}
+        <div class="profile-toolbar-actions">
+            {{#if isOwnProfile}}
                 <a class="profile-edit-link" href="/profile/edit">Редактировать профиль</a>
                 <div class="profile-create-dropdown">
                     <button class="profile-create-button" id="profileCreateToggle" type="button" aria-expanded="false">
@@ -69,8 +80,8 @@
                         <button type="button" id="createBoardOption">Создать доску</button>
                     </div>
                 </div>
-                {{/if}}
-            </div>
+            {{/if}}
+        </div>
         </section>
 
         {{#if isPinsTab}}

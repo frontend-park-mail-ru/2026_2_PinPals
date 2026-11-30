@@ -92,7 +92,7 @@ export class ProfilePage {
             showSubscription: Boolean(this.userId),
             isOtherUser: Boolean(this.userId),
             chatUrl: `/chats?user=${this.userId}`,
-            profileTitle: this.userId ? 'Идеи автора' : 'Ваши сохраненные идеи',
+            profileTitle: this.userId ? '' : 'Ваши сохраненные идеи',
             pinsUrl: `${profileUrl}/pins${sourcePin}`,
             boardsUrl: `${profileUrl}/boards${sourcePin}`,
             userAvatarUrl,

@@ -8,7 +8,7 @@
     left: 0;
     bottom: 0;
     width: 90px;
-    z-index: 90;
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -48,7 +48,7 @@
 }
 
 .sidebar-item--search { display: none; }
-.sidebar-item--chats { order: -1; }
+
 
 .sidebar-icon {
     width: 34px;
@@ -87,7 +87,7 @@
     top: 50%;
     left: 89px;
     transform: translateY(-50%);
-    z-index: 105;
+    z-index: 1001;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -135,8 +135,7 @@ body.sidebar-collapsed .sidebar-toggle-icon {
         transition: transform 0.3s ease, visibility 0s 0.3s;
     }
 
-    #root { transition: padding-left 0.3s ease; }
-    body:not(.sidebar-collapsed) #root { padding-left: 90px; }
+
 }
 
 @media (max-width: 1024px) {

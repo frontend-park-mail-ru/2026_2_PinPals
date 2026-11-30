@@ -38,14 +38,18 @@
                                     <svg class="pin-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>
                                 </button>
                             </div>
-                            <a class="btn btn-second pin-save-button pin-chat-link" id="pinChatLink" hidden>Написать автору</a>
+                            <a class="btn btn-second pin-save-button pin-chat-link" id="pinChatLink" hidden aria-label="Написать автору" title="Написать автору">
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z"/>
+                                </svg>
+                                Написать
+                            </a>
                             <button class="btn btn-first pin-save-button" type="button" data-action="save">Сохранить</button>
                             <div class="pin-owner-actions" id="pinOwnerActions" hidden>
                                 <button class="btn btn-first" id="pinEditButton" type="button">Изменить</button>
                                 <button class="btn btn-danger" id="pinDeleteButton" type="button">Удалить</button>
                             </div>
 
-                            <!-- Модальное окно изменения пина -->
                             <div class="profile-modal-backdrop" id="pinEditModal" hidden>
                                 <div class="profile-modal-box pin-owner-modal" role="dialog" aria-modal="true" aria-labelledby="pinEditTitle">
                                     <div class="profile-modal-header">

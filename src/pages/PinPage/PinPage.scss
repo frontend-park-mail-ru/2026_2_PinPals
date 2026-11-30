@@ -174,24 +174,31 @@
 }
 
 .pin-save-button {
-
-  width: 160px;
-  box-sizing: border-box;
-  min-width: 110px;
-  height: 40px;
-  font-size: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
+    width: 125px;
+    box-sizing: border-box;
+    min-width: 100px;
+    height: 40px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
 }
 
 .pin-chat-link {
-  box-sizing: border-box;
-  text-decoration: none;
-  margin-left: auto;
+    gap: 8px;
 }
 
+.pin-chat-link .icon {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
 .pin-chat-link[hidden] { display: none; }
 
 .pin-save-button.btn-first:hover {
@@ -272,14 +279,19 @@
 
 .pin-author-name[href]:hover { text-decoration: underline; }
 
-.pin-author-avatar--image {
-    overflow: hidden;
+.pin-author-avatar--image img {
+    display: block;
+    width: 90%;
+    height: 90%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
 }
 
-.pin-author-avatar--image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.pin-author-avatar--image img[src="/img/default-avatar.svg"] {
+    box-sizing: border-box;
+    padding: 4px;
+    object-fit: contain;
 }
 
 .pin-copy {
@@ -432,10 +444,10 @@
 
 .pin-page .pin-card img {
     display: block;
-    aspect-ratio: 4 / 5;
     width: 100%;
-    object-fit: cover;
     height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
     transition: transform .2s ease;
 }
 
@@ -602,7 +614,6 @@ body:has(.pin-sheet[open]) { overflow: hidden; }
 @media (max-width: 1024px) {
     .pin-primary { grid-template-columns: minmax(0, 1fr); }
     .pin-mobile-action { display: inline-flex; }
-    .pin-chat-link { display: none; }
     .pin-toolbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
