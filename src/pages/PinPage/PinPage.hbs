@@ -1,4 +1,9 @@
 <div class="pin-page">
+    <a class="pin-back-button" href="{{backUrl}}" data-router-back="/home" aria-label="Назад">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6"/>
+        </svg>
+    </a>
     <main class="pin-detail-main">
         <p class="pin-loading" id="pinLoading" role="status" hidden>Загружаем пин…</p>
         <div class="pin-error" id="pinError" role="alert" hidden>
@@ -10,49 +15,78 @@
             <div class="pin-primary-column">
                 <section class="pin-primary">
                     <div class="pin-main-image-wrap">
-                        <a class="pin-back-button" href="{{backUrl}}" data-router-back="/home" aria-label="Назад">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-                        </a>
                         <img class="pin-main-image" id="pinMainImage" alt="">
                     </div>
 
                     <section class="pin-detail-panel">
                         <div class="pin-toolbar">
                             <div class="pin-toolbar-left">
-                                <button class="pin-action-button" type="button" data-action="like" aria-pressed="false" aria-label="Нравится" title="Нравится">
+                                <button class="pin-action-button" type="button"
+                                        data-action="like" aria-pressed="false"
+                                        aria-label="Нравится" title="Нравится">
                                     <svg class="pin-icon pin-heart" viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                                     </svg>
                                     <span data-like-count>0</span>
                                 </button>
-                                <button class="pin-action-button pin-mobile-action" type="button" data-action="comments" aria-label="Комментарии" aria-haspopup="dialog" aria-controls="pinCommentsDialog">
-                                    <svg class="icon pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z"/></svg>
-                                </button>
-                                <button class="pin-action-button pin-share-button" type="button" data-action="share" title="Поделиться" aria-label="Поделиться">
-                                    <svg class="pin-icon pin-share-icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-                                        <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>
+
+                                    <button class="pin-action-button pin-mobile-action" type="button"
+                                        data-action="comments" aria-label="Комментарии"
+                                        aria-haspopup="dialog" aria-controls="pinCommentsDialog">
+                                    <svg class="icon pin-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z"/>
                                     </svg>
                                 </button>
-                                <button class="pin-action-button pin-mobile-action" type="button" data-action="more" aria-label="Ещё действия" aria-haspopup="dialog" aria-controls="pinMoreDialog">
-                                    <svg class="pin-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg>
+
+                                <button class="pin-action-button pin-share-button" type="button"
+                                        data-action="share" title="Поделиться" aria-label="Поделиться">
+                                    <svg class="pin-icon pin-share-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="18" cy="5" r="3"/>
+                                        <circle cx="6" cy="12" r="3"/>
+                                        <circle cx="18" cy="19" r="3"/>
+                                        <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/>
+                                        <line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>
+                                    </svg>
+                                </button>
+
+
+                                <a class="pin-action-button pin-chat-link"
+                                id="pinChatLink"
+                                hidden
+                                aria-label="Открыть чат с автором"
+                                title="Написать автору">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z"/>
+                                    </svg>
+                                </a>
+
+                                <!-- Три точки -->
+                                <button class="pin-action-button pin-mobile-action"
+                                        type="button" data-action="more"
+                                        aria-label="Ещё действия"
+                                        aria-haspopup="dialog"
+                                        aria-controls="pinMoreDialog">
+                                    <svg class="pin-icon" viewBox="0 0 24 24"
+                                        fill="currentColor" aria-hidden="true">
+                                        <circle cx="4" cy="12" r="2"/>
+                                        <circle cx="12" cy="12" r="2"/>
+                                        <circle cx="20" cy="12" r="2"/>
+                                    </svg>
                                 </button>
                             </div>
-                            <a class="btn btn-second pin-save-button pin-chat-link" id="pinChatLink" hidden>Написать автору</a>
                             <button class="btn btn-first pin-save-button" type="button" data-action="save">Сохранить</button>
-                            <div class="pin-owner-actions" id="pinOwnerActions" hidden>
-                                <button class="btn btn-first" id="pinEditButton" type="button">Изменить</button>
-                                <button class="btn btn-danger" id="pinDeleteButton" type="button">Удалить</button>
-                            </div>
 
-                            <!-- Модальное окно изменения пина -->
                             <div class="profile-modal-backdrop" id="pinEditModal" hidden>
                                 <div class="profile-modal-box pin-owner-modal" role="dialog" aria-modal="true" aria-labelledby="pinEditTitle">
                                     <div class="profile-modal-header">
-                                        <h2 class="profile-modal-title" id="pinEditTitle">Изменить пин</h2>
-                                        <button class="profile-modal-close" id="pinEditClose" type="button" aria-label="Закрыть">
-                                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                                        <button class="profile-modal-close pin-edit-back" id="pinEditClose"
+                                                type="button" aria-label="Назад">
+                                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M19 12H5M11 6l-6 6 6 6"/>
+                                            </svg>
                                         </button>
+
+                                        <h2 class="profile-modal-title" id="pinEditTitle">Изменить пин</h2>
                                     </div>
                                     <form id="pinEditForm" class="pin-owner-form">
                                         <label for="pinEditName">Название</label>
@@ -102,9 +136,6 @@
                                     </div>
                                     <div class="pin-save-list" id="pinSaveList"></div>
                                     <p class="profile-modal-message" id="pinSaveMessage" role="status" hidden></p>
-                                    <div class="profile-modal-actions">
-                                        <a class="btn btn-second" href="{{createBoardUrl}}">Создать доску</a>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -160,24 +191,28 @@
             <form method="dialog"><button class="profile-modal-close" aria-label="Закрыть">×</button></form>
         </header>
         <div class="pin-sheet-actions">
-            <button type="button" data-action="subscribe" hidden>
+            <button type="button" data-action="edit-pin" hidden>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <g class="pin-follow-icon"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M19 7v6m-3-3h6"/></g>
-                    <path class="pin-follow-check" d="m4 12 5 5L20 6"/>
+                    <path d="m3 17.25 0 3.75 3.75 0L19.8 8.95l-3.75-3.75L3 17.25Z"/>
+                    <path d="m14.7 6.55 3.75 3.75"/>
                 </svg>
-                <span data-subscription-label>Подписаться на пользователя</span>
+                Изменить пин
             </button>
-            <a id="pinMessageAuthor" hidden>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 5-1L21 7l-4-4L4 16l-1 5Zm11-15 4 4"/></svg>
-                Написать пользователю
-            </a>
-            <button type="button" data-action="copy">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4m-6 3-2 2a3.5 3.5 0 0 0 5 5l4-4a3.5 3.5 0 0 0 0-5m1 0 2-2a3.5 3.5 0 0 0-5-5l-4 4a3.5 3.5 0 0 0 0 5"/></svg>
-                Копировать ссылку
+
+            <button type="button" data-action="delete-pin" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>
+                </svg>
+                Удалить пин
             </button>
-            <button type="button" data-action="sheet-save">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>
-                Сохранить
+            <button type="button" data-action="subscribe">
+                <svg class="icon pin-follow-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <svg class="icon pin-follow-check" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12 4 4L19 6"/>
+                </svg>
+                <span data-subscription-label>Подписаться на автора</span>
             </button>
         </div>
         <p id="pinSubscribeError" class="profile-modal-message" role="alert" hidden></p>

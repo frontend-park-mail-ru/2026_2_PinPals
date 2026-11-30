@@ -1,12 +1,31 @@
 <main>
-    <h1>{{#if query}}Результаты поиска{{else}}Поиск{{/if}}</h1>
-    <nav aria-label="Категории поиска">
+    <div class="search-title-row"><h1>{{#if query}}Результаты поиска{{else}}Поиск{{/if}}</h1>
+    <details class="search-filter-dropdown">
+        <summary aria-label="Фильтры поиска">
+            <svg class="search-filter-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+                <circle cx="9" cy="6" r="2"/>
+                <circle cx="15" cy="12" r="2"/>
+                <circle cx="8" cy="18" r="2"/>
+            </svg>
+        </summary>
+        <div class="search-filter-menu">
+            <strong>Искать:</strong>
         {{#each tabs}}
-            <a href="{{href}}" {{#if active}}aria-current="page"{{/if}}>{{label}}</a>
-        {{/each}}
-    </nav>
-    {{#if needsLogin}}<p><a href="/login">Войдите</a>, чтобы искать людей по тегу.</p>{{/if}}
+            <a href="{{href}}"
+        {{#if active}}
+            aria-current="page"
+        {{/if}}>
+        {{label}}</a>{{/each}}
+        </div>
+    </details>
+    </div>
+    {{#if needsLogin}}
+        <p><a href="/login">Войдите</a>, чтобы искать людей по тегу.</p>
+    {{/if}}
     <p role="status"></p>
-    <div class="search-results"></div>
-    <button type="button" class="search-retry" hidden>Повторить</button>
+    <div class="search-results">
+    </div><button type="button" class="search-retry" hidden>Повторить</button>
 </main>

@@ -103,47 +103,12 @@
     min-height: 0;
 }
 
-.pin-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.pin-toolbar-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
 
 .pin-icon {
     width: 26px;
     height: 26px;
 }
 
-.pin-action-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-width: 30px;
-    height: 38px;
-    padding: 0 3px;
-    border: 0;
-    background: transparent;
-    color: var(--color-text);
-    font: inherit;
-    font-size: 18px;
-    cursor: pointer;
-}
-
-.pin-action-button:hover,
-.pin-action-button.is-active {
-    color: #bd665d;
-}
 
 .pin-heart {
     font-size: 25px;
@@ -173,26 +138,87 @@
     stroke-linecap: round;
 }
 
-.pin-save-button {
+.pin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-bottom: 16px;
+    flex-wrap: nowrap;
+}
 
-  width: 160px;
-  box-sizing: border-box;
-  min-width: 110px;
-  height: 40px;
-  font-size: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
+.pin-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.pin-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-shrink: 0;
+    min-width: 38px;
+    height: 42px;
+    padding: 0 5px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.pin-action-button:hover,
+.pin-action-button.is-active {
+    color: #bd665d;
 }
 
 .pin-chat-link {
-  box-sizing: border-box;
-  text-decoration: none;
-  margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    margin: 0;
+    border-radius: 50%;
+    color: var(--color-text);
+    background: var(--color-input);
+    text-decoration: none;
 }
 
-.pin-chat-link[hidden] { display: none; }
+.pin-chat-link:hover {
+    background: var(--color-search);
+}
+
+
+.pin-chat-link svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.pin-chat-link[hidden] {
+    display: none !important;
+}
+
+.pin-save-button {
+    flex-shrink: 0;
+    width: 125px;
+    min-width: 100px;
+    height: 42px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
 
 .pin-save-button.btn-first:hover {
   background-color: var(--color-active);
@@ -211,24 +237,53 @@
 }
 
 .pin-save-option {
-  width: 100%;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--color-input);
-  color: var(--color-text);
-  font: 500 16px var(--font-main), sans-serif;
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-input);
+    color: var(--color-text);
+    font: 500 16px var(--font-main), sans-serif;
+    text-align: left;
+    cursor: pointer;
 }
 
+.pin-save-option:hover {
+    background: var(--color-search);
+}
 
-.pin-save-option:hover { background: var(--color-search); }
-.pin-save-option:disabled { opacity: .55; cursor: wait; }
+.pin-save-option:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.pin-save-preview {
+    display: block;
+    flex: 0 0 54px;
+    width: 54px;
+    height: 54px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--color-search);
+}
+
+.pin-save-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pin-save-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 .profile-modal-actions a.btn {
     display: inline-flex;
@@ -272,14 +327,19 @@
 
 .pin-author-name[href]:hover { text-decoration: underline; }
 
-.pin-author-avatar--image {
-    overflow: hidden;
+.pin-author-avatar--image img {
+    display: block;
+    width: 90%;
+    height: 90%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
 }
 
-.pin-author-avatar--image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.pin-author-avatar--image img[src="/img/default-avatar.svg"] {
+    box-sizing: border-box;
+    padding: 4px;
+    object-fit: contain;
 }
 
 .pin-copy {
@@ -432,10 +492,10 @@
 
 .pin-page .pin-card img {
     display: block;
-    aspect-ratio: 4 / 5;
     width: 100%;
-    object-fit: cover;
     height: auto;
+    aspect-ratio: auto;
+    object-fit: contain;
     transition: transform .2s ease;
 }
 
@@ -540,8 +600,13 @@
     pointer-events: none;
 }
 
-.pin-mobile-action,
-.pin-comments-close { display: none; }
+.pin-mobile-action {
+    display: inline-flex;
+}
+
+.pin-comments-close {
+    display: none;
+}
 
 .pin-sheet {
     position: fixed;
@@ -600,22 +665,41 @@ body:has(.pin-sheet[open]) { overflow: hidden; }
 }
 
 @media (max-width: 1024px) {
-    .pin-primary { grid-template-columns: minmax(0, 1fr); }
-    .pin-mobile-action { display: inline-flex; }
-    .pin-chat-link { display: none; }
+    .pin-primary {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .pin-toolbar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 6px;
     }
     .pin-toolbar-left {
-        gap: 0;
+        display: flex;
+        flex: 1;
         min-width: 0;
-        .pin-action-button { min-width: 44px; height: 44px; }
-        [data-like-count] { overflow: hidden; text-overflow: ellipsis; }
+        align-items: center;
+        gap: 4px;
     }
-    .pin-toolbar .pin-save-button { width: auto; min-width: 0; height: 44px; padding-inline: 12px; }
-    .pin-owner-actions { grid-column: 1 / -1; }
+    .pin-toolbar-left .pin-action-button {
+        min-width: 38px;
+        height: 44px;
+    }
+    .pin-toolbar .pin-save-button {
+        flex-shrink: 0;
+        width: auto;
+        min-width: 90px;
+        height: 44px;
+        padding-inline: 12px;
+    }
+    .pin-owner-actions {
+        display: none !important;
+    }
+    .pin-mobile-action {
+        display: inline-flex;
+    }
 }
 
 .pin-back-button {
@@ -666,4 +750,85 @@ body:has(.pin-sheet[open]) { overflow: hidden; }
 
     box-sizing: border-box;
     line-height: 20px;
+}
+
+.pin-sheet-actions .pin-sheet-delete {
+    color: #c65353;
+}
+
+.pin-sheet-actions .pin-sheet-delete:hover {
+    background: rgba(198, 83, 83, 0.1);
+}
+
+.pin-back-button {
+    position: fixed;
+    top: calc(var(--header-height) + 12px);
+    left: 16px;
+    z-index: 1000;
+
+    display: grid;
+    place-items: center;
+
+    width: 44px;
+    height: 44px;
+
+    border-radius: 20px;
+    background: var(--color-back);
+    color: var(--color-text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pin-back-button:hover {
+    background: var(--color-search);
+}
+
+.pin-back-button .icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (max-width: 600px) {
+    .pin-back-button {
+        top: calc(var(--header-height) + 8px);
+        left: 10px;
+    }
+}
+
+/* ПК: меню действий по центру экрана */
+@media (min-width: 1025px) {
+    #pinMoreDialog {
+        position: fixed;
+        inset: 0;
+        margin-top: 8%;
+        margin-left: 40%;
+
+        width: min(420px, calc(100vw - 40px));
+        max-width: 420px;
+        max-height: 80dvh;
+
+        border-radius: 20px;
+        padding: 20px;
+    }
+}
+
+/* Телефон: меню остаётся снизу */
+@media (max-width: 1024px) {
+    #pinMoreDialog {
+        position: fixed;
+        inset: 0;
+
+        width: min(100%, 520px);
+        max-height: 85dvh;
+
+        margin: auto auto 0;
+        border-radius: 22px 22px 0 0;
+    }
 }
