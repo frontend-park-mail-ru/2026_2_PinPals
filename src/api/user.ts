@@ -237,16 +237,12 @@ export async function fetchBoardPreview(deskId: string | number): Promise<Pin[]>
 }
 
 export async function createBoard(board: { title: string; description?: string; visibility: string; avatar_img_url?: string }): Promise<Desk & { board_id?: number | string; id?: number | string }> {
-    if (['subscribers', 'friends'].includes(board.visibility)) {
-        throw new Error('Доступ для подписчиков пока не поддерживается текущим backend. Выберите публичную или приватную доску.');
-    }
-
     return apiRequest<Desk & { board_id?: number | string; id?: number | string }>('/api/v1/desks', {
         method: 'POST',
         body: JSON.stringify({
             name: board.title,
             description: board.description || '',
-            entry_status: board.visibility === 'private' ? 2 : 0,
+            entry_status: board.visibility === 'private' ? 2 : board.visibility === 'subscribers' ? 1 : 0,
             ...(board.avatar_img_url !== undefined ? { avatar_img_url: board.avatar_img_url } : {}),
         }),
     });

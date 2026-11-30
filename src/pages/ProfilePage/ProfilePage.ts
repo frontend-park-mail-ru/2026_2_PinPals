@@ -241,7 +241,7 @@ export class ProfilePage {
         const fragment = document.createDocumentFragment();
         boards.forEach((board) => fragment.append(new BoardCard(board).render()));
         grid.append(fragment);
-        this.showContentMessage(boards.length ? '' : (this.userId ? 'У автора пока нет публичных досок.' : 'Пока нет досок. Создайте первую доску.'));
+        this.showContentMessage(boards.length ? '' : (this.userId ? 'У автора пока нет доступных досок.' : 'Пока нет досок. Создайте первую доску.'));
     }
 
     /**
@@ -259,6 +259,9 @@ export class ProfilePage {
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
         if (this.userId) {
+            window.addEventListener('app:subscription-changed', () => void this.loadAuthorContent(), {
+                signal: this.subscriptionEvents.signal,
+            });
             bindSubscriptionButton({
                 authorId: this.userId,
                 button: this.element.querySelector('.profile-subscription'),

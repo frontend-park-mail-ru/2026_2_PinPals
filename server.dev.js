@@ -325,11 +325,20 @@ function clearSessionCookies(req, res) {
     res.clearCookie('csrf_token', { ...options, httpOnly: false });
 }
 
+function followersCount(userId) {
+    let count = 0;
+    for (const authors of subscriptions.values()) {
+        if (authors.has(userId)) count++;
+    }
+    return count;
+}
+
 function publicUser(user) {
     return {
         user_id: user.user_id,
         name: user.name,
         user_tag: user.user_tag,
+        followers_count: followersCount(user.user_id),
         birth_date: user.birth_date,
         description: user.description ?? null,
         avatar_url: user.avatar_url ?? null,
@@ -399,6 +408,11 @@ function validationError(res, fields) {
 
 function getUserDesks(userId) {
     return Array.from(desks.values()).filter((desk) => desk.creator_id === Number(userId));
+}
+
+function canViewDesk(desk, user) {
+    return desk.entry_status === 0 || isDeskOwner(desk, user) ||
+        (desk.entry_status === 1 && subscriptions.get(String(user?.user_id))?.has(desk.creator_id));
 }
 
 function isDeskOwner(desk, user) {
@@ -648,6 +662,8 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
 });
 
 app.delete('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
+    subscriptions.delete(String(req.user.user_id));
+    for (const authors of subscriptions.values()) authors.delete(req.user.user_id);
     users.delete(req.user.user_tag);   // Удаляем по никнейму
     usersById.delete(req.user.user_id); // Удаляем по ID
     return res.status(204).end();
@@ -707,7 +723,8 @@ app.get('/api/v1/pins/search', (req, res) =>
     searchCollection(req, res, 'pins', Array.from(pins.values()), ['name'], serializePin));
 
 app.get('/api/v1/desks/search', (req, res) => {
-    const visible = Array.from(desks.values()).filter(desk => desk.entry_status === 0);
+    const viewer = getRequestUser(req);
+    const visible = Array.from(desks.values()).filter(desk => canViewDesk(desk, viewer));
     return searchCollection(req, res, 'desks', visible, ['name'], serializeDesk);
 });
 
@@ -889,6 +906,7 @@ app.get('/api/v1/pins/:pinID', (req, res) => {
     if (author) {
         result.author = {
             user_id: author.user_id,
+            followers_count: followersCount(author.user_id),
             name: author.name,
             user_tag: author.user_tag,
             avatar_url: assetUrl(author.avatar_url),
@@ -1034,8 +1052,9 @@ app.post('/api/v1/pins/:pinID/comments', requireAuth, requireCsrf, requireActive
 app.get('/api/v1/users/:userID/desks', (req, res) => {
     const userId = validId(req.params.userID);
     if (!userId) return res.status(400).json({ error: 'invalid_id' });
+    const viewer = getRequestUser(req);
     const result = getUserDesks(userId)
-        .filter((desk) => desk.entry_status === 0)
+        .filter((desk) => canViewDesk(desk, viewer))
         .slice(0, 100)
         .map((desk) => serializeDesk(desk));
     return res.status(200).json({ desks: result });
@@ -1077,7 +1096,7 @@ app.get('/api/v1/desks/:deskID', (req, res) => {
     if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
 
     const user = getRequestUser(req);
-    if (desk.entry_status !== 0 && !isDeskOwner(desk, user)) {
+    if (!canViewDesk(desk, user)) {
         return res.status(403).json({ error: 'forbidden', message: 'Доступ к доске запрещён.' });
     }
     return res.status(200).json(serializeDesk(desk, true));
@@ -1185,7 +1204,7 @@ function requireChatMember(req, res, next) {
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));
     if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
-    return res.json(chatUser(user));
+    return res.json({ ...chatUser(user), followers_count: followersCount(user.user_id) });
 });
 
 app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {
