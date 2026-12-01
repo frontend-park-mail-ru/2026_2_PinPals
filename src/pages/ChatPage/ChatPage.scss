@@ -508,3 +508,47 @@ body:has(.chat-page) {
         padding: 4px 10px max(4px, env(safe-area-inset-bottom));
     }
 }
+
+/* Расположение сообщений в чате */
+.chat-history {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+/* Заполняет свободное пространство сверху,
+   чтобы короткая переписка начиналась снизу */
+.chat-history::before {
+    content: "";
+    flex: 1 0 auto;
+}
+
+/* Чужие сообщения слева */
+.chat-history .chat-message {
+    align-self: flex-start;
+    margin: 10px auto 10px 10px;
+    max-width: min(80%, 650px);
+}
+
+/* Свои сообщения справа */
+.chat-history .chat-message--own {
+    align-self: flex-end;
+    margin: 10px 10px 10px auto;
+}
+
+/* Дата посередине */
+.chat-history .chat-date {
+    align-self: center;
+    width: auto;
+    height: auto;
+    margin: 12px auto;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .chat-history .chat-message {
+        max-width: 90%;
+    }
+}

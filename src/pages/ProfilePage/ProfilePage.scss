@@ -7,16 +7,9 @@
     font-family: var(--font-main), sans-serif;
 }
 
-.profile-main {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 10px 32px;
-}
-
 .profile-heading-row {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 20px;
     min-height: 58px;
     padding: 0 4px;

@@ -30,31 +30,6 @@ export class ChatPage {
     private conversationVersion = 0;
     private chats: Chat[] = [];
 
-    private demoChatId = -1;
-    private demoUserId = -1;
-    private demoMessageId = -1;
-    private isDemoChat = false;
-
-    private demoUser: User = {
-        user_id: -1,
-        name: 'Кот Пик',
-        user_tag: 'demo_cat',
-        avatar_url: '/img/default-avatar.svg',
-        created_at: new Date().toISOString(),
-    };
-
-    private demoMessages: ChatMessage[] = [
-        {
-            message_id: -1,
-            chat_id: -1,
-            author_id: -1,
-            author_name: 'Кот Пик',
-            author_tag: 'demo_cat',
-            body: 'Привет! Я тестовый собеседник 🐾 Здесь можно проверить оформление чатов.',
-            created_at: new Date().toISOString(),
-        },
-    ];
-
     private messages: ChatMessage[] = [];
     private selected: Chat | null = null;
     private replyId: number | null = null;
@@ -153,27 +128,6 @@ export class ChatPage {
         const list = this.element.querySelector('#chatList');
         list.replaceChildren();
 
-        if (!users && !this.newChat) {
-            const demoButton = document.createElement('button');
-            demoButton.type = 'button';
-            demoButton.className = 'chat-list-item';
-            demoButton.dataset.demo = 'true';
-            demoButton.setAttribute('aria-current', String(this.isDemoChat));
-
-            const copy = document.createElement('span');
-            copy.className = 'chat-list-copy';
-
-            const name = document.createElement('strong');
-            name.textContent = 'Кот Пик';
-
-            const preview = document.createElement('span');
-            preview.textContent = this.demoMessages.at(-1)?.body || 'Начните переписку';
-
-            copy.append(name, preview);
-            demoButton.append(this.avatar(this.demoUser), copy);
-            list.append(demoButton);
-        }
-
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim().toLocaleLowerCase();
         const chats = this.chats.filter(({ participant }) => `${participant.name} ${participant.user_tag}`.toLocaleLowerCase().includes(query));
         const entries = users || chats.map((chat) => chat.participant);
@@ -263,9 +217,7 @@ export class ChatPage {
 
             return;
         }
-        if (target.dataset.demo) {
-            this.selectDemo();
-        } else if (target.dataset.chat) {
+        if (target.dataset.chat) {
             const chat = this.chats.find((item) => item.chat_id === Number(target.dataset.chat));
             if (chat) this.select(chat);
         } else if (target.dataset.user) void this.openUser(Number(target.dataset.user));
@@ -327,53 +279,6 @@ export class ChatPage {
             this.select(chat);
         } catch (error: unknown) { this.showError(error); }
         finally { this.opening = false; }
-    }
-
-    private selectDemo(): void {
-        this.socket?.close();
-        this.socket = null;
-
-        this.conversationVersion++;
-        this.historyVersion++;
-        this.selected = {
-            chat_id: this.demoChatId,
-            participant: this.demoUser,
-            name: this.demoUser.name,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-        };
-
-        this.isDemoChat = true;
-        this.messages = [...this.demoMessages];
-        this.hasOlder = false;
-        this.historyLoaded = true;
-        this.loadingOlder = false;
-        this.replyId = null;
-
-        this.element.querySelector<HTMLTextAreaElement>('#chatText').value = '';
-        this.updateComposer();
-
-        this.element.classList.add('chat-page--selected');
-        this.element.querySelector('#chatEmpty').hidden = true;
-        this.element.querySelector('#chatHeading').hidden = false;
-        this.element.querySelector('#chatHistory').hidden = false;
-        this.element.querySelector('#chatForm').hidden = false;
-
-        const link = this.element.querySelector<HTMLAnchorElement>('#chatParticipant');
-        link.removeAttribute('href');
-        link.replaceChildren(
-            this.avatar(this.demoUser),
-            document.createTextNode(this.demoUser.name)
-        );
-
-        this.renderMessages();
-        this.renderReply();
-
-        const history = this.element.querySelector('#chatHistory');
-        history.scrollTop = history.scrollHeight;
-
-        this.renderList();
-        this.showError();
     }
 
     /** Сбрасывает состояние переписки и загружает выбранный диалог. */

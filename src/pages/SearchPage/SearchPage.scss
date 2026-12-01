@@ -5,27 +5,28 @@
 }
 
 .search-title-row {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px; position:relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    position: relative;
 }
 
 .search-title-row h1 {
-    margin:0 0 8px;
-    line-height:1.2;
+    margin: 0 0 8px;
+    line-height: 1.2;
 }
 
 .search-filter-dropdown {
     position: relative;
-    margin-bottom: 8px;
+    margin: 0 0 8px;
 }
 
 .search-filter-dropdown summary {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     cursor: pointer;
     list-style: none;
@@ -42,8 +43,8 @@
 }
 
 .search-filter-icon {
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
     fill: none;
     stroke: var(--color-text);
     stroke-width: 1.8;
@@ -53,7 +54,6 @@
 .search-filter-menu {
     position: absolute;
     top: calc(100% + 6px);
-    right: 0;
     z-index: 200;
 
     display: flex;
