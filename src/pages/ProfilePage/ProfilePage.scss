@@ -7,6 +7,14 @@
     font-family: var(--font-main), sans-serif;
 }
 
+.profile-main {
+    width: 100%;
+    margin: 0 auto;
+    max-width: 1500px;
+    box-sizing: border-box;
+    padding: 8px 24px 32px;
+}
+
 .profile-heading-row {
     display: flex;
     align-items: flex-start;
@@ -413,4 +421,8 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
 
 .profile-heading-title-row .page-back-button {
     flex: 0 0 48px;
+}
+
+.profile-heading-row--own {
+    justify-content: space-between;
 }
