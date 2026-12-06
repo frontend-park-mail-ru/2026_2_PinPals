@@ -447,8 +447,7 @@ body:has(.chat-page) {
 
 .chat-message-menu-list {
     position: absolute;
-    left: 0;
-    bottom: 0;
+    right: 0;
     bottom: calc(100% + 5px);
     z-index: 100;
 
@@ -465,6 +464,20 @@ body:has(.chat-page) {
     background: var(--overlay-menu);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+}
+
+/* Короткое входящее сообщение может стоять у самого левого края чата. */
+.chat-message:not(.chat-message--own) .chat-message-menu {
+    left: 0;
+    text-align: right;
+    pointer-events: none;
+
+    button, .chat-message-menu-list { pointer-events: auto; }
+    .chat-message-menu-list {
+        box-sizing: border-box;
+        width: 139px;
+        right: min(0px, calc(100% - 139px));
+    }
 }
 
 .chat-message-menu-list[hidden] {

@@ -372,9 +372,6 @@ export class ChatPage {
         const scrollTop = history.scrollTop;
         history.replaceChildren();
         if (!this.messages.length) {
-            const empty = document.createElement('p');
-            empty.textContent = 'Напишите первое сообщение';
-            history.append(empty);
             return;
         }
         if (this.hasOlder) {
