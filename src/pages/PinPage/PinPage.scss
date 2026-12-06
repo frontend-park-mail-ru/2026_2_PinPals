@@ -635,7 +635,6 @@ body:has(.pin-sheet--comments[open]) { overflow: hidden; }
 
 .pin-sheet--comments { height: 100%; }
 .pin-sheet .pin-comments { height: 100%; }
-.pin-sheet .profile-modal-close { width: 44px; height: 44px; font-size: 28px; }
 .pin-sheet .pin-comments-close { display: block; margin-left: auto; }
 .pin-sheet .pin-comments-heading { align-items: center; }
 .pin-sheet .pin-comments-heading h2 { font-size: 22px; }
@@ -767,8 +766,9 @@ body:has(.pin-sheet--comments[open]) { overflow: hidden; }
 .pin-back-button {
     position: fixed;
     top: calc(var(--header-height) + 12px);
-    left: 16px;
-    z-index: 1000;
+    left: calc(var(--sidebar-offset, 0px) + 16px);
+    transition: left 0.3s ease, background-color 0.2s ease;
+    z-index: 5;
 
     display: grid;
     place-items: center;

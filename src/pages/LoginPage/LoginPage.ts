@@ -36,7 +36,7 @@ export class LoginPage {
             label: '', type: 'password', name: 'password',
             placeholder: 'Пароль', validator: validatePassword
         });
-        this.loginBtn = new Button({ title: 'Вход', type: 'button', className: 'btn btn-first' });
+        this.loginBtn = new Button({ title: 'Вход', type: 'submit', className: 'btn btn-first' });
         this.registerBtn = new Button({ title: 'Регистрация', type: 'button', className: 'btn btn-second' });
     }
 
@@ -48,7 +48,11 @@ export class LoginPage {
     render() {
         const html = template({});
 
-        const wrapper = document.createElement('div');
+        const wrapper = document.createElement('dialog');
+        wrapper.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            this.router.navigateTo('/home');
+        });
         wrapper.className = 'login-page';
         wrapper.innerHTML = html;
 
@@ -68,11 +72,11 @@ export class LoginPage {
         buttonsContainer.append(this.registerBtn.render());
 
         // Крестик — закрыть модалку
-        wrapper.querySelector('.close-btn').addEventListener('click', () => {
+        wrapper.querySelector('.profile-modal-close').addEventListener('click', () => {
             this.router.navigateTo('/home');
         });
 
-        this.loginBtn.element.addEventListener('click', (e) => this.handleSubmit(e));
+        wrapper.querySelector('form').addEventListener('submit', (e) => this.handleSubmit(e));
         this.registerBtn.element.addEventListener('click', () => this.router.navigateTo('/signup'));
 
         // Забыли пароль

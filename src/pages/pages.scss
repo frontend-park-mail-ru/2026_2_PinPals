@@ -5,7 +5,12 @@
 .login-page {
     position: fixed;
     inset: 0;
-    z-index: 1000;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -17,6 +22,8 @@
 /* ========================================= */
 /* Карточка формы (белый бокс)               */
 /* ========================================= */
+.login-page::backdrop, .sign-up-page::backdrop { background: transparent; }
+
 .sign-up-box,
 .login-box {
     max-height: 100%;
@@ -58,19 +65,6 @@
     color: var(--color-text);
 }
 
-.close-btn {
-    background: none;
-    border: none;
-    font-size: 40px;
-    color: var(--color-text);
-    cursor: pointer;
-    line-height: 1;
-    padding: 0;
-}
-
-.close-btn:hover {
-    color: var(--color-active);
-}
 
 /* Заголовок */
 .welcome-title {

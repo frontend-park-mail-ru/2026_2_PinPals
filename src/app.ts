@@ -198,6 +198,7 @@ function renderPage() {
         const { key, instance } = nextPages[j];
         const element = instance.render();
         root.append(element);
+        if (element instanceof HTMLDialogElement) element.showModal();
         currentStack.push({ key, instance, element });
     }
 }

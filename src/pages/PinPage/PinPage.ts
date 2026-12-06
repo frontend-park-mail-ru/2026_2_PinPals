@@ -382,11 +382,17 @@ export class PinPage {
         this.element.querySelector<HTMLButtonElement>('#pinSaveClose').addEventListener('click', () => { saveModal.hidden = true; });
         saveModal.addEventListener('click', (e) => { if (e.target === saveModal) saveModal.hidden = true; });
 
-        const editModal = this.element.querySelector('#pinEditModal');
+        const editModal = this.element.querySelector<HTMLDialogElement>('#pinEditModal');
         const deleteModal = this.element.querySelector('#pinDeleteModal');
-        this.element.querySelector('#pinEditClose').addEventListener('click', () => { editModal.hidden = true; });
-        this.element.querySelector('#pinEditCancel').addEventListener('click', () => { editModal.hidden = true; });
-        editModal.addEventListener('click', (event) => { if (event.target === editModal) editModal.hidden = true; });
+        this.element.querySelector('#pinEditClose').addEventListener('click', () => { editModal.close(); });
+        this.element.querySelector('#pinEditCancel').addEventListener('click', () => { editModal.close(); });
+        editModal.addEventListener('click', (event) => {
+            if (event.target !== editModal) return;
+            const { left, right, top, bottom } = editModal.getBoundingClientRect();
+            if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+                editModal.close();
+            }
+        });
         this.element.querySelector('#pinEditForm').addEventListener('submit', (event) => void this.saveEditPin(event));
         this.element.querySelector('#pinDeleteClose').addEventListener('click', () => { deleteModal.hidden = true; });
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
@@ -473,7 +479,7 @@ openEditPin() {
         this.element.querySelector<HTMLInputElement>('#pinEditName').value = this.pin.name || '';
         this.element.querySelector<HTMLInputElement>('#pinEditDescription').value = this.pin.description || '';
         this.element.querySelector('#pinEditMessage').hidden = true;
-        this.element.querySelector('#pinEditModal').hidden = false;
+        this.element.querySelector<HTMLDialogElement>('#pinEditModal').showModal();
     }
 
     async saveEditPin(event: Event): Promise<void> {
@@ -506,7 +512,7 @@ openEditPin() {
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.pin = { ...this.pin, ...updatedPin };
             this.renderPin();
-            this.element.querySelector('#pinEditModal').hidden = true;
+            this.element.querySelector<HTMLDialogElement>('#pinEditModal').close();
             this.showActionMessage('Пин обновлён.');
         } catch (error: unknown) {
             this.showEditMessage(getErrorMessage(error) || 'Не удалось обновить пин.');
