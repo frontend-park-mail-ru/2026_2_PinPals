@@ -30,7 +30,7 @@
                                     <span data-like-count>0</span>
                                 </button>
 
-                                    <button class="pin-action-button pin-mobile-action" type="button"
+                                <button class="pin-action-button pin-mobile-action" type="button"
                                         data-action="comments" aria-label="Комментарии"
                                         aria-haspopup="dialog" aria-controls="pinCommentsDialog">
                                     <svg class="icon pin-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -51,7 +51,7 @@
 
 
                                 <!-- Три точки -->
-                                <button class="pin-action-button pin-mobile-action"
+                                <button class="pin-action-button"
                                         type="button" data-action="more"
                                         aria-label="Ещё действия"
                                         aria-haspopup="dialog"
@@ -181,6 +181,12 @@
             <form method="dialog"><button class="profile-modal-close" aria-label="Закрыть">×</button></form>
         </header>
         <div class="pin-sheet-actions">
+            <a id="pinChatLink" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z"/>
+                </svg>
+                Написать автору
+            </a>
             <button type="button" data-action="edit-pin" hidden>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m3 17.25 0 3.75 3.75 0L19.8 8.95l-3.75-3.75L3 17.25Z"/>

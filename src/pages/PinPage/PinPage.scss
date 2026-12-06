@@ -303,10 +303,12 @@
 
 .pin-author-avatar {
     display: grid;
+    grid-template: 1fr / 1fr;
     place-items: center;
     flex: 0 0 36px;
     width: 36px;
     height: 36px;
+    overflow: hidden;
     border-radius: 50%;
     background: var(--color-search);
     color: var(--color-text);
@@ -329,8 +331,10 @@
 
 .pin-author-avatar--image img {
     display: block;
-    width: 90%;
-    height: 90%;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
     border-radius: 50%;
     object-fit: cover;
     object-position: center;
@@ -601,7 +605,7 @@
 }
 
 .pin-mobile-action {
-    display: inline-flex;
+    display: none;
 }
 
 .pin-comments-close {
@@ -627,7 +631,7 @@
 }
 
 .pin-sheet::backdrop { background: var(--overlay-shadow); }
-body:has(.pin-sheet[open]) { overflow: hidden; }
+body:has(.pin-sheet--comments[open]) { overflow: hidden; }
 
 .pin-sheet--comments { height: 100%; }
 .pin-sheet .pin-comments { height: 100%; }
