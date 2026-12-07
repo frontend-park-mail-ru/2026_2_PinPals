@@ -303,10 +303,12 @@
 
 .pin-author-avatar {
     display: grid;
+    grid-template: 1fr / 1fr;
     place-items: center;
     flex: 0 0 36px;
     width: 36px;
     height: 36px;
+    overflow: hidden;
     border-radius: 50%;
     background: var(--color-search);
     color: var(--color-text);
@@ -329,8 +331,10 @@
 
 .pin-author-avatar--image img {
     display: block;
-    width: 90%;
-    height: 90%;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
     border-radius: 50%;
     object-fit: cover;
     object-position: center;
@@ -601,7 +605,7 @@
 }
 
 .pin-mobile-action {
-    display: inline-flex;
+    display: none;
 }
 
 .pin-comments-close {
@@ -627,11 +631,10 @@
 }
 
 .pin-sheet::backdrop { background: var(--overlay-shadow); }
-body:has(.pin-sheet[open]) { overflow: hidden; }
+body:has(.pin-sheet--comments[open]) { overflow: hidden; }
 
 .pin-sheet--comments { height: 100%; }
 .pin-sheet .pin-comments { height: 100%; }
-.pin-sheet .profile-modal-close { width: 44px; height: 44px; font-size: 28px; }
 .pin-sheet .pin-comments-close { display: block; margin-left: auto; }
 .pin-sheet .pin-comments-heading { align-items: center; }
 .pin-sheet .pin-comments-heading h2 { font-size: 22px; }
@@ -763,8 +766,9 @@ body:has(.pin-sheet[open]) { overflow: hidden; }
 .pin-back-button {
     position: fixed;
     top: calc(var(--header-height) + 12px);
-    left: 16px;
-    z-index: 1000;
+    left: calc(var(--sidebar-offset, 0px) + 16px);
+    transition: left 0.3s ease, background-color 0.2s ease;
+    z-index: 5;
 
     display: grid;
     place-items: center;

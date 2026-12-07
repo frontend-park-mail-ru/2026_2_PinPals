@@ -2,7 +2,7 @@
 .profile-modal-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 300;
+    z-index: 1100;
     display: grid;
     place-items: center;
     padding: 18px;
@@ -36,6 +36,10 @@
     display: flex;
     align-items: center;
     margin-bottom: 16px;
+}
+
+.profile-modal-header > :last-child:is(.profile-modal-close, form) {
+    margin-left: auto;
 }
 
 .profile-modal-title {
@@ -93,8 +97,8 @@ dialog.profile-modal-box::backdrop { background: var(--overlay-shadow); }
 /* Редактирование доски */
 #editBoardModal {
     position: fixed;
-    inset: var(--header-height) 0 0;
-    z-index: 300;
+    inset: 0;
+    z-index: 1100;
     padding: 18px;
     box-sizing: border-box;
     place-items: center;
@@ -145,7 +149,7 @@ dialog.profile-modal-box::backdrop { background: var(--overlay-shadow); }
 /* Телефон */
 @media (max-width: 600px) {
     #editBoardModal {
-        inset: var(--header-height) 0 0;
+        inset: 0;
         padding: 0;
         place-items: stretch;
     }

@@ -79,6 +79,19 @@
     font-size: 16px;
 }
 
+@media (max-width: 1024px) {
+    .search-title-row { container-type: inline-size; }
+    .search-title-row h1 { overflow-wrap: anywhere; }
+    .search-filter-dropdown { flex: 1 0 48px; }
+
+    .search-filter-menu {
+        --menu-width: min(200px, 100cqw);
+        width: var(--menu-width);
+        min-width: 0;
+        left: min(0px, calc(100% - var(--menu-width)));
+    }
+}
+
 .search-filter-menu a {
     padding: 9px 12px;
     border-radius: 20px;
