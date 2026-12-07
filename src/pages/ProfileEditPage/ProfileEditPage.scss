@@ -10,17 +10,41 @@
 .profile-edit-main {
     width: 100%;
     max-width: 720px;
-    margin: 0 auto;
-    padding: 16px 12px 48px;
+    margin: auto;
+    padding: 16px 24px 48px;
     box-sizing: border-box;
 }
 
 .profile-edit-heading {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 18px;
+    justify-content: flex-start;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.profile-edit-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.profile-edit-heading .page-back-button {
+    position: static;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.profile-edit-heading .page-back-button .icon {
+    width: 24px;
+    height: 24px;
 }
 
 .profile-edit-title {
@@ -80,8 +104,24 @@
 }
 
 @media (max-width: 520px) {
-    .profile-edit-heading { flex-direction: column; align-items: flex-start; gap: 6px; }
-    .profile-edit-actions { flex-direction: column; }
+    .profile-edit-main {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .profile-edit-heading {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profile-edit-title {
+        font-size: 22px;
+    }
+
+    .profile-edit-actions {
+        flex-direction: column;
+    }
     .profile-edit-actions .btn,
     .profile-danger-zone .btn { width: 100%; }
 }

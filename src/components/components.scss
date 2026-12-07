@@ -190,9 +190,3 @@
     stroke-linejoin: round;
     flex-shrink: 0;
 }
-
-/* Крестики «Закрыть» во всех окнах */
-button[aria-label="Закрыть"] .icon {
-    width: 26px;
-    height: 26px;
-}

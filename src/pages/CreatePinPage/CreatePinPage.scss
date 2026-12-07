@@ -270,8 +270,8 @@
 }
 
 #createPinForm #pinDescriptionInput {
-    min-height: 260px;
-    max-height: 260px;
+    min-height: 240px;
+    max-height: 240px;
     resize: none;
     box-sizing: border-box;
 }
@@ -293,4 +293,19 @@
 
     box-sizing: border-box;
     line-height: 20px;
+}
+
+.create-pin-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px 12px;
+}
+
+.create-pin-heading .create-pin-title {
+    margin: 0;
+}
+
+.create-pin-heading .page-back-button {
+    flex: 0 0 40px;
 }

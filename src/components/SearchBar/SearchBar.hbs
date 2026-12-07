@@ -1,8 +1,26 @@
+
 <form class="search-container" role="search" action="/search">
     <button class="search-submit" type="submit" aria-label="Найти">
-    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>
-    </svg>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-4-4"/>
+        </svg>
     </button>
-    <input name="q" type="search" aria-label="Поисковый запрос" maxlength="100" required placeholder="{{placeholder}}" value="{{value}}" class="search-input">
+
+    <input
+        name="q"
+        type="search"
+        aria-label="Поисковый запрос"
+        maxlength="100"
+        required
+        placeholder="{{placeholder}}"
+        value="{{value}}"
+        class="search-input"
+    >
+
+    <button class="search-clear" type="button" aria-label="Очистить поиск" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+    </button>
 </form>

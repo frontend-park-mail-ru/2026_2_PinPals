@@ -1,3 +1,5 @@
+:root { --sidebar-width: 90px; }
+
 .app-sidebar-root {
     display: contents;
 }
@@ -7,8 +9,8 @@
     top: 80px;
     left: 0;
     bottom: 0;
-    width: 90px;
-    z-index: 90;
+    width: var(--sidebar-width);
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -48,7 +50,7 @@
 }
 
 .sidebar-item--search { display: none; }
-.sidebar-item--chats { order: -1; }
+
 
 .sidebar-icon {
     width: 34px;
@@ -58,6 +60,11 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.sidebar-item--search .sidebar-icon {
+    height: 30;
+    stroke-width: 1.5;
 }
 
 .sidebar-label {
@@ -85,9 +92,9 @@
 .sidebar-toggle {
     position: fixed;
     top: 50%;
-    left: 89px;
+    left: calc(var(--sidebar-width) - 1px);
     transform: translateY(-50%);
-    z-index: 105;
+    z-index: 1001;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -128,15 +135,27 @@ body.sidebar-collapsed .sidebar-toggle-icon {
     transform: rotate(180deg);
 }
 
+body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden])) .app-sidebar-root {
+    interactivity: inert;
+    pointer-events: none;
+}
+
 @media (width > 1024px) {
+    body { --sidebar-offset: var(--sidebar-width); }
+    body.sidebar-collapsed { --sidebar-offset: 0px; }
+
+    #root {
+        margin-left: var(--sidebar-offset);
+        transition: margin-left 0.3s ease;
+    }
+
     body.sidebar-collapsed .app-sidebar {
         transform: translateX(-100%);
         visibility: hidden;
         transition: transform 0.3s ease, visibility 0s 0.3s;
     }
 
-    #root { transition: padding-left 0.3s ease; }
-    body:not(.sidebar-collapsed) #root { padding-left: 90px; }
+
 }
 
 @media (max-width: 1024px) {

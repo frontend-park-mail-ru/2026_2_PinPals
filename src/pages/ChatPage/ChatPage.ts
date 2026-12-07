@@ -29,6 +29,7 @@ export class ChatPage {
     private loadingOlder = false;
     private conversationVersion = 0;
     private chats: Chat[] = [];
+
     private messages: ChatMessage[] = [];
     private selected: Chat | null = null;
     private replyId: number | null = null;
@@ -126,6 +127,7 @@ export class ChatPage {
     private renderList(users?: User[]): void {
         const list = this.element.querySelector('#chatList');
         list.replaceChildren();
+
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim().toLocaleLowerCase();
         const chats = this.chats.filter(({ participant }) => `${participant.name} ${participant.user_tag}`.toLocaleLowerCase().includes(query));
         const entries = users || chats.map((chat) => chat.participant);
@@ -189,6 +191,32 @@ export class ChatPage {
     private onClick = (event: MouseEvent): void => {
         const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
         if (!target) return;
+        if (target.dataset.action === 'message-menu') {
+            const menu = target.parentElement?.querySelector<HTMLElement>(
+                '.chat-message-menu-list'
+            );
+
+            const shouldOpen = Boolean(menu?.hidden);
+
+            this.element.querySelectorAll<HTMLElement>(
+                '.chat-message-menu-list'
+            ).forEach(item => {
+                item.hidden = true;
+            });
+
+            this.element.querySelectorAll<HTMLButtonElement>(
+                '.chat-message-menu-toggle'
+            ).forEach(item => {
+                item.setAttribute('aria-expanded', 'false');
+            });
+
+            if (menu && shouldOpen) {
+                menu.hidden = false;
+                target.setAttribute('aria-expanded', 'true');
+            }
+
+            return;
+        }
         if (target.dataset.chat) {
             const chat = this.chats.find((item) => item.chat_id === Number(target.dataset.chat));
             if (chat) this.select(chat);
@@ -344,9 +372,6 @@ export class ChatPage {
         const scrollTop = history.scrollTop;
         history.replaceChildren();
         if (!this.messages.length) {
-            const empty = document.createElement('p');
-            empty.textContent = 'Напишите первое сообщение';
-            history.append(empty);
             return;
         }
         if (this.hasOlder) {
@@ -378,31 +403,60 @@ export class ChatPage {
                 quote.textContent = original ? this.messageText(original) : 'Сообщение недоступно';
                 article.append(quote);
             }
+
+            const topLine = document.createElement('div');
+            topLine.className = 'chat-message-topline';
+
             const text = document.createElement('p');
             text.className = 'chat-message-text';
             text.textContent = this.messageText(message);
-            const footer = document.createElement('div');
-            footer.className = 'chat-message-footer';
+
             const time = document.createElement('time');
+            time.className = 'chat-message-time';
             time.dateTime = message.created_at;
-            time.textContent = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-            footer.append(time);
+            time.textContent = date.toLocaleTimeString('ru-RU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            topLine.append(text, time);
+            article.append(topLine);
+
             if (!message.deleted_at) {
+                const menuWrapper = document.createElement('div');
+                menuWrapper.className = 'chat-message-menu';
+
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'chat-message-menu-toggle';
+                toggle.dataset.action = 'message-menu';
+                toggle.setAttribute('aria-label', 'Действия с сообщением');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.textContent = '⋯';
+
+                const menu = document.createElement('div');
+                menu.className = 'chat-message-menu-list';
+                menu.hidden = true;
+
                 const reply = document.createElement('button');
                 reply.type = 'button';
                 reply.textContent = 'Ответить';
                 reply.dataset.reply = String(message.message_id);
-                footer.append(reply);
+                menu.append(reply);
+
                 if (own) {
                     const remove = document.createElement('button');
                     remove.type = 'button';
                     remove.textContent = 'Удалить';
                     remove.title = 'Удалить для обоих участников';
                     remove.dataset.delete = String(message.message_id);
-                    footer.append(remove);
+                    menu.append(remove);
                 }
+
+                menuWrapper.append(toggle, menu);
+                article.append(menuWrapper);
             }
-            article.append(text, footer);
+
             history.append(article);
         });
         history.scrollTop = scrollTop;

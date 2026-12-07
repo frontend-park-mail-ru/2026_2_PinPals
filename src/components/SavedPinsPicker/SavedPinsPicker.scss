@@ -43,26 +43,6 @@
     font-size: 22px;
 }
 
-.saved-pins-dialog header button {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--color-text);
-    font-size: 30px;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
-.saved-pins-dialog header button:hover {
-    background: var(--color-search);
-}
-
 .saved-pins-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

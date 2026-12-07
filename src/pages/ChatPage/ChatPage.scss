@@ -19,7 +19,7 @@ body:has(.chat-page) {
         color: inherit;
     }
 
-    button:where(:not(.send-button)) {
+    button:where(:not(.send-button, .profile-modal-close)) {
         cursor: pointer;
         border: 0;
         border-radius: 12px;
@@ -27,7 +27,7 @@ body:has(.chat-page) {
         padding: 8px 12px;
     }
 
-    button:where(:not(.send-button)):hover {
+    button:where(:not(.send-button, .profile-modal-close)):hover {
         background: var(--color-search);
     }
 
@@ -70,7 +70,7 @@ body:has(.chat-page) {
     display: flex;
     flex-direction: column;
     padding: 16px;
-    border-right: 2px solid var(--color-search);
+    border-right: 3px solid var(--color-search);
     gap: 10px;
 }
 
@@ -124,12 +124,21 @@ body:has(.chat-page) {
 }
 
 .chat-avatar {
+    display: block;
+    box-sizing: border-box;
     width: 40px;
     height: 40px;
+    min-width: 40px;
+    min-height: 40px;
     flex-shrink: 0;
     border-radius: 50%;
     object-fit: cover;
     background: var(--color-search);
+}
+
+.chat-avatar[src="/img/default-avatar.svg"] {
+    padding: 5px;
+    object-fit: contain;
 }
 
 .chat-list-copy {
@@ -175,13 +184,6 @@ body:has(.chat-page) {
     display: none;
 }
 
-.chat-history {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 16px;
-    overflow-wrap: anywhere;
-}
 
 .chat-date {
     text-align: center;
@@ -200,7 +202,7 @@ body:has(.chat-page) {
 
 .chat-message--own {
     margin-left: auto;
-    background: var(--color-search);
+    background: var(--color-back);
 }
 
 .chat-message-text {
@@ -212,7 +214,9 @@ body:has(.chat-page) {
     margin: 0 0 8px;
     border-left: 3px solid var(--color-accent);
     padding-left: 10px;
-    white-space: pre-wrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .chat-message-footer {
@@ -336,6 +340,230 @@ body:has(.chat-page) {
     }
 
     .chat-message {
+        max-width: 90%;
+    }
+}
+
+.chat-heading {
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.chat-message-footer {
+    width:100%;
+    justify-content:flex-end;
+
+}
+.chat-message-footer time, .chat-message-time {
+    margin-left:auto;
+    text-align:right;
+}
+@media (max-width:700px) {
+    .chat-composer {
+        padding:6px 10px max(6px, env(safe-area-inset-bottom));
+    }
+    .chat-back {
+        margin-left:0;
+        font-size:0;
+        width:32px;
+        height:32px;
+        border:0;
+        background:transparent;
+    }
+}
+
+/* Область переписки */
+.chat-history {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background-color: var(--color-back);
+    background-image: url('/img/chat-cats-pattern.svg');
+    background-repeat: repeat;
+    background-size: 160px 160;
+}
+
+/* Полупрозрачная шапка диалога */
+.chat-heading {
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Сообщения */
+.chat-message {
+    position: relative;
+    box-sizing: border-box;
+    margin: 10px;
+    padding: 10px 14px 22px;
+    border-radius: 20px;
+    transition: left 0.3s ease, background-color 0.2s ease;
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid var(--color-input);
+}
+
+/* Текст и время в одной строке */
+.chat-message-topline {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.chat-message-text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-message-time {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--overlay-input);
+}
+
+/* Меню сообщения */
+.chat-message-menu {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+}
+
+.chat-message-menu-toggle {
+    width: 32px;
+    height: 28px;
+    padding: 0 !important;
+    border-radius: 20px !important;
+    background: transparent !important;
+    font-size: 24px !important;
+    line-height: 1;
+}
+
+.chat-message-menu-list {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 5px);
+    z-index: 100;
+
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 125px;
+    padding: 7px;
+
+    border-radius: 20px;
+    box-shadow: 4px 0 8px rgba(102, 81, 64, 0.1);
+    transition: left 0.3s ease, background-color 0.2s ease;
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Короткое входящее сообщение может стоять у самого левого края чата. */
+.chat-message:not(.chat-message--own) .chat-message-menu {
+    left: 0;
+    text-align: right;
+    pointer-events: none;
+
+    button, .chat-message-menu-list { pointer-events: auto; }
+    .chat-message-menu-list {
+        box-sizing: border-box;
+        width: 139px;
+        right: min(0px, calc(100% - 139px));
+    }
+}
+
+.chat-message-menu-list[hidden] {
+    display: none !important;
+}
+
+.chat-message-menu-list button {
+    width: 100%;
+    text-align: left;
+    background: transparent !important;
+}
+
+.chat-message-menu-list button:hover {
+    background: var(--color-search) !important;
+}
+
+@media (max-width: 700px) {
+    .chat-back {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        width: 36px;
+        height: 36px;
+        margin: 0;
+        padding: 0 !important;
+
+        background: transparent !important;
+    }
+
+    .chat-back .icon {
+        width: 25px;
+        height: 25px;
+    }
+
+    .chat-heading {
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
+    .chat-composer {
+        padding: 4px 10px max(4px, env(safe-area-inset-bottom));
+    }
+}
+
+/* Расположение сообщений в чате */
+.chat-history {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+/* Заполняет свободное пространство сверху,
+   чтобы короткая переписка начиналась снизу */
+.chat-history::before {
+    content: "";
+    flex: 1 0 auto;
+}
+
+/* Чужие сообщения слева */
+.chat-history .chat-message {
+    align-self: flex-start;
+    margin: 10px auto 10px 10px;
+    max-width: min(80%, 650px);
+}
+
+/* Свои сообщения справа */
+.chat-history .chat-message--own {
+    align-self: flex-end;
+    margin: 10px 10px 10px auto;
+}
+
+/* Дата посередине */
+.chat-history .chat-date {
+    align-self: center;
+    width: auto;
+    height: auto;
+    margin: 12px auto;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .chat-history .chat-message {
         max-width: 90%;
     }
 }

@@ -9,14 +9,15 @@
 
 .profile-main {
     width: 100%;
+    margin: 0 auto;
+    max-width: 1500px;
     box-sizing: border-box;
-    padding: 8px 10px 32px;
+    padding: 8px 24px 32px;
 }
 
 .profile-heading-row {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 20px;
     min-height: 58px;
     padding: 0 4px;
@@ -58,20 +59,38 @@
 }
 
 .profile-avatar {
-    display: grid;
-    place-items: center;
-    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
     width: 48px;
     height: 48px;
+    min-width: 48px;
+    min-height: 48px;
     border-radius: 50%;
-    object-fit: cover;
+    border: none;
+    background-color: var(--color-search);
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
+    flex-shrink: 0;
 }
 
-.profile-avatar--placeholder {
-    background: var(--color-search);
-    color: var(--color-text);
-    font-size: 23px;
-    font-weight: 600;
+img.profile-avatar {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 50%;
+}
+
+img.profile-avatar[src="/img/default-avatar.svg"] {
+    box-sizing: border-box;
+    padding: 4px;
+    object-fit: contain;
 }
 
 .profile-user-info {
@@ -242,22 +261,6 @@
     .profile-boards-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.profile-avatar-link {
-    display: block;
-    flex-shrink: 0;
-    border-radius: 50%;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.profile-avatar-link .profile-avatar {
-    transition: transform 0.2s ease;
-}
-
-.profile-avatar-link:hover .profile-avatar {
-    transform: scale(1.05);
-}
-
 .profile-create-dropdown {
     position: relative;
 }
@@ -304,4 +307,122 @@
 
 .profile-create-menu button:hover {
     background: var(--color-search);
+}
+
+.profile-user-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.profile-user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+}
+
+.profile-author-title {
+    font-size: 26px;
+    line-height: 1.2;
+}
+
+.profile-user-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 7px;
+}
+
+.profile-message-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: var(--color-text);
+}
+
+.profile-message-link:hover {
+    background: var(--color-search);
+}
+
+.profile-message-link svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (max-width: 650px) {
+    .profile-author-title {
+        font-size: 21px;
+    }
+
+    .profile-user-info {
+        column-gap: 8px;
+    }
+
+    .profile-user-actions {
+        gap: 5px;
+    }
+
+    .profile-heading-title-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+
+}
+
+/* Шапка чужого профиля */
+.profile-user-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "title actions"
+        "followers actions";
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 4px;
+}
+
+.profile-author-title {
+    grid-area: title;
+    margin: 0;
+}
+
+.profile-followers {
+    grid-area: followers;
+}
+
+.profile-user-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.profile-heading-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.profile-heading-title-row .page-back-button {
+    flex: 0 0 48px;
+}
+
+.profile-heading-row--own {
+    justify-content: space-between;
 }

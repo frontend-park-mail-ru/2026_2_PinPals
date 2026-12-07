@@ -10,13 +10,24 @@
         <section class="chat-conversation" aria-label="Переписка">
             <p id="chatEmpty" class="chat-empty">Выберите чат или начните новый диалог</p>
             <header id="chatHeading" class="chat-heading" hidden>
+                <button
+                    type="button"
+                    data-action="back"
+                    class="chat-back"
+                    aria-label="Вернуться к чатам"
+                    title="К чатам"
+                >
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 12H5M11 6l-6 6 6 6"/>
+                    </svg>
+                </button>
+
                 <a id="chatParticipant" class="chat-person"></a>
-                <button type="button" data-action="back" class="chat-back">К чатам</button>
             </header>
             <div id="chatHistory" class="chat-history" aria-label="Сообщения" tabindex="0" hidden></div>
             <p id="chatError" class="chat-error" role="alert" hidden></p>
             <form id="chatForm" class="chat-composer" hidden>
-                <div id="chatReply" class="chat-reply" hidden><span id="chatReplyText"></span><button type="button" data-action="cancel-reply" aria-label="Отменить ответ">×</button></div>
+                <div id="chatReply" class="chat-reply" hidden><span id="chatReplyText"></span><button type="button" class="profile-modal-close" data-action="cancel-reply" aria-label="Отменить ответ"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
                 <div class="chat-compose-row">
                     <textarea id="chatText" aria-label="Сообщение" aria-describedby="chatLength chatLengthError" placeholder="Напишите сообщение" rows="2" required></textarea>
                     <button type="submit" class="send-button" id="chatSend" aria-label="Отправить сообщение" title="Отправить (Enter)" disabled></button>
@@ -29,7 +40,7 @@
     <dialog id="chatDeleteDialog" class="profile-modal-box chat-delete-dialog" aria-labelledby="chatDeleteTitle">
         <div class="profile-modal-header">
             <h2 id="chatDeleteTitle" class="profile-modal-title">Удалить сообщение?</h2>
-            <button type="button" class="profile-modal-close" data-action="cancel-delete" aria-label="Закрыть">×</button>
+            <button type="button" class="profile-modal-close" data-action="cancel-delete" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <p>Сообщение будет удалено для обоих участников. Вместо текста останется «Сообщение удалено».</p>
         <div class="profile-modal-actions">

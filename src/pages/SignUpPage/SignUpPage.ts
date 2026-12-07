@@ -150,7 +150,7 @@ export class SignUpPage {
 
         this.submitBtn = new Button({
             title: 'Вход',
-            type: 'button',
+            type: 'submit',
             className: 'btn btn-first',
         });
     }
@@ -163,7 +163,11 @@ export class SignUpPage {
     render() {
         const html = template({});
 
-        const wrapper = document.createElement('div');
+        const wrapper = document.createElement('dialog');
+        wrapper.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            this.router.navigateTo('/home');
+        });
         wrapper.className = 'sign-up-page';
         wrapper.innerHTML = html;
 
@@ -214,12 +218,12 @@ export class SignUpPage {
         formContainer.append(this.submitBtn.render());
 
         // Крестик - закрыть модалку
-        const closeBtn = wrapper.querySelector('.close-btn');
+        const closeBtn = wrapper.querySelector('.profile-modal-close');
         closeBtn.addEventListener('click', () => {
             this.router.navigateTo('/home');
         });
 
-        this.submitBtn.element.addEventListener('click', (e) => this.handleSubmit(e));
+        wrapper.querySelector('form').addEventListener('submit', (e) => this.handleSubmit(e));
 
         this.element = wrapper;
         return wrapper;
