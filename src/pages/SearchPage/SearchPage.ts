@@ -76,7 +76,7 @@ export class SearchPage {
         } else if (Array.from(query).length > 100) {
             status.textContent = 'Введите запрос длиной от 1 до 100 символов.';
         } else if (!needsLogin) {
-            void load();
+            load();
         }
         return page;
     }

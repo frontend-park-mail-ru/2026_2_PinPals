@@ -86,7 +86,7 @@ export class PinPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         this.setupEvents();
-        void this.loadData();
+        this.loadData();
         return this.element;
     }
 
@@ -115,8 +115,8 @@ export class PinPage {
                     signal: this.pageEvents.signal,
                 });
             }
-            void this.loadRecommendations();
-            void this.loadPinDetails();
+            this.loadRecommendations();
+            this.loadPinDetails();
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.element.querySelector('#pinLoading').hidden = true;
@@ -348,7 +348,7 @@ export class PinPage {
                 }
                 if (!entries.some((entry) => entry.isIntersecting)) return;
 
-                void appendBatch(container)
+                appendBatch(container)
                     .catch((error: unknown) => console.warn('Не удалось догрузить рекомендации', error))
                     .finally(() => {
                         // Повторное наблюдение важно, если после вставки карточек
@@ -371,14 +371,14 @@ export class PinPage {
     /** Подключает кнопки лайка, поделиться и комментариев. */
     setupEvents() {
         this.element.querySelector<HTMLButtonElement>('[data-action="like"]').addEventListener('click', () => {
-            void this.changeLike();
+            this.changeLike();
         });
 
         this.setupMobileDialogs();
-        this.element.querySelector('[data-action="share"]').addEventListener('click', () => void this.sharePin());
+        this.element.querySelector('[data-action="share"]').addEventListener('click', () => { this.sharePin(); });
 
         const saveModal = this.element.querySelector('#pinSaveModal');
-        this.element.querySelector<HTMLButtonElement>('[data-action="save"]').addEventListener('click', () => void this.openSaveModal());
+        this.element.querySelector<HTMLButtonElement>('[data-action="save"]').addEventListener('click', () => { this.openSaveModal(); });
         this.element.querySelector<HTMLButtonElement>('#pinSaveClose').addEventListener('click', () => { saveModal.hidden = true; });
         saveModal.addEventListener('click', (e) => { if (e.target === saveModal) saveModal.hidden = true; });
 
@@ -393,7 +393,7 @@ export class PinPage {
                 editModal.close();
             }
         });
-        this.element.querySelector('#pinEditForm').addEventListener('submit', (event) => void this.saveEditPin(event));
+        this.element.querySelector('#pinEditForm').addEventListener('submit', (event) => { this.saveEditPin(event); });
         this.element.querySelector('#pinDeleteClose').addEventListener('click', () => { deleteModal.hidden = true; });
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
@@ -411,11 +411,11 @@ export class PinPage {
         });
 
         deleteModal.addEventListener('click', (event) => { if (event.target === deleteModal) deleteModal.hidden = true; });
-        this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm').addEventListener('click', () => void this.deleteCurrentPin());
+        this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm').addEventListener('click', () => { this.deleteCurrentPin(); });
 
         this.element.querySelector('#pinCommentInput').addEventListener('input', () => this.updateCommentButton());
         this.element.querySelector('#pinCommentForm').addEventListener('submit', (event) => {
-            void this.submitComment(event);
+            this.submitComment(event);
         });
     }
 
@@ -638,7 +638,7 @@ openEditPin() {
                 }
 
                 option.append(preview, name);
-                option.addEventListener('click', () => void this.saveToBoard(desk.desk_id, option));
+                option.addEventListener('click', () => { this.saveToBoard(desk.desk_id, option); });
                 list.append(option);
             }
         } catch (error: unknown) {

@@ -67,7 +67,7 @@ export class CreateBoardPage {
         document.body.append(this.savedPinsPicker.render());
 
         this.setupEvents();
-        if (this.initialPinId) void this.loadInitialPin();
+        if (this.initialPinId) this.loadInitialPin();
         return this.element;
     }
 
@@ -89,11 +89,11 @@ export class CreateBoardPage {
     setupEvents() {
         // Отправка формы создания доски
         this.element.querySelector('#createBoardForm')
-            .addEventListener('submit', (e) => void this.submitBoard(e));
+            .addEventListener('submit', (e) => { this.submitBoard(e); });
 
         // Окно выбора пинов управляется общим компонентом.
         this.element.querySelector('#openSavedPins')
-            .addEventListener('click', () => void this.savedPinsPicker?.open());
+            .addEventListener('click', () => { this.savedPinsPicker?.open(); });
     }
 
     /** Отображает выбранные пины в превью создаваемой доски. */

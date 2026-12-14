@@ -82,7 +82,7 @@ export class BoardCard {
             thirdImage: resolveImageUrl(this.images[2]),
         });
         this.element = wrapper.firstElementChild as HTMLElement;
-        if (this.needsPreview && this.id) void this.loadPreview();
+        if (this.needsPreview && this.id) this.loadPreview();
         return this.element;
     }
 

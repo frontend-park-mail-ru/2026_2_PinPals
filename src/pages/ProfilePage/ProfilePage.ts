@@ -110,7 +110,7 @@ export class ProfilePage {
         this.element.prepend(this.header.render());
 
         this.setupEvents();
-        void this.loadContent();
+        this.loadContent();
         return this.element;
     }
 
@@ -271,7 +271,7 @@ export class ProfilePage {
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
         if (this.userId) {
-            window.addEventListener('app:subscription-changed', () => void this.loadAuthorContent(), {
+            window.addEventListener('app:subscription-changed', () => { this.loadAuthorContent(); }, {
                 signal: this.subscriptionEvents.signal,
             });
             bindSubscriptionButton({

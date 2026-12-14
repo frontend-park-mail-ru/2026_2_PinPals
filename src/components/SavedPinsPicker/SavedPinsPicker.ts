@@ -48,7 +48,7 @@ export class SavedPinsPicker {
                 return;
             }
             if (target.closest('[data-picker-confirm]')) {
-                void this.confirm();
+                this.confirm();
                 return;
             }
             if (target.closest('[data-pin-id]')) {

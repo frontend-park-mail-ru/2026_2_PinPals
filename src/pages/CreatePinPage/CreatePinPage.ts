@@ -114,7 +114,7 @@ export class CreatePinPage {
 
         this.element.querySelector<HTMLFormElement>('#createPinForm')
             .addEventListener('submit', (event: Event) => {
-                void this.createPin(event);
+                this.createPin(event);
             });
     }
 

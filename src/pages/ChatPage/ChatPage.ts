@@ -14,7 +14,7 @@ export class ChatPage {
     private element!: DomRoot;
     private header: Header | null = null;
     private controller = new AbortController();
-    private timer?: ReturnType<typeof setInterval>;
+    private reconnectTimer?: ReturnType<typeof setTimeout>;
     private searchTimer?: ReturnType<typeof setTimeout>;
     private searchVersion = 0;
     private pendingDeleteId: number | null = null;
@@ -61,15 +61,15 @@ export class ChatPage {
         this.element.querySelector('#chatText').addEventListener('input', () => this.updateComposer(), options);
         this.element.querySelector('#chatForm').addEventListener('submit', (event) => {
             event.preventDefault();
-            void this.send();
+            this.send();
         }, options);
         this.element.querySelector('#chatText').addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
-                void this.send();
+                this.send();
             }
         }, options);
-        void this.initialize();
+        this.initialize();
         return this.element;
     }
 
@@ -79,10 +79,6 @@ export class ChatPage {
         if (this.isDestroyed) return;
         const userId = Number(new URLSearchParams(location.search).get('user'));
         if (userId) await this.openUser(userId);
-        if (!this.isDestroyed) {
-            // Опрос восполняет пропуски при разрыве WebSocket-соединения.
-            this.timer = setInterval(() => { void this.refresh(); }, 5000);
-        }
     }
 
     private showError(error: unknown = ''): void {
@@ -106,7 +102,6 @@ export class ChatPage {
             if (!this.newChat && (changed || !chats.length)) this.renderList();
             if (this.selected) {
                 await this.loadHistory();
-                if (!this.isDestroyed && this.selected && !this.socket) this.connectSocket(this.selected.chat_id);
             }
         } catch (error: unknown) {
             this.showError(error);
@@ -172,7 +167,7 @@ export class ChatPage {
         if (!query) { this.renderList([]); return; }
         this.element.querySelector('#chatListStatus').textContent = 'Ищем пользователей…';
         // Ждём паузу во вводе, чтобы не отправлять запрос на каждый символ.
-        this.searchTimer = setTimeout(() => { void this.searchUsers(query, version); }, 300);
+        this.searchTimer = setTimeout(() => { this.searchUsers(query, version); }, 300);
     };
 
     private async searchUsers(query: string, version: number): Promise<void> {
@@ -220,7 +215,7 @@ export class ChatPage {
         if (target.dataset.chat) {
             const chat = this.chats.find((item) => item.chat_id === Number(target.dataset.chat));
             if (chat) this.select(chat);
-        } else if (target.dataset.user) void this.openUser(Number(target.dataset.user));
+        } else if (target.dataset.user) this.openUser(Number(target.dataset.user));
         else if (target.dataset.reply) {
             this.replyId = Number(target.dataset.reply);
             this.renderReply();
@@ -235,14 +230,13 @@ export class ChatPage {
             const messageId = this.pendingDeleteId;
             this.pendingDeleteId = null;
             this.element.querySelector<HTMLDialogElement>('#chatDeleteDialog').close();
-            if (messageId !== null) void this.removeMessage(messageId);
-        } else if (target.dataset.action === 'older') void this.loadOlder();
+            if (messageId !== null) this.removeMessage(messageId);
+        } else if (target.dataset.action === 'older') this.loadOlder();
         else if (target.dataset.action === 'cancel-reply') { this.replyId = null; this.renderReply(); }
         else if (target.dataset.action === 'back') {
             this.historyVersion++;
             this.conversationVersion++;
-            this.socket?.close();
-            this.socket = null;
+            this.disconnectSocket();
             this.selected = null;
             this.replyId = null;
             this.element.classList.remove('chat-page--selected');
@@ -284,8 +278,7 @@ export class ChatPage {
     /** Сбрасывает состояние переписки и загружает выбранный диалог. */
     private select(chat: Chat): void {
         if (this.selected?.chat_id === chat.chat_id) return;
-        this.socket?.close();
-        this.socket = null;
+        this.disconnectSocket();
         this.conversationVersion++;
         this.hasOlder = false;
         this.historyLoaded = false;
@@ -312,7 +305,7 @@ export class ChatPage {
         if (!this.newChat) this.renderList();
         this.showError();
         this.connectSocket(chat.chat_id);
-        void this.loadHistory(true).catch((error: unknown) => this.showError(error));
+        this.loadHistory(true).catch((error: unknown) => this.showError(error));
     }
 
     /** Синхронизирует историю, догружая сообщения, пропущенные между обновлениями. */
@@ -520,7 +513,7 @@ export class ChatPage {
             if (!this.isDestroyed) {
                 input.readOnly = false;
                 this.updateComposer();
-                if (sent) void this.refresh();
+                if (sent) this.refresh();
             }
         }
     }
@@ -537,7 +530,7 @@ export class ChatPage {
             this.historyVersion++;
             this.markDeleted(messageId);
             this.showError();
-            void this.refresh();
+            this.refresh();
         } catch (error: unknown) {
             if (version === this.conversationVersion) this.showError(error);
         }
@@ -599,6 +592,10 @@ export class ChatPage {
     private connectSocket(chatId: number): void {
         const socket = openChatSocket(chatId);
         this.socket = socket;
+        socket.addEventListener('open', () => {
+            if (this.socket !== socket) return;
+            this.loadHistory().catch((error: unknown) => this.showError(error));
+        });
         socket.addEventListener('message', (event) => {
             if (this.isDestroyed || this.socket !== socket || this.selected?.chat_id !== chatId) return;
             try {
@@ -608,7 +605,7 @@ export class ChatPage {
                 } else if (payload.type === 'message_deleted' && payload.chat_id === chatId
                     && Number.isSafeInteger(payload.message_id) && payload.message_id > 0) {
                     this.markDeleted(payload.message_id, typeof payload.deleted_at === 'string' ? payload.deleted_at : undefined);
-                    void this.refresh();
+                    this.refresh();
                 } else if (payload.type === 'message' && payload.message?.chat_id === chatId
                     && Number.isSafeInteger(payload.message.message_id) && typeof payload.message.body === 'string') {
                     const history = this.element.querySelector('#chatHistory');
@@ -617,11 +614,22 @@ export class ChatPage {
                     this.renderMessages();
                     this.renderReply();
                     if (atBottom) history.scrollTop = history.scrollHeight;
-                    void this.refresh();
+                    this.refresh();
                 }
-            } catch { /* Повреждённое событие восполнит периодический HTTP-запрос. */ }
+            } catch { this.refresh(); }
         });
-        socket.addEventListener('close', () => { if (this.socket === socket) this.socket = null; });
+        socket.addEventListener('close', () => {
+            if (this.socket !== socket) return;
+            this.socket = null;
+            this.reconnectTimer = setTimeout(() => this.connectSocket(chatId), 2000);
+        });
+    }
+
+    private disconnectSocket(): void {
+        clearTimeout(this.reconnectTimer);
+        const socket = this.socket;
+        this.socket = null;
+        socket?.close();
     }
 
     refreshHeader(): void { this.header?.refresh(); }
@@ -629,10 +637,8 @@ export class ChatPage {
     /** Останавливает таймеры, закрывает соединение и отменяет запросы и обработчики. */
     destroy(): void {
         this.isDestroyed = true;
-        clearInterval(this.timer);
         clearTimeout(this.searchTimer);
-        this.socket?.close();
-        this.socket = null;
+        this.disconnectSocket();
         this.controller.abort();
         this.header?.destroy();
         this.header = null;

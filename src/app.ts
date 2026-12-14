@@ -268,6 +268,6 @@ async function updateNetworkStatus() {
 }
 
 registerServiceWorker();
-void updateNetworkStatus();
-window.addEventListener('online', () => void updateNetworkStatus());
-window.addEventListener('offline', () => void updateNetworkStatus());
+updateNetworkStatus();
+window.addEventListener('online', () => { updateNetworkStatus(); });
+window.addEventListener('offline', () => { updateNetworkStatus(); });

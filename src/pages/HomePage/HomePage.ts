@@ -79,7 +79,7 @@ export class HomePage {
             }
         };
 
-        void loadPins();
+        loadPins();
 
         if (grid && 'IntersectionObserver' in window) {
             sentinel = document.createElement('div');
@@ -90,7 +90,7 @@ export class HomePage {
 
             this.observer = new IntersectionObserver((entries) => {
                 if (!sentinel?.isConnected) { this.observer?.disconnect(); return; }
-                if (entries.some((entry) => entry.isIntersecting)) void loadPins();
+                if (entries.some((entry) => entry.isIntersecting)) loadPins();
             }, { rootMargin: '500px 0px' });
 
             this.observer.observe(sentinel);

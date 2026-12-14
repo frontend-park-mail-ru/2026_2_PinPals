@@ -94,7 +94,7 @@ export class BoardPage {
         // stacking context, overflow и элементы разметки самой страницы.
         document.body.append(this.savedPinsPicker.render());
         this.setupEvents();
-        void this.loadBoard();
+        this.loadBoard();
         return this.element;
     }
 
@@ -173,7 +173,7 @@ export class BoardPage {
             const removeBtn = target.closest<HTMLButtonElement>('.board-pin-remove');
             if (!removeBtn) return;
             event.preventDefault();
-            void this.removePinFromBoard(removeBtn.dataset.pinId, removeBtn);
+            this.removePinFromBoard(removeBtn.dataset.pinId, removeBtn);
         });
 
         // Удаление доски
@@ -184,7 +184,7 @@ export class BoardPage {
         const closeDelete = () => { deleteModal.hidden = true; };
         this.element.querySelector('#closeDeleteModal').addEventListener('click', closeDelete);
         this.element.querySelector('#cancelDeleteBtn').addEventListener('click', closeDelete);
-        this.element.querySelector('#confirmDeleteBtn').addEventListener('click', () => void this.removeBoard());
+        this.element.querySelector('#confirmDeleteBtn').addEventListener('click', () => { this.removeBoard(); });
 
         // Редактирование доски
         const editModal = this.element.querySelector('#editBoardModal');
@@ -192,10 +192,10 @@ export class BoardPage {
         const closeEdit = () => { editModal.hidden = true; };
         this.element.querySelector('#editBoardClose').addEventListener('click', closeEdit);
         this.element.querySelector('#editBoardCancel').addEventListener('click', closeEdit);
-        this.element.querySelector('#editBoardSave').addEventListener('click', () => void this.saveBoardEdit());
+        this.element.querySelector('#editBoardSave').addEventListener('click', () => { this.saveBoardEdit(); });
 
         // Добавление пинов
-        this.element.querySelector('#boardAddPins').addEventListener('click', () => void this.savedPinsPicker?.open());
+        this.element.querySelector('#boardAddPins').addEventListener('click', () => { this.savedPinsPicker?.open(); });
         const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription');
 
         descriptionInput.addEventListener('input', () => {

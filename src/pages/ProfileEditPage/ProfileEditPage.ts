@@ -61,7 +61,7 @@ export class ProfileEditPage {
         const deleteButton = this.element.querySelector<HTMLButtonElement>('#profileDeleteButton');
         if (submitButton) submitButton.disabled = true;
         if (deleteButton) deleteButton.disabled = true;
-        void this.loadProfile();
+        this.loadProfile();
         return this.element;
     }
 
@@ -103,7 +103,7 @@ export class ProfileEditPage {
 
     setupEvents() {
         this.element.querySelector('#profileEditForm')
-            .addEventListener('submit', (event) => void this.submitForm(event));
+            .addEventListener('submit', (event) => { this.submitForm(event); });
 
         const deleteModal = this.element.querySelector('#profileDeleteModal');
         this.element.querySelector('#profileDeleteButton').addEventListener('click', () => {
@@ -112,7 +112,7 @@ export class ProfileEditPage {
         const closeModal = () => { deleteModal.hidden = true; };
         this.element.querySelector('#profileDeleteClose').addEventListener('click', closeModal);
         this.element.querySelector('#profileDeleteCancel').addEventListener('click', closeModal);
-        this.element.querySelector('#profileDeleteConfirm').addEventListener('click', () => void this.deleteAccount());
+        this.element.querySelector('#profileDeleteConfirm').addEventListener('click', () => { this.deleteAccount(); });
     }
 
     /**
