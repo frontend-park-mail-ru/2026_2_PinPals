@@ -24,9 +24,9 @@ export class SearchPage {
         const query = (params.get('q') || '').trim();
         const requested = params.get('type');
         const type: SearchType =
-            requested === 'users' || requested === 'pins'
+            requested === 'users' || requested === 'desks'
                 ? requested
-                : 'desks';
+                : 'pins';
         const tabs = Object.entries(labels).map(([key, label]) => ({
             label, active: type === key, href: '/search?' + new URLSearchParams({ q: query, type: key }),
         }));

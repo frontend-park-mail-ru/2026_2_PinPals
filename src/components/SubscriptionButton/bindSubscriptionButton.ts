@@ -1,4 +1,5 @@
 import { setUserSubscription } from '../../api/user';
+import { confirmAction } from '../Modal/confirmAction';
 import type { Router } from '../../routes';
 import { getErrorMessage } from '../../utils/errors';
 
@@ -62,6 +63,10 @@ export function bindSubscriptionButton({
         }
         const key = subscriptionKey(viewerId);
         const subscribe = localStorage.getItem(key) !== 'true';
+        if (!subscribe) {
+            const confirmed = await confirmAction('Отписаться от автора?', 'Отписаться', signal);
+            if (!confirmed || signal.aborted || localStorage.getItem('userId') !== viewerId) return;
+        }
         button.disabled = true;
         errorMessage.hidden = true;
         try {

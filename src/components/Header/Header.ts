@@ -1,6 +1,7 @@
 
 import './Header.scss';
 import template from './Header.hbs';
+import { confirmAction } from '../Modal/confirmAction';
 import { SearchBar } from '../SearchBar/SearchBar';
 import { logoutUser, resolveAvatarUrl, DEFAULT_AVATAR_URL } from '../../api/user';
 import type { Router } from '../../routes';
@@ -102,7 +103,7 @@ export class Header {
     }
 
     setupEvents() {
-        const logoutBtn = this.element.querySelector('#logoutBtn');
+        const logoutBtn = this.element.querySelector<HTMLButtonElement>('#logoutBtn');
         if (!logoutBtn) {
             return;
         }
@@ -136,11 +137,19 @@ export class Header {
             if (!menu.contains(event.relatedTarget as Node | null)) close();
         });
         this.menuEvents = new AbortController();
+        const { signal } = this.menuEvents;
         document.addEventListener('pointerdown', event => {
             if (!menu.contains(event.target as Node)) close();
-        }, { signal: this.menuEvents.signal });
+        }, { signal });
 
         logoutBtn.addEventListener('click', async () => {
+            const confirmed = await confirmAction('Выйти из аккаунта?', 'Выйти', signal);
+            if (signal.aborted) return;
+            if (!confirmed) {
+                avatar.focus();
+                return;
+            }
+            logoutBtn.disabled = true;
             try {
                 await logoutUser();
             } catch (e: unknown) {
