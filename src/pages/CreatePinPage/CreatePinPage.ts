@@ -36,7 +36,7 @@ export class CreatePinPage {
      */
     render() {
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = template({});
+        wrapper.innerHTML = template({ backUrl: '/profile/pins', useRouterBack: true });
         this.element = wrapper.firstElementChild as DomRoot;
 
         this.header = new Header({ router: this.router });

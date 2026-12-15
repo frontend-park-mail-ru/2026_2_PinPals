@@ -428,6 +428,7 @@ export class PinPage {
         // Переносим ту же форму, чтобы при повороте экрана сохранился черновик.
         const updateLayout = () => {
             if (this.mobileLayout.matches) {
+                this.element.querySelector<HTMLDialogElement>('#pinEditModal').close();
                 commentsDialog.append(comments);
             } else {
                 commentsDialog.close();
@@ -472,12 +473,17 @@ export class PinPage {
         await this.copyPinLink();
     }
 
-openEditPin() {
-    const authorId = this.pin?.author?.user_id || this.pin?.creator_id;
+    openEditPin() {
+        const authorId = this.pin?.author?.user_id || this.pin?.creator_id;
 
-    if (!this.pin || String(authorId) !== localStorage.getItem('userId')) return;
+        if (!this.pin || String(authorId) !== localStorage.getItem('userId')) return;
+        if (this.mobileLayout.matches) {
+            this.router?.navigateTo(`/pin/${encodeURIComponent(this.pinId)}/edit`);
+            return;
+        }
+
         this.element.querySelector<HTMLInputElement>('#pinEditName').value = this.pin.name || '';
-        this.element.querySelector<HTMLInputElement>('#pinEditDescription').value = this.pin.description || '';
+        this.element.querySelector<HTMLTextAreaElement>('#pinEditDescription').value = this.pin.description || '';
         this.element.querySelector('#pinEditMessage').hidden = true;
         this.element.querySelector<HTMLDialogElement>('#pinEditModal').showModal();
     }

@@ -7,6 +7,7 @@ import { ProfilePage } from './pages/ProfilePage/ProfilePage';
 import { ProfileEditPage } from './pages/ProfileEditPage/ProfileEditPage';
 import { BoardPage } from './pages/BoardPage/BoardPage';
 import { CreatePinPage } from './pages/CreatePinPage/CreatePinPage';
+import { EditPinPage } from './pages/EditPinPage/EditPinPage';
 import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
 import { ChatPage } from './pages/ChatPage/ChatPage';
 
@@ -101,6 +102,13 @@ export const routes: AppRoute[] = [
                 pinId: new URLSearchParams(window.location.search).get('pinId'),
                 activeTab: match[2] === 'boards' ? 'boards' : 'pins',
             }) },
+        ],
+    },
+    {
+        pattern: /^\/pin\/(\d+)\/edit\/?$/,
+        requiresAuth: true,
+        pages: (match, { router }) => [
+            { key: `pin-edit:${match[1]}`, instance: new EditPinPage(match[1], router) },
         ],
     },
     {

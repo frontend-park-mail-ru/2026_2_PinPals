@@ -6,7 +6,7 @@
 
 .app-sidebar {
     position: fixed;
-    top: 80px;
+    top: var(--header-height);
     left: 0;
     bottom: 0;
     width: var(--sidebar-width);
@@ -17,7 +17,6 @@
     padding-top: 30px;
     box-sizing: border-box;
     border-right: none;
-    transition: transform 0.3s ease;
     background: var(--overlay-menu);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -89,52 +88,6 @@
     opacity: 1;
 }
 
-.sidebar-toggle {
-    position: fixed;
-    top: 50%;
-    left: calc(var(--sidebar-width) - 1px);
-    transform: translateY(-50%);
-    z-index: 1001;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 60px;
-    padding: 0;
-    border: none;
-    border-radius: 0 20px 20px 0;
-    color: var(--color-text);
-    cursor: pointer;
-    box-shadow: 4px 0 8px rgba(102, 81, 64, 0.1);
-    transition: left 0.3s ease, background-color 0.2s ease;
-    background: var(--overlay-menu);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-.sidebar-toggle:hover {
-    background-color: var(--color-input);
-}
-
-.sidebar-toggle-icon {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.3s ease;
-}
-
-body.sidebar-collapsed .sidebar-toggle {
-    left: 0;
-}
-
-body.sidebar-collapsed .sidebar-toggle-icon {
-    transform: rotate(180deg);
-}
-
 body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden])) .app-sidebar-root {
     interactivity: inert;
     pointer-events: none;
@@ -142,20 +95,10 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
 
 @media (width > 1024px) {
     body { --sidebar-offset: var(--sidebar-width); }
-    body.sidebar-collapsed { --sidebar-offset: 0px; }
 
     #root {
         margin-left: var(--sidebar-offset);
-        transition: margin-left 0.3s ease;
     }
-
-    body.sidebar-collapsed .app-sidebar {
-        transform: translateX(-100%);
-        visibility: hidden;
-        transition: transform 0.3s ease, visibility 0s 0.3s;
-    }
-
-
 }
 
 @media (max-width: 1024px) {
@@ -187,5 +130,5 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
     .sidebar-icon { width: 32px; height: 32px; object-fit: contain; }
     .sidebar-item--search { display: flex; }
     .sidebar-item--chats { order: 0; }
-    .sidebar-item--boards, .sidebar-toggle, .sidebar-label { display: none; }
+    .sidebar-item--boards, .sidebar-label { display: none; }
 }
