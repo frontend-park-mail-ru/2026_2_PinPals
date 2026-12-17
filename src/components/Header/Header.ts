@@ -3,7 +3,9 @@ import './Header.scss';
 import template from './Header.hbs';
 import { confirmAction } from '../Modal/confirmAction';
 import { SearchBar } from '../SearchBar/SearchBar';
-import { logoutUser, resolveAvatarUrl, DEFAULT_AVATAR_URL } from '../../api/user';
+import { signOut } from '../../data/auth';
+import { getSessionProfile, isAuthenticated } from '../../data/session';
+import { resolveAvatarUrl, DEFAULT_AVATAR_URL } from '../../utils/images';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 
@@ -66,9 +68,10 @@ export class Header {
      * @returns {HTMLElement}
      */
     buildElement(): HTMLElement {
-        const isAuth = localStorage.getItem('isAuth') === 'true';
-        const userName = localStorage.getItem('userName') || 'Пользователь';
-        const rawAvatarUrl = isAuth ? (localStorage.getItem('userAvatarUrl') || '') : '';
+        const isAuth = isAuthenticated();
+        const { name, avatarUrl } = getSessionProfile();
+        const userName = name || 'Пользователь';
+        const rawAvatarUrl = isAuth ? avatarUrl : '';
         const userAvatarUrl = resolveAvatarUrl(rawAvatarUrl);
         const showBack = !/^\/(?:home|login|signup|pin\/.*)?\/?$/.test(window.location.pathname);
 
@@ -150,17 +153,7 @@ export class Header {
                 return;
             }
             logoutBtn.disabled = true;
-            try {
-                await logoutUser();
-            } catch (e: unknown) {
-                console.warn('Серверный логаут не удался или сессия уже истекла', e);
-            }
-
-            localStorage.removeItem('isAuth');
-            localStorage.removeItem('userName');
-            localStorage.removeItem('userId');
-            localStorage.removeItem('userTag');
-            localStorage.removeItem('userAvatarUrl');
+            await signOut();
 
             // Сначала обновляем сам хедер (он уже в стеке и не пересоздастся),
             // а уже потом уходим на главную.

@@ -1,4 +1,6 @@
-import { fetchPinById, resolveImageUrl, updatePin } from '../../api/user';
+import { getUserId } from '../../data/session';
+import { fetchPinById, updatePin } from '../../api/pins';
+import { resolveImageUrl } from '../../utils/images';
 import { Header } from '../../components/Header/Header';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
@@ -52,7 +54,7 @@ export class EditPinPage {
             if (this.element !== element) return;
 
             const authorId = pin.author?.user_id || pin.creator_id;
-            if (String(authorId) !== localStorage.getItem('userId')) {
+            if (String(authorId) !== getUserId()) {
                 errorMessage.textContent = 'Редактировать пин может только его автор.';
                 errorMessage.hidden = false;
                 return;

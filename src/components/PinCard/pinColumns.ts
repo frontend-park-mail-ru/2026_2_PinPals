@@ -6,13 +6,24 @@ import type { Pin } from '../../types/models';
 const rowHeight = 8;
 
 export class PinColumns {
+    private pendingRows = new Map<HTMLElement, string>();
+    private layoutFrame: number | null = null;
     private observer = new ResizeObserver(entries => {
         for (const { target, contentRect } of entries) {
             if (!contentRect.width) continue;
             const card = target as HTMLElement;
             const rows = Math.ceil((contentRect.height + rowHeight) / rowHeight);
-            card.style.gridRowEnd = `span ${rows}`;
+            const span = `span ${rows}`;
+            if (card.style.gridRowEnd !== span) this.pendingRows.set(card, span);
         }
+        if (!this.pendingRows.size || this.layoutFrame !== null) return;
+
+        // Изменение сетки может снова изменить размеры карточек.
+        this.layoutFrame = requestAnimationFrame(() => {
+            this.layoutFrame = null;
+            for (const [card, span] of this.pendingRows) card.style.gridRowEnd = span;
+            this.pendingRows.clear();
+        });
     });
 
     append(grid: HTMLElement, pins: Pin[], renderCard = (pin: Pin) => new PinCard(pin).render()) {
@@ -27,5 +38,8 @@ export class PinColumns {
 
     disconnect() {
         this.observer.disconnect();
+        if (this.layoutFrame !== null) cancelAnimationFrame(this.layoutFrame);
+        this.layoutFrame = null;
+        this.pendingRows.clear();
     }
 }

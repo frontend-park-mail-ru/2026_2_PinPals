@@ -1,3 +1,4 @@
+import { clearSession } from '../data/session';
 
 import type { ApiError, ApiResponseError, BackendValidationErrorPayload } from '../types/models';
 import { formatFieldError, formatServerErrorCode, isApiResponseError } from '../utils/errors';
@@ -38,8 +39,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
     // Единая точка истечения сессии. Ошибки логина/регистрации не должны
     // очищать существующую авторизацию из-за неверно введённых данных.
     if (response.status === 401 && !/^\/api\/v1\/auth\/(?:login|register)/.test(path)) {
-        ['isAuth', 'userName', 'userId', 'userTag', 'userAvatarUrl', 'followersCount', 'userFollowersCount']
-            .forEach((key) => localStorage.removeItem(key));
+        clearSession();
         window.dispatchEvent(new Event('app:auth-expired'));
     }
 

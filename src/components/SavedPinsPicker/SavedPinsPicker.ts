@@ -2,7 +2,7 @@ import { renderPinBatches } from '../../utils/renderPinBatches';
 
 import './SavedPinsPicker.scss';
 import template from './SavedPinsPicker.hbs';
-import { resolveImageUrl } from '../../api/user';
+import { renderSavedPinOption } from './renderSavedPinOption';
 import type { Pin } from '../../types/models';
 
 type SavedPinsPickerOptions = {
@@ -101,31 +101,8 @@ export class SavedPinsPicker {
             }
 
             grid.classList.remove('is-empty');
-            renderPinBatches(grid, this.pins, pin => {
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'saved-pin-option';
-                card.dataset.pinId = String(pin.pin_id);
-                const isSelected = this.selectedPinIds.has(String(pin.pin_id));
-                card.classList.toggle('is-selected', isSelected);
-                card.setAttribute('aria-pressed', String(isSelected));
-                card.setAttribute('aria-label', pin.name || `Пин ${pin.pin_id}`);
-
-                const image = document.createElement('img');
-                image.src = resolveImageUrl(pin.image_url);
-                image.alt = pin.name || 'Сохранённый пин';
-                image.loading = 'lazy';
-                image.onerror = () => {
-                    image.alt = 'Не удалось загрузить изображение';
-                    card.classList.add('has-image-error');
-                };
-
-                const check = document.createElement('span');
-                check.className = 'saved-pin-check';
-                check.setAttribute('aria-hidden', 'true');
-                card.append(image, check);
-                return card;
-            });
+            renderPinBatches(grid, this.pins, (pin) =>
+                renderSavedPinOption(pin, this.selectedPinIds.has(String(pin.pin_id))));
             this.updateCount();
         } catch (cause: unknown) {
             grid.classList.remove('is-empty');

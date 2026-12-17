@@ -1,10 +1,8 @@
-import { PAGE_SIZE } from '../../api/pageSize';
 import './HomePage.scss';
-import { fetchPins } from '../../api/user';
+import { HomeFeed } from '../../data/homeFeed';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
-import type { PinCursor } from '../../types/models';
 import type { Router } from '../../routes';
 
 
@@ -33,37 +31,18 @@ export class HomePage {
         const grid = wrapper.querySelector<HTMLElement>('.pins-grid');
         const loadError = wrapper.querySelector<HTMLElement>('#pinsLoadError');
 
-        let nextCursor: PinCursor | null = null;
+        const feed = new HomeFeed();
         let isLoading = false;
-        let hasMore = true;
         let sentinel: HTMLElement | null = null;
 
         const loadPins = async () => {
-            if (!grid || isLoading || !hasMore) return;
+            if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
 
             try {
-                const data = await fetchPins(PAGE_SIZE, nextCursor);
-                const pins = data.pins || [];
-
-                if (!pins.length) {
-                    // Совсем пустая лента: больше не запрашиваем.
-                    if (nextCursor === null) {
-                        hasMore = false;
-                        return;
-                    }
-                    // Дошли до конца: следующий запрос начнёт ленту заново.
-                    nextCursor = null;
-                    return;
-                }
-
-                if (!grid.isConnected) return;
-                this.pinColumns.append(grid, pins);
-                // Если next_cursor пришёл пустым, курсор остаётся null,
-                // и следующая порция снова начнётся с самого начала. Лента бесконечная.
-                nextCursor = data.next_cursor ?? null;
+                const pins = await feed.next();
+                if (grid.isConnected && pins.length) this.pinColumns.append(grid, pins);
             } catch {
-                hasMore = false;
                 if (loadError) {
                     loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу.';
                     loadError.hidden = false;
@@ -72,7 +51,7 @@ export class HomePage {
                 isLoading = false;
                 // Если sentinel всё ещё на экране, observer сам не сработает,
                 // поэтому перезапускаем наблюдение, чтобы подгрузка продолжилась.
-                if (hasMore && sentinel && this.observer) {
+                if (feed.hasMore && sentinel && this.observer) {
                     this.observer.unobserve(sentinel);
                     this.observer.observe(sentinel);
                 }

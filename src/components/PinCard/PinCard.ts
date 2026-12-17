@@ -1,5 +1,5 @@
 import template from './PinCard.hbs';
-import { resolveImageUrl } from '../../api/user';
+import { resolveImageUrl } from '../../utils/images';
 import type { Pin } from '../../types/models';
 
 /**

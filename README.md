@@ -1,6 +1,8 @@
 # PinPals
 Репозиторий команды "PinPals". Делаем Pinterest 🖼
 
+https://pic-king.ru/
+
 ## Состав команды
 
 - [Шерстеникин Никита](https://github.com/Sherstanoi)

@@ -1,7 +1,10 @@
 
 import './CreateBoardPage.scss';
 import { Header } from '../../components/Header/Header';
-import { addPinsToBoard, createBoard, fetchPinById, fetchUserSavedPins, resolveImageUrl } from '../../api/user';
+import { createBoardWithPins } from '../../data/boards';
+import { fetchPinById } from '../../api/pins';
+import { loadMyPins } from '../../data/pins';
+import { resolveImageUrl } from '../../utils/images';
 import { SavedPinsPicker } from '../../components/SavedPinsPicker/SavedPinsPicker';
 import template from './CreateBoardPage.hbs';
 import type { Pin } from '../../types/models';
@@ -50,11 +53,7 @@ export class CreateBoardPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         this.savedPinsPicker = new SavedPinsPicker({
-            loadPins: async () => {
-                const userId = localStorage.getItem('userId');
-                if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины.');
-                return fetchUserSavedPins(userId);
-            },
+            loadPins: loadMyPins,
             preserveSelectionAfterConfirm: true,
             excludePinIds: () => this.initialPinId ? [this.initialPinId] : [],
             onConfirm: (ids: string[], pins: Pin[]): void => {
@@ -136,26 +135,9 @@ export class CreateBoardPage {
 
         try {
             const visibility = this.element.querySelector<HTMLInputElement>('[name="visibility"]:checked').value;
-            const board = await createBoard({ title, visibility });
-
-            const boardId = board.desk_id ?? board.board_id ?? board.id;
-            if (!boardId) {
-                throw new Error('Сервер не вернул идентификатор созданной доски.');
-            }
-
-            // Если были выбраны пины, привязываем их к созданной доске
-            if (this.selectedPinIds.size) {
-                try {
-                    await addPinsToBoard(boardId, [...this.selectedPinIds]);
-                } catch {
-                    // Доска уже создана. Не оставляем пользователя на форме,
-                    // иначе повторная отправка создаст дубликат доски.
-                    this.router.navigateTo(`/board/${encodeURIComponent(boardId)}?notice=pins`);
-                    return;
-                }
-            }
-
-            this.router.navigateTo(`/board/${encodeURIComponent(boardId)}`);
+            const { boardId, pinsAdded } = await createBoardWithPins(title, visibility, [...this.selectedPinIds]);
+            const notice = pinsAdded ? '' : '?notice=pins';
+            this.router.navigateTo(`/board/${encodeURIComponent(boardId)}${notice}`);
         } catch (err: unknown) {
             errorContainer.textContent = getErrorMessage(err) || 'Не удалось создать доску.';
             errorContainer.hidden = false;

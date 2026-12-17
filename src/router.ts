@@ -1,3 +1,4 @@
+import { isAuthenticated } from './data/session';
 import { routes } from './routes';
 import type { AppRoute, Router } from './routes';
 import type { Sidebar } from './components/Sidebar/Sidebar';
@@ -21,10 +22,6 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
     const currentStack: RenderedPage[] = [];
     let lastRenderedPathname = window.location.pathname;
     let lastRenderedSearch = window.location.search;
-
-    function isAuthenticated(): boolean {
-        return localStorage.getItem('isAuth') === 'true';
-    }
 
     function redirectWithReplace(targetUrl: string): void {
         const target = new URL(targetUrl, window.location.href);

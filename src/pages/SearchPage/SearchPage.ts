@@ -1,10 +1,12 @@
+import { isAuthenticated } from '../../data/session';
 import { PAGE_SIZE } from '../../api/pageSize';
 import { PinColumns } from '../../components/PinCard/pinColumns';
-import { BoardCard } from '../../components/BoardCard/BoardCard';
+import { appendBoardCards } from '../../components/BoardCard/appendBoardCards';
 import { Header } from '../../components/Header/Header';
 import { search, type SearchType } from '../../api/search';
 import type { Router } from '../../routes';
 import template from './SearchPage.hbs';
+import { resolveAvatarUrl } from '../../utils/images';
 import cards from './cards.hbs';
 import './SearchPage.scss';
 
@@ -30,7 +32,7 @@ export class SearchPage {
         const tabs = Object.entries(labels).map(([key, label]) => ({
             label, active: type === key, href: '/search?' + new URLSearchParams({ q: query, type: key }),
         }));
-        const needsLogin = type === 'users' && localStorage.getItem('isAuth') !== 'true';
+        const needsLogin = type === 'users' && !isAuthenticated();
         const page = document.createElement('div');
         page.className = 'search-page';
         page.innerHTML = template({ tabs, needsLogin, query });
@@ -54,10 +56,15 @@ export class SearchPage {
                         this.pinColumns.append(results, data.pins);
                         count = data.pins.length;
                     } else if ('desks' in data) {
-                        results.append(...data.desks.map(desk => new BoardCard(desk).render()));
+                        appendBoardCards(results, data.desks);
                         count = data.desks.length;
                     } else {
-                        results.insertAdjacentHTML('beforeend', cards({ items: data.users }));
+                        results.insertAdjacentHTML('beforeend', cards({ items: data.users.map((user) => ({
+                            href: `/profile/${user.user_id}`,
+                            title: user.name,
+                            detail: '@' + user.user_tag,
+                            image: resolveAvatarUrl(user.avatar_url),
+                        })) }));
                         count = data.users.length;
                     }
                     offset += count;
