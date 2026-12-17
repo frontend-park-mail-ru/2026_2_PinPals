@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "start": "node --env-file-if-exists=.env server.js",
     "lint": "eslint \"src/**/*.{js,ts}\" server.js server.dev.js vite.config.js eslint.config.js",
+    "hooks:install": "node scripts/install-git-hooks.js",
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "dev:mock": "node --env-file-if-exists=.env server.dev.js",
