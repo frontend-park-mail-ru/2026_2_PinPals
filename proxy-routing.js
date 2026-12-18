@@ -11,7 +11,7 @@ export const DEFAULT_BACKEND_TARGETS = Object.freeze({
     chat: 'http://localhost:8004',
 });
 
-const subscriptionRoute = '^/api/v1/users/[0-9]+/subscription/?(?:[?]|$)';
+const subscriptionRoute = '^/api/v1/users/(?:[0-9]+/subscription|me/subscriptions)/?(?:[?]|$)';
 const subscriptionPath = new RegExp(subscriptionRoute);
 const publicProfileRoute = '^/api/v1/users/[^/?]+/?(?:[?]|$)';
 const publicProfilePath = new RegExp(publicProfileRoute);

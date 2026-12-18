@@ -532,6 +532,20 @@ app.get('/api/v1/users/me', requireAuth, requireActiveUser, (req, res) => {
     return res.status(200).json(publicUser(req.user));
 });
 
+app.get('/api/v1/users/me/subscriptions', requireAuth, requireActiveUser, (req, res) => {
+    const limit = Number(req.query.limit ?? 20);
+    const offset = Number(req.query.offset ?? 0);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0) {
+        return res.status(400).json({ error: 'invalid_pagination' });
+    }
+    const authors = getSet(subscriptions, req.user.user_id);
+    const followed = Array.from(authors, id => usersById.get(id))
+        .filter(user => user && !user.deleted_at)
+        .slice(offset, offset + limit)
+        .map(({ user_id, name, user_tag, avatar_url }) => ({ user_id, name, user_tag, avatar_url }));
+    return res.json({ users: followed });
+});
+
 app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const authorId = validId(req.params.userID);
     if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
@@ -720,12 +734,12 @@ app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
 });
 
 app.get('/api/v1/pins/search', (req, res) =>
-    searchCollection(req, res, 'pins', Array.from(pins.values()), ['name'], serializePin));
+    searchCollection(req, res, 'pins', Array.from(pins.values()), ['name', 'description'], serializePin));
 
 app.get('/api/v1/desks/search', (req, res) => {
     const viewer = getRequestUser(req);
     const visible = Array.from(desks.values()).filter(desk => canViewDesk(desk, viewer));
-    return searchCollection(req, res, 'desks', visible, ['name'], serializeDesk);
+    return searchCollection(req, res, 'desks', visible, ['name', 'description'], serializeDesk);
 });
 
 app.post('/api/v1/pins/search', (req, res) => {

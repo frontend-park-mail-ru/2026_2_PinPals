@@ -89,7 +89,10 @@ export class Header {
             centerSlot.append(this.center);
         } else {
             const params = new URLSearchParams(/^\/search\/?$/.test(location.pathname) ? location.search : '');
-            this.searchBar = new SearchBar({ initialQuery: params.get('q') || '' });
+            this.searchBar = new SearchBar({
+                initialQuery: params.get('q') || '',
+                placeholder: params.get('type') === 'users' ? 'Поиск по тегу' : 'Поиск',
+            });
             const form = this.searchBar.render() as HTMLFormElement;
             form.addEventListener('submit', (event) => {
                 event.preventDefault();

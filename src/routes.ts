@@ -45,6 +45,11 @@ export const routes: AppRoute[] = [
         pages: (match, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
     },
     {
+        pattern: /^\/profile\/subscriptions\/?$/,
+        requiresAuth: true,
+        pages: (_, { router }) => [{ key: 'subscriptions', instance: new SearchPage(router, 'subscriptions') }],
+    },
+    {
         pattern: /^\/profile\/edit\/?$/,
         requiresAuth: true,
         pages: (match, { router }) => [

@@ -1,4 +1,5 @@
 import { isAuthenticated } from '../../data/session';
+import { fetchMySubscriptions } from '../../api/user';
 import { PAGE_SIZE } from '../../api/pageSize';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { appendBoardCards } from '../../components/BoardCard/appendBoardCards';
@@ -8,6 +9,7 @@ import type { Router } from '../../routes';
 import template from './SearchPage.hbs';
 import { resolveAvatarUrl } from '../../utils/images';
 import cards from './cards.hbs';
+import { appendAuthorCards } from './appendAuthorCards';
 import './SearchPage.scss';
 
 const labels = { pins: 'Пины', desks: 'Доски', users: 'Люди' };
@@ -17,14 +19,15 @@ export class SearchPage {
     private header: Header;
     private controller = new AbortController();
 
-    constructor(router: Router) {
+    constructor(router: Router, private mode: 'search' | 'subscriptions' = 'search') {
         this.header = new Header({ router });
     }
 
     render() {
-        const params = new URLSearchParams(location.search);
+        const subscriptions = this.mode === 'subscriptions';
+        const params = new URLSearchParams(subscriptions ? '' : location.search);
         const query = (params.get('q') || '').trim();
-        const requested = params.get('type');
+        const requested = subscriptions ? 'users' : params.get('type');
         const type: SearchType =
             requested === 'users' || requested === 'desks'
                 ? requested
@@ -35,21 +38,23 @@ export class SearchPage {
         const needsLogin = type === 'users' && !isAuthenticated();
         const page = document.createElement('div');
         page.className = 'search-page';
-        page.innerHTML = template({ tabs, needsLogin, query });
+        page.innerHTML = template({ tabs, needsLogin, query, subscriptions });
         page.prepend(this.header.render());
         const status = page.querySelector<HTMLElement>('[role="status"]');
         const results = page.querySelector<HTMLElement>('.search-results');
         const retry = page.querySelector<HTMLButtonElement>('button.search-retry');
         const gridClass = { pins: 'pins-grid', desks: 'profile-boards-grid', users: 'search-users-grid' };
-        results.classList.add(gridClass[type]);
+        results.classList.add(subscriptions ? gridClass.desks : gridClass[type]);
         let offset = 0;
 
         const load = async () => {
             retry.hidden = true;
-            status.textContent = 'Ищем…';
+            status.textContent = subscriptions ? 'Загружаем подписки…' : 'Ищем…';
             try {
                 do {
-                    const data = await search(type, query, offset, PAGE_SIZE, this.controller.signal);
+                    const data = subscriptions
+                        ? await fetchMySubscriptions(offset, PAGE_SIZE, this.controller.signal)
+                        : await search(type, query, offset, PAGE_SIZE, this.controller.signal);
                     if (this.controller.signal.aborted) return;
                     let count: number;
                     if ('pins' in data) {
@@ -58,27 +63,38 @@ export class SearchPage {
                     } else if ('desks' in data) {
                         appendBoardCards(results, data.desks);
                         count = data.desks.length;
+                    } else if (subscriptions) {
+                        const users = data.users ?? [];
+                        void appendAuthorCards(results, users, this.controller.signal);
+                        count = users.length;
                     } else {
-                        results.insertAdjacentHTML('beforeend', cards({ items: data.users.map((user) => ({
+                        const users = data.users ?? [];
+                        results.insertAdjacentHTML('beforeend', cards({ items: users.map((user) => ({
                             href: `/profile/${user.user_id}`,
-                            title: user.name,
-                            detail: '@' + user.user_tag,
+                            title: user.name || '@' + user.user_tag,
+                            detail: user.name && user.user_tag ? '@' + user.user_tag : '',
                             image: resolveAvatarUrl(user.avatar_url),
                         })) }));
-                        count = data.users.length;
+                        count = users.length;
                     }
                     offset += count;
                     if (count < PAGE_SIZE) break;
+                    if (subscriptions) {
+                        retry.textContent = 'Показать ещё';
+                        retry.hidden = false;
+                        break;
+                    }
                 } while (!this.controller.signal.aborted);
-                status.textContent = offset ? '' : 'Ничего не найдено';
+                status.textContent = offset ? '' : subscriptions ? 'Вы пока ни на кого не подписаны.' : 'Ничего не найдено';
             } catch {
                 if (this.controller.signal.aborted) return;
-                status.textContent = 'Не удалось загрузить результаты.';
+                status.textContent = subscriptions ? 'Не удалось загрузить подписки.' : 'Не удалось загрузить результаты.';
+                retry.textContent = 'Повторить';
                 retry.hidden = false;
             }
         };
         retry.addEventListener('click', load);
-        if (!query) {
+        if (!subscriptions && !query) {
             status.textContent = 'Введите запрос в поле поиска.';
         } else if (Array.from(query).length > 100) {
             status.textContent = 'Введите запрос длиной от 1 до 100 символов.';

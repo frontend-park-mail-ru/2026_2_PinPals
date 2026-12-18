@@ -3,8 +3,9 @@ import { apiRequest } from './client';
 import { isApiError } from '../utils/errors';
 import type { Comment, LikeStatistics, Pin, PinCursor, PinSearchResponse } from '../types/models';
 
-export async function fetchPins(limit = PAGE_SIZE, cursor: PinCursor | null = null): Promise<PinSearchResponse> {
+export async function fetchPins(limit = PAGE_SIZE, cursor: PinCursor | null = null, signal?: AbortSignal): Promise<PinSearchResponse> {
     return apiRequest<PinSearchResponse>('/api/v1/pins/search', {
+        signal,
         method: 'POST',
         body: JSON.stringify({ limit, cursor }),
     });

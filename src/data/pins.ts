@@ -4,16 +4,14 @@ import { createPin, fetchPins } from '../api/pins';
 import { getUserId } from './session';
 import type { Pin, PinCursor } from '../types/models';
 
-export async function loadUserPins(userId: string | number): Promise<Pin[]> {
-    // Общий для mock и Go backend контракт: получаем пины через поиск и оставляем созданные пользователем
-    const result: Pin[] = [];
+export async function* pinPages(signal?: AbortSignal): AsyncGenerator<Pin[]> {
     const seenCursors = new Set<string>();
     let cursor: PinCursor | null = null;
 
     for (let page = 0; page < Math.ceil(2000 / PAGE_SIZE); page += 1) {
-        const data = await fetchPins(PAGE_SIZE, cursor);
+        const data = await fetchPins(PAGE_SIZE, cursor, signal);
         const pagePins = data.pins || [];
-        result.push(...pagePins.filter((pin) => String(pin.creator_id) === String(userId)));
+        yield pagePins;
 
         const nextCursor = data.next_cursor ?? null;
         if (!nextCursor) break;
@@ -24,6 +22,13 @@ export async function loadUserPins(userId: string | number): Promise<Pin[]> {
         if (pagePins.length === 0) break;
     }
 
+}
+
+export async function loadUserPins(userId: string | number): Promise<Pin[]> {
+    const result: Pin[] = [];
+    for await (const page of pinPages()) {
+        result.push(...page.filter((pin) => String(pin.creator_id) === String(userId)));
+    }
     return result;
 }
 

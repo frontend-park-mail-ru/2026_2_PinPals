@@ -6,6 +6,11 @@ export async function fetchMyProfile(): Promise<User> {
     return apiRequest<User>('/api/v1/users/me');
 }
 
+export function fetchMySubscriptions(offset: number, limit: number, signal: AbortSignal) {
+    const params = new URLSearchParams({ offset: String(offset), limit: String(limit) });
+    return apiRequest<{ users: User[] }>(`/api/v1/users/me/subscriptions?${params}`, { signal });
+}
+
 export async function setUserSubscription(userId: string, subscribed: boolean): Promise<void> {
     try {
         await apiRequest(`/api/v1/users/${encodeURIComponent(userId)}/subscription`, {

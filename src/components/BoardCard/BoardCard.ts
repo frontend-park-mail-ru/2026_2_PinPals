@@ -55,16 +55,27 @@ export class BoardCard {
 
     /** @returns {HTMLElement} */
     render(images = this.images): HTMLElement {
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = template({
-            id: encodeURIComponent(this.id),
+        return renderCollageCard({
+            href: `/board/${encodeURIComponent(this.id)}`,
             title: this.title,
             pinsLabel: this.pinsLabel,
-            isSingleImage: images.length === 1,
-            firstImage: resolveImageUrl(images[0]),
-            secondImage: resolveImageUrl(images[1]),
-            thirdImage: resolveImageUrl(images[2]),
-        });
-        return wrapper.firstElementChild as HTMLElement;
+        }, images);
     }
+}
+
+export function renderCollageCard(info: {
+    href: string;
+    title: string;
+    pinsLabel?: string;
+    author?: { avatar: string; tag: string };
+}, images: string[]): HTMLElement {
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = template({
+        ...info,
+        isSingleImage: images.length === 1,
+        firstImage: resolveImageUrl(images[0]),
+        secondImage: resolveImageUrl(images[1]),
+        thirdImage: resolveImageUrl(images[2]),
+    });
+    return wrapper.firstElementChild as HTMLElement;
 }

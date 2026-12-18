@@ -65,7 +65,7 @@
         {{/if}}
 
         <section class="profile-toolbar">
-            <nav class="profile-tabs" aria-label="Сохранённые идеи">
+            <nav class="profile-tabs" aria-label="Разделы профиля">
                 <a
                         class="profile-tab {{#if isPinsTab}}is-active{{/if}}"
                         href="{{pinsUrl}}"
@@ -76,6 +76,9 @@
                         href="{{boardsUrl}}"
                         {{#if isBoardsTab}}aria-current="page"{{/if}}
                 >Доски</a>
+                {{#if isOwnProfile}}
+                    <a class="profile-tab" href="/profile/subscriptions">Мои подписки</a>
+                {{/if}}
             </nav>
 
         <div class="profile-toolbar-actions">
