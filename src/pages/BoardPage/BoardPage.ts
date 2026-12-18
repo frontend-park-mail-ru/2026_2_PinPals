@@ -47,6 +47,7 @@ export class BoardPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         this.savedPinsPicker = new SavedPinsPicker({
+            boardId: this.boardId,
             loadPins: loadMyPins,
             excludePinIds: () => (this.board?.pins || []).map((pin) => pin.pin_id),
             onConfirm: async (ids) => {
@@ -71,12 +72,12 @@ export class BoardPage {
             this.isOwner = String(board.creator_id) === String(getUserId());
             this.view.renderBoard(board, this.isOwner);
             if (this.notice === 'pins') {
-                this.view?.showMessage('Доска создана, но не все выбранные пины удалось добавить. Их можно добавить через кнопку «Добавить пины».');
+                this.view?.showMessage('Доска создана, но не все выбранные пины удалось добавить. Их можно добавить через кнопку «Добавить пины»');
                 this.notice = null;
             }
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
-            this.view?.showMessage(getErrorMessage(error) || 'Не удалось загрузить доску.');
+            this.view?.showMessage(getErrorMessage(error) || 'Не удалось загрузить доску');
         }
     }
 
@@ -111,21 +112,12 @@ export class BoardPage {
 
         // Добавление пинов
         this.element.querySelector('#boardAddPins').addEventListener('click', () => { this.savedPinsPicker?.open(); });
-        const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription');
-
-        descriptionInput.addEventListener('input', () => {
-            const lines = descriptionInput.value.split('\n');
-
-            if (lines.length > 5) {
-                descriptionInput.value = lines.slice(0, 5).join('\n');
-            }
-        });
     }
 
     openEditModal() {
         const modal = this.element.querySelector('#editBoardModal');
         this.element.querySelector<HTMLInputElement>('#editBoardName').value = this.board?.name || '';
-        this.element.querySelector<HTMLInputElement>('#editBoardDescription').value = this.board?.description || '';
+        this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription').value = this.board?.description || '';
 
         const status = String(this.board?.entry_status ?? 0);
         this.element.querySelectorAll<HTMLInputElement>('input[name="editEntryStatus"]').forEach((radio) => {
@@ -149,30 +141,24 @@ export class BoardPage {
      */
     async saveBoardEdit() {
         const nameInput = this.element.querySelector<HTMLInputElement>('#editBoardName');
-        const descriptionInput = this.element.querySelector<HTMLInputElement>('#editBoardDescription');
+        const descriptionInput = this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription');
         const saveBtn = this.element.querySelector<HTMLButtonElement>('#editBoardSave');
 
         const name = nameInput.value.trim();
         const description = descriptionInput.value.trim();
 
         if (!name) {
-            this.showEditMessage('Название не может быть пустым.');
+            this.showEditMessage('Придумайте название доски');
             nameInput.focus();
             return;
         }
         if (name.length > 40) {
-            this.view?.showMessage('Название доски не должно превышать 40 символов.');
-            return;
-        }
-
-        if (description.split('\n').length > 5) {
-            this.view?.showMessage('Описание доски не должно превышать 5 строк.');
-            descriptionInput.focus();
+            this.view?.showMessage('Название доски не должно превышать 40 символов');
             return;
         }
 
         if (description.length > 300) {
-            this.view?.showMessage('Описание доски не должно превышать 500 символов.');
+            this.view?.showMessage('Описание доски не должно превышать 300 символов');
             descriptionInput.focus();
             return;
         }
@@ -186,7 +172,7 @@ export class BoardPage {
         });
 
         if (!Object.keys(patch).length) {
-            this.showEditMessage('Нет изменений.');
+            this.showEditMessage('Вы пока ничего не изменили');
             return;
         }
 
@@ -199,7 +185,7 @@ export class BoardPage {
             this.element.querySelector('#editBoardModal').hidden = true;
             await this.loadBoard();
         } catch (error: unknown) {
-            this.showEditMessage(getErrorMessage(error) || 'Не удалось сохранить доску.');
+            this.showEditMessage(getErrorMessage(error) || 'Не удалось сохранить доску');
         } finally {
             saveBtn.disabled = false;
             saveBtn.textContent = 'Сохранить';
@@ -215,7 +201,7 @@ export class BoardPage {
             await this.loadBoard();
         } catch (error: unknown) {
             button.disabled = false;
-            this.view?.showMessage(getErrorMessage(error) || 'Не удалось убрать пин с доски.');
+            this.view?.showMessage(getErrorMessage(error) || 'Не удалось убрать пин с доски');
         }
     }
 
@@ -230,7 +216,7 @@ export class BoardPage {
             }
         } catch (error: unknown) {
             button.disabled = false;
-            this.view?.showMessage(getErrorMessage(error) || 'Не удалось удалить доску.');
+            this.view?.showMessage(getErrorMessage(error) || 'Не удалось удалить доску');
         }
     }
 

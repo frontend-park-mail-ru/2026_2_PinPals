@@ -128,7 +128,7 @@ export class PinView {
                 text: comment.text || '',
             }).render());
         });
-        if (!comments.length) this.renderCommentsMessage('Пока нет комментариев.', 0);
+        if (!comments.length) this.renderCommentsMessage('Оставьте первый комментарий', 0);
         this.element.querySelector('#pinCommentsCount').textContent = String(comments.length);
     }
 

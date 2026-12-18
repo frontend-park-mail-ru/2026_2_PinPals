@@ -1,3 +1,4 @@
+import { createLink } from '../../components/createLink';
 import { PinCard } from '../../components/PinCard/PinCard';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import type { Desk, Pin } from '../../types/models';
@@ -33,6 +34,9 @@ export class BoardView {
               this.element.querySelector('#boardEdit').hidden = !isOwner;
 
               this.renderPins(pins, isOwner);
+              if (!pins.length && isOwner) {
+                  this.element.querySelector('#boardMessage').append(createLink('pin', board.desk_id));
+              }
     }
 
     private renderPins(pins: Pin[], isOwner: boolean): void {
@@ -56,7 +60,7 @@ export class BoardView {
             return card;
         });
 
-        this.showMessage(pins.length ? '' : 'В этой доске пока нет пинов.');
+        this.showMessage(pins.length ? '' : isOwner ? 'Добавьте первую идею на доску' : 'На этой доске пока нет пинов');
     }
 
 

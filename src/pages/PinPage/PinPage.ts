@@ -25,7 +25,7 @@ async function copyToClipboard(text: string): Promise<void> {
     input.select();
     const ok = document.execCommand('copy');
     input.remove();
-    if (!ok) throw new Error('Не удалось скопировать ссылку.');
+    if (!ok) throw new Error('Не удалось скопировать ссылку');
 }
 
 
@@ -131,7 +131,7 @@ export class PinPage {
             this.interactions.is_liked = Boolean(likesResult.value.liked_by_me ?? likesResult.value.is_liked ?? false);
             this.view?.updateLike(this.interactions);
         } else {
-            this.view?.showActionMessage('Не удалось загрузить статистику лайков.');
+            this.view?.showActionMessage('Не удалось загрузить статистику лайков');
         }
 
         if (commentsResult.status === 'fulfilled') {
@@ -143,7 +143,7 @@ export class PinPage {
             const isMissingEndpoint = isApiError(error) && error.status === 404;
             this.view?.renderCommentsMessage(isMissingEndpoint
                 ? COMMENTS_UNAVAILABLE
-                : 'Не удалось загрузить комментарии.', this.comments.length);
+                : 'Не удалось загрузить комментарии', this.comments.length);
             if (isMissingEndpoint) this.view?.setCommentComposerEnabled(false);
         }
     }
@@ -167,7 +167,7 @@ export class PinPage {
 
         this.element.querySelector('[data-action="save"]').addEventListener('click', () => {
             if (!isAuthenticated()) {
-                this.view?.showActionMessage('Войдите в аккаунт, чтобы сохранить пин на доску.');
+                this.view?.showActionMessage('Войдите в аккаунт, чтобы сохранить пин на доску');
                 return;
             }
             this.saveDialog?.open();
@@ -213,9 +213,9 @@ export class PinPage {
     private async copyPinLink() {
         try {
             await copyToClipboard(window.location.href);
-            this.view?.showActionMessage('Ссылка скопирована.');
+            this.view?.showActionMessage('Ссылка скопирована');
         } catch {
-            this.view?.showActionMessage('Не удалось скопировать ссылку.');
+            this.view?.showActionMessage('Не удалось скопировать ссылку');
         }
     }
 
@@ -255,17 +255,17 @@ export class PinPage {
         const name = nameInput.value.trim();
         const description = descriptionInput.value.trim();
         if (!name) {
-            this.view?.showEditMessage('Укажите название пина.');
+            this.view?.showEditMessage('Укажите название пина');
             return;
         }
         if (name.length > 40) {
-            this.view?.showEditMessage('Название пина не должно превышать 40 символов.');
+            this.view?.showEditMessage('Название пина не должно превышать 40 символов');
             nameInput.focus();
             return;
         }
 
         if (description.length > 500) {
-            this.view?.showEditMessage('Описание пина не должно превышать 500 символов.');
+            this.view?.showEditMessage('Описание пина не должно превышать 500 символов');
             descriptionInput.focus();
             return;
         }
@@ -277,9 +277,9 @@ export class PinPage {
             this.pin = { ...this.pin, ...updatedPin };
             this.renderPin();
             this.element.querySelector<HTMLDialogElement>('#pinEditModal').close();
-            this.view?.showActionMessage('Пин обновлён.');
+            this.view?.showActionMessage('Пин обновлён');
         } catch (error: unknown) {
-            this.view?.showEditMessage(getErrorMessage(error) || 'Не удалось обновить пин.');
+            this.view?.showEditMessage(getErrorMessage(error) || 'Не удалось обновить пин');
         } finally {
             submitButton.disabled = false;
         }
@@ -296,14 +296,14 @@ export class PinPage {
             if (this.isDestroyed || !this.element?.isConnected) return;
             button.disabled = false;
             const message = this.element.querySelector('#pinDeleteMessage');
-            message.textContent = getErrorMessage(error) || 'Не удалось удалить пин.';
+            message.textContent = getErrorMessage(error) || 'Не удалось удалить пин';
             message.hidden = false;
         }
     }
 
     async changeLike() {
         if (!isAuthenticated()) {
-            this.view?.showActionMessage('Войдите в аккаунт, чтобы поставить лайк.');
+            this.view?.showActionMessage('Войдите в аккаунт, чтобы поставить лайк');
             return;
         }
         const button = this.element.querySelector<HTMLButtonElement>('[data-action="like"]');
@@ -344,7 +344,7 @@ export class PinPage {
                 this.view?.renderCommentsMessage(COMMENTS_UNAVAILABLE, this.comments.length);
                 return;
             }
-            message.textContent = getErrorMessage(error) || 'Не удалось добавить комментарий.';
+            message.textContent = getErrorMessage(error) || 'Не удалось добавить комментарий';
             message.hidden = false;
         }
     }

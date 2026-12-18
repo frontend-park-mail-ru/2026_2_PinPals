@@ -96,7 +96,7 @@ export class ChatView {
         });
         this.element.querySelector('#chatListStatus').textContent = entries.length ? '' : newChat
             ? (query ? 'Пользователи не найдены' : 'Введите имя или логин пользователя')
-            : (query ? 'Чаты не найдены' : 'У вас пока нет чатов. Нажмите «Новый чат».');
+            : (query ? 'Чаты не найдены' : 'Начните разговор с кнопки «Новый чат»');
     }
 
     private messageText(message: ChatMessage, deletedMessages: ReadonlyMap<number, string>): string {

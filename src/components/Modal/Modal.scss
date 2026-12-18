@@ -109,6 +109,14 @@ dialog.profile-modal-box::backdrop { background: var(--overlay-shadow); }
     display: none !important;
 }
 
+#editBoardModal .profile-modal-box {
+    scrollbar-width: none;
+}
+
+#editBoardModal .profile-modal-box::-webkit-scrollbar {
+    display: none;
+}
+
 #editBoardModal .board-edit-header {
     display: flex;
     align-items: center;

@@ -89,13 +89,13 @@ export class PinImageUpload {
                 if (ratio < 0.5 || ratio > 1.8) {
                     rejectFile(
                         'Недопустимые пропорции изображения. ' +
-                        'Загрузите изображение не слишком узкое и не слишком широкое.'
+                        'Загрузите изображение не слишком узкое и не слишком широкое'
                     );
                 }
             };
 
             image.onerror = () => {
-                if (this.previewUrl === previewUrl) rejectFile('Не удалось прочитать изображение.');
+                if (this.previewUrl === previewUrl) rejectFile('Не удалось прочитать изображение');
             };
 
             image.src = previewUrl;

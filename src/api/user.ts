@@ -29,7 +29,7 @@ export function fetchUserProfile(userId: number): Promise<User> {
 }
 
 export async function updateMyProfile(
-    patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url'>>,
+    patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url' | 'birth_date'>>,
     avatarFile?: File | null,
 ): Promise<User> {
     const { avatar_url: avatarUrl, ...textPatch } = patch;
@@ -49,6 +49,10 @@ export async function updateMyProfile(
 
     if (textPatch.user_tag !== undefined) {
         formData.append('user_tag', textPatch.user_tag);
+    }
+
+    if (textPatch.birth_date) {
+        formData.append('birth_date', textPatch.birth_date);
     }
 
     if (textPatch.description !== undefined) {

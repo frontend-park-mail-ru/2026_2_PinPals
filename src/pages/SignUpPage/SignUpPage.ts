@@ -4,7 +4,7 @@ import '../pages.scss';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
 import { register } from '../../data/auth';
-import { makePasswordMatchValidator, validateBirthdate, validateLogin, validatePassword } from '../../data/registrationValidation';
+import { makePasswordMatchValidator, setBirthdateBounds, validateBirthdate, validateLogin, validatePassword } from '../../data/registrationValidation';
 import template from './SignUpPage.hbs';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
@@ -115,17 +115,11 @@ export class SignUpPage {
 
         const birthdateHint = document.createElement('div');
         birthdateHint.className = 'field-hint field-hint--tight';
-        birthdateHint.textContent = 'Введите дату рождения';
+        birthdateHint.textContent = 'Дата рождения';
         formContainer.append(birthdateHint);
 
         // Ограничиваем выбор в самом календаре браузера
-        const dateInputElement = this.dateInput.element.querySelector('input');
-        if (dateInputElement) {
-            const today = new Date();
-
-            const maxDateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-            dateInputElement.setAttribute('max', maxDateStr);
-        }
+        setBirthdateBounds(this.dateInput.inputElement);
 
         // 5. Кнопка
         formContainer.append(this.submitBtn.render());

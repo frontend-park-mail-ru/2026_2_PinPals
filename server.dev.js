@@ -441,6 +441,22 @@ app.use(express.json({ limit: '2mb', strict: true }));
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
 // -----------------------------------------------------------------------------
+function birthDateError(value) {
+    if (typeof value !== 'string' || !value.trim()) return 'required';
+    if (!/^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?Z)?$/.test(value)) return 'invalid_date';
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value.slice(0, 10)) return 'invalid_date';
+
+    const today = new Date();
+    const birthdayAhead = today.getMonth() < date.getUTCMonth()
+        || (today.getMonth() === date.getUTCMonth() && today.getDate() < date.getUTCDate());
+    const age = today.getFullYear() - date.getUTCFullYear() - Number(birthdayAhead);
+    if (age < 0) return 'invalid_date';
+    if (age > 125) return 'maximum_age_125';
+    return '';
+}
+
 app.post('/api/v1/auth/register', async (req, res) => {
     const body = req.body || {};
     const { name, user_tag: userTag, birth_date: birthDate, password } = body;
@@ -452,22 +468,8 @@ app.post('/api/v1/auth/register', async (req, res) => {
     if (typeof userTag !== 'string' || !userTag.trim()) fields.user_tag = 'required';
     else if (userTag.trim().length > 64) fields.user_tag = 'max_length_64';
 
-    if (typeof birthDate !== 'string' || !birthDate.trim()) {
-        fields.birth_date = 'required';
-    } else {
-        const date = new Date(birthDate);
-        if (Number.isNaN(date.getTime()) || date.getTime() > Date.now()) {
-            fields.birth_date = 'invalid_date';
-        } else {
-            const ageDate = new Date(date);
-            const today = new Date();
-            let age = today.getUTCFullYear() - ageDate.getUTCFullYear();
-            const birthdayHasNotOccurred = today.getUTCMonth() < ageDate.getUTCMonth()
-                || (today.getUTCMonth() === ageDate.getUTCMonth() && today.getUTCDate() < ageDate.getUTCDate());
-            if (birthdayHasNotOccurred) age -= 1;
-            if (age < 13) fields.birth_date = 'minimum_age_13';
-        }
-    }
+    const dateError = birthDateError(birthDate);
+    if (dateError) fields.birth_date = dateError;
 
     if (typeof password !== 'string' || password.length < 8 || !/\p{L}/u.test(password)) {
         fields.password = 'min_length_8_and_letter_required';
@@ -577,6 +579,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
             // name и user_tag — только если реально переданы.
             if (Object.hasOwn(multipartFields, 'name')) body.name = multipartFields.name;
             if (Object.hasOwn(multipartFields, 'user_tag')) body.user_tag = multipartFields.user_tag;
+            if (Object.hasOwn(multipartFields, 'birth_date')) body.birth_date = multipartFields.birth_date;
 
             // description: пустая строка → очистка (null).
             if (Object.hasOwn(multipartFields, 'description')) {
@@ -595,7 +598,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
         }
 
         // ---- Валидация полей (как раньше) ----
-        const allowedFields = ['name', 'user_tag', 'description', 'avatar_url'];
+        const allowedFields = ['name', 'user_tag', 'description', 'avatar_url', 'birth_date'];
         const keys = Object.keys(body);
         const hasAvatar = Boolean(avatarFile);
 
@@ -607,6 +610,10 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
         }
 
         const validationFields = {};
+        if (Object.hasOwn(body, 'birth_date')) {
+            const dateError = birthDateError(body.birth_date);
+            if (dateError) validationFields.birth_date = dateError;
+        }
         if (Object.hasOwn(body, 'name')) {
             if (typeof body.name !== 'string' || !body.name.trim()) validationFields.name = 'must_not_be_empty';
             else if (body.name.trim().length > 255) validationFields.name = 'max_length_255';
@@ -661,6 +668,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
             req.user.user_tag = newTag;
         }
         if (Object.hasOwn(body, 'description')) req.user.description = body.description;
+        if (Object.hasOwn(body, 'birth_date')) req.user.birth_date = new Date(body.birth_date).toISOString();
 
         // Аватар: файл имеет приоритет над clear_avatar и над avatar_url.
         if (newAvatarUrl) {

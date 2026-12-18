@@ -103,40 +103,40 @@ export class CreatePinPage {
         imageError.textContent = '';
 
         if (!isAuthenticated()) {
-            error.textContent = 'Войдите в аккаунт, чтобы создать пин.';
+            error.textContent = 'Войдите в аккаунт, чтобы создать пин';
             error.hidden = false;
             return;
         }
 
         const file = this.imageUpload?.file;
         if (!file) {
-            imageError.textContent = 'Сначала загрузите изображение.';
+            imageError.textContent = 'Сначала загрузите изображение';
             return;
         }
 
         if (!titleInput.value.trim()) {
-            error.textContent = 'Введите название пина.';
+            error.textContent = 'Введите название пина';
             error.hidden = false;
             titleInput.focus();
             return;
         }
 
         if (titleInput.value.trim().length > 40) {
-            error.textContent = 'Название пина не должно превышать 40 символов.';
+            error.textContent = 'Название пина не должно превышать 40 символов';
             error.hidden = false;
             titleInput.focus();
             return;
         }
 
         if (descriptionInput.value.length > 500) {
-            error.textContent = 'Описание не должно превышать 500 символов.';
+            error.textContent = 'Описание не должно превышать 500 символов';
             error.hidden = false;
             descriptionInput.focus();
             return;
         }
 
         if (descriptionInput.value.split('\n').length > 15) {
-            error.textContent = 'Описание не должно превышать 15 строк.';
+            error.textContent = 'Описание не должно превышать 15 строк';
             error.hidden = false;
             descriptionInput.focus();
             return;
@@ -166,7 +166,7 @@ export class CreatePinPage {
 
             this.router.navigateTo('/profile/pins');
         } catch (err: unknown) {
-            error.textContent = getErrorMessage(err) || 'Не удалось создать пин.';
+            error.textContent = getErrorMessage(err) || 'Не удалось создать пин';
             error.hidden = false;
 
             submitButton.disabled = false;

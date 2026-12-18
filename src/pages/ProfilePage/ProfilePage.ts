@@ -90,10 +90,10 @@ export class ProfilePage {
             if (this.isDestroyed || !this.element?.isConnected) return;
             if (isApiError(error) && error.status === 401) {
                 this.header?.refresh();
-                this.view?.showContentMessage('Сессия истекла. Войдите в аккаунт, чтобы посмотреть свой профиль.');
+                this.view?.showContentMessage('Сессия истекла. Войдите в аккаунт, чтобы посмотреть свой профиль');
                 return;
             }
-            this.view?.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные профиля.');
+            this.view?.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные профиля');
         }
     }
 
@@ -114,7 +114,7 @@ export class ProfilePage {
             }
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
-            this.view?.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные автора.');
+            this.view?.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные автора');
         }
     }
 

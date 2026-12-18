@@ -34,7 +34,7 @@ export async function loadUserPins(userId: string | number): Promise<Pin[]> {
 
 export async function loadMyPins(): Promise<Pin[]> {
     const userId = getUserId();
-    if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины.');
+    if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины');
     return loadUserPins(userId);
 }
 

@@ -33,7 +33,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
             headers,
         });
     } catch {
-        throw new Error('Не удалось связаться с сервером. Проверьте подключение или авторизацию.');
+        throw new Error('Не удалось связаться с сервером. Проверьте подключение или авторизацию');
     }
 
     // Единая точка истечения сессии. Ошибки логина/регистрации не должны
@@ -69,7 +69,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
             ? (payload as BackendValidationErrorPayload).fields
             : undefined;
         const fieldErrors = fields
-            ? Object.entries(fields).map(([field, code]) => formatFieldError(field, code)).join(' ')
+            ? Object.entries(fields).map(([field, code]) => formatFieldError(field, code)).join('. ')
             : '';
         const serverMessage = payload && 'message' in payload && payload.message
             ? payload.message
@@ -77,7 +77,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
                 ? formatServerErrorCode(payload.error)
                 : undefined;
         const message = fieldErrors || serverMessage || `Ошибка запроса: HTTP ${response.status}`;
-        const error = new Error(message) as ApiError;
+        const error = new Error(message.trimEnd().replace(/([^.])\.$/, '$1')) as ApiError;
         error.status = response.status;
         error.fields = fields;
         error.payload = payload;

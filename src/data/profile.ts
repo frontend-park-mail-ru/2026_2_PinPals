@@ -17,13 +17,16 @@ export async function loadAuthorSummary(userId: string, pinId: string | null): P
     }
 }
 
-type ProfileDraft = Pick<User, 'name' | 'user_tag' | 'description'>;
+type ProfileDraft = Pick<User, 'name' | 'user_tag' | 'description' | 'birth_date'>;
 type ProfilePatch = Partial<ProfileDraft & Pick<User, 'avatar_url'>>;
 
 export function getProfilePatch(previous: User | null, draft: ProfileDraft, avatarCleared: boolean): ProfilePatch {
     const patch: ProfilePatch = {};
     if (draft.name !== (previous?.name || '')) patch.name = draft.name;
     if (draft.user_tag !== (previous?.user_tag || '')) patch.user_tag = draft.user_tag;
+    if (draft.birth_date && draft.birth_date !== previous?.birth_date?.slice(0, 10)) {
+        patch.birth_date = `${draft.birth_date}T00:00:00.000Z`;
+    }
     if (draft.description !== (previous?.description || '')) patch.description = draft.description || null;
     if (avatarCleared && previous?.avatar_url) patch.avatar_url = null;
     return patch;

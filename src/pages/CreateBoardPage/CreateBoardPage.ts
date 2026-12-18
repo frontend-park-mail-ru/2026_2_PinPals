@@ -121,10 +121,11 @@ export class CreateBoardPage {
         const submitButton = this.element.querySelector<HTMLButtonElement>('#createBoardSubmit');
 
         const title = titleInput.value.trim();
+        const description = this.element.querySelector<HTMLTextAreaElement>('#boardDescriptionInput').value.trim();
         errorContainer.hidden = true;
 
         if (!title) {
-            errorContainer.textContent = 'Введите название доски.';
+            errorContainer.textContent = 'Введите название доски';
             errorContainer.hidden = false;
             titleInput.focus();
             return;
@@ -135,11 +136,11 @@ export class CreateBoardPage {
 
         try {
             const visibility = this.element.querySelector<HTMLInputElement>('[name="visibility"]:checked').value;
-            const { boardId, pinsAdded } = await createBoardWithPins(title, visibility, [...this.selectedPinIds]);
+            const { boardId, pinsAdded } = await createBoardWithPins(title, visibility, [...this.selectedPinIds], description);
             const notice = pinsAdded ? '' : '?notice=pins';
             this.router.navigateTo(`/board/${encodeURIComponent(boardId)}${notice}`);
         } catch (err: unknown) {
-            errorContainer.textContent = getErrorMessage(err) || 'Не удалось создать доску.';
+            errorContainer.textContent = getErrorMessage(err) || 'Не удалось создать доску';
             errorContainer.hidden = false;
 
             submitButton.disabled = false;

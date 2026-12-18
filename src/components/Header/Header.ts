@@ -10,30 +10,19 @@ import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 
 export interface HeaderOptions {
-    center?: HTMLElement;
     router?: Router;
-    backFallback?: string;
 }
 /**
- * Шапка сайта: логотип, слот по центру, меню пользователя.
+ * Шапка сайта с логотипом, поиском и меню пользователя.
  */
 export class Header {
     private menuEvents?: AbortController;
-    center?: HTMLElement;
     router?: Router;
-    backFallback: string;
     searchBar: SearchBar | null;
     element: DomRoot | null;
-    /**
-     * @param {Object} [options]
-     * @param {HTMLElement} [options.center] - что положить в центральный слот;
-     *     по умолчанию — SearchBar с глобальным placeholder.
-     * @param {import('../../routes').Router} [options.router] - роутер для переходов.
-     */
-    constructor({ center, router, backFallback = '/home' }: HeaderOptions = {}) {
-        this.center = center;
+
+    constructor({ router }: HeaderOptions = {}) {
         this.router = router;
-        this.backFallback = backFallback;
         this.searchBar = null;
         this.element = null;
     }
@@ -73,11 +62,9 @@ export class Header {
         const userName = name || 'Пользователь';
         const rawAvatarUrl = isAuth ? avatarUrl : '';
         const userAvatarUrl = resolveAvatarUrl(rawAvatarUrl);
-        const showBack = !/^\/(?:home|login|signup|pin\/.*)?\/?$/.test(window.location.pathname);
 
         const wrapper = document.createElement('div');
-        const backUrl = this.router?.getBackUrl?.(this.backFallback) || this.backFallback;
-        wrapper.innerHTML = template({ isAuth, userName, userAvatarUrl, showBack, backUrl, backFallback: this.backFallback });
+        wrapper.innerHTML = template({ isAuth, userName, userAvatarUrl });
         const element = wrapper.firstElementChild as HTMLElement;
         const avatarImage = element.querySelector<HTMLImageElement>('.user-avatar img');
         if (avatarImage) {
@@ -85,25 +72,21 @@ export class Header {
         }
 
         const centerSlot = element.querySelector<HTMLElement>('.header-center');
-        if (this.center) {
-            centerSlot.append(this.center);
-        } else {
-            const params = new URLSearchParams(/^\/search\/?$/.test(location.pathname) ? location.search : '');
-            this.searchBar = new SearchBar({
-                initialQuery: params.get('q') || '',
-                placeholder: params.get('type') === 'users' ? 'Поиск по тегу' : 'Поиск',
-            });
-            const form = this.searchBar.render() as HTMLFormElement;
-            form.addEventListener('submit', (event) => {
-                event.preventDefault();
-                const query = String(new FormData(form).get('q') || '').trim();
-                if (!query) return;
-                const search = new URLSearchParams({ q: query });
-                if (params.has('type')) search.set('type', params.get('type'));
-                this.router.navigateTo('/search?' + search);
-            });
-            centerSlot.append(form);
-        }
+        const params = new URLSearchParams(/^\/search\/?$/.test(location.pathname) ? location.search : '');
+        this.searchBar = new SearchBar({
+            initialQuery: params.get('q') || '',
+            placeholder: params.get('type') === 'users' ? 'Поиск по тегу' : 'Поиск',
+        });
+        const form = this.searchBar.render() as HTMLFormElement;
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const query = String(new FormData(form).get('q') || '').trim();
+            if (!query) return;
+            const search = new URLSearchParams({ q: query });
+            if (params.has('type')) search.set('type', params.get('type'));
+            this.router.navigateTo('/search?' + search);
+        });
+        centerSlot.append(form);
 
         return element;
     }

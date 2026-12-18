@@ -30,12 +30,12 @@ export async function deletePin(pinId: string | number): Promise<void> {
 
 export async function createPin({ name, description, tags = [], fileObject }: { name: string; description?: string; tags?: string[]; fileObject: File }): Promise<Pin & { pin?: Pin }> {
     if (typeof File === 'undefined' || !(fileObject instanceof File)) {
-        throw new TypeError('Для создания пина необходимо выбрать файл изображения.');
+        throw new TypeError('Для создания пина необходимо выбрать файл изображения');
     }
 
     const normalizedTags = tags ?? [];
     if (!Array.isArray(normalizedTags) || normalizedTags.some((tag) => typeof tag !== 'string')) {
-        throw new TypeError('Теги должны быть массивом строк.');
+        throw new TypeError('Теги должны быть массивом строк');
     }
 
     const formData = new FormData();
@@ -61,7 +61,7 @@ export async function fetchPinLikesStatistics(pinId: string | number): Promise<L
 }
 
 function featureUnavailableError(feature: string, endpoint: string, cause: unknown): Error & { status?: number; cause?: unknown } {
-    const error = new Error(`${feature} пока не поддерживаются текущим backend (HTTP 404: ${endpoint}).`) as Error & { status?: number; cause?: unknown };
+    const error = new Error(`${feature} пока не поддерживаются текущим backend (HTTP 404: ${endpoint})`) as Error & { status?: number; cause?: unknown };
     error.status = 404;
     error.cause = cause;
     return error;

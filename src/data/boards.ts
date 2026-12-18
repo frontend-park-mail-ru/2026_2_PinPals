@@ -42,10 +42,10 @@ export async function addPinsToBoard(deskId: string | number, pinIds: Array<stri
     if (hasFailed) throw firstError;
 }
 
-export async function createBoardWithPins(title: string, visibility: string, pinIds: string[]) {
-    const board = await createBoard({ title, visibility });
+export async function createBoardWithPins(title: string, visibility: string, pinIds: string[], description: string) {
+    const board = await createBoard({ title, visibility, description });
     const boardId = board.desk_id ?? board.board_id ?? board.id;
-    if (!boardId) throw new Error('Сервер не вернул идентификатор созданной доски.');
+    if (!boardId) throw new Error('Сервер не вернул идентификатор созданной доски');
 
     try {
         if (pinIds.length) await addPinsToBoard(boardId, pinIds);

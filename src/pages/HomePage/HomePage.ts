@@ -1,3 +1,4 @@
+import { createLink } from '../../components/createLink';
 import './HomePage.scss';
 import { HomeFeed } from '../../data/homeFeed';
 import { PinColumns } from '../../components/PinCard/pinColumns';
@@ -42,9 +43,14 @@ export class HomePage {
             try {
                 const pins = await feed.next();
                 if (grid.isConnected && pins.length) this.pinColumns.append(grid, pins);
+                if (!pins.length && !grid.querySelector('.pin-card')) {
+                    const empty = homePage.querySelector('#homeEmpty');
+                    empty.replaceChildren('Поделитесь первой идеей', createLink('pin'));
+                    empty.removeAttribute('hidden');
+                }
             } catch {
                 if (loadError) {
-                    loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу.';
+                    loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу';
                     loadError.hidden = false;
                 }
             } finally {

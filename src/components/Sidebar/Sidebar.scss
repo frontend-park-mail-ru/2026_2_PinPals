@@ -1,4 +1,4 @@
-:root { --sidebar-width: 90px; }
+:root { --sidebar-width: 80px; }
 
 .app-sidebar-root {
     display: contents;
@@ -16,7 +16,7 @@
     align-items: center;
     padding-top: 30px;
     box-sizing: border-box;
-    border-right: none;
+    border-right: 3px solid var(--color-search);
     background: var(--overlay-menu);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);

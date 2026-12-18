@@ -5,14 +5,22 @@ import { resolveImageUrl } from '../../utils/images';
 
 export class PinSaveDialog {
     private stopped = false;
+    private saving = false;
+    private loadId = 0;
 
     constructor(private readonly element: DomRoot, private readonly pinId: string) {
         const saveModal = this.element.querySelector('#pinSaveModal');
-        this.element.querySelector('#pinSaveClose').addEventListener('click', () => { saveModal.hidden = true; });
-        saveModal.addEventListener('click', (event) => { if (event.target === saveModal) saveModal.hidden = true; });
+        const close = () => {
+            if (this.saving) return;
+            this.loadId++;
+            saveModal.hidden = true;
+        };
+        this.element.querySelector('#pinSaveClose').addEventListener('click', close);
+        saveModal.addEventListener('click', event => { if (event.target === saveModal) close(); });
     }
 
     async open(): Promise<void> {
+        const loadId = ++this.loadId;
         const modal = this.element.querySelector('#pinSaveModal');
         const list = this.element.querySelector('#pinSaveList');
         this.showSaveMessage('');
@@ -21,10 +29,10 @@ export class PinSaveDialog {
 
         try {
             const desks = await fetchMyDesks();
-            if (this.stopped || !this.element?.isConnected) return;
+            if (loadId !== this.loadId || this.stopped || !this.element?.isConnected) return;
             list.replaceChildren();
             if (!desks.length) {
-                list.textContent = 'У вас пока нет досок.';
+                list.textContent = 'Создайте первую доску для этого пина';
                 return;
             }
             for (const desk of desks) {
@@ -39,43 +47,54 @@ export class PinSaveDialog {
                 name.className = 'pin-save-name';
                 name.textContent = desk.name || 'Без названия';
 
-                try {
-                    const pins = await fetchBoardPreview(desk.desk_id);
-
-                    if (this.stopped || !this.element.isConnected) return;
-                    if (pins.length && pins[0].image_url) {
-                        const image = document.createElement('img');
-                        image.src = resolveImageUrl(pins[0].image_url);
-                        image.alt = '';
-                        image.loading = 'lazy';
-                        preview.append(image);
-                    }
-                } catch {
-                    // Если превью не загрузилось, оставляем пустую миниатюру.
-                }
-
                 option.append(preview, name);
-                option.addEventListener('click', () => { this.saveToBoard(desk.desk_id, option); });
+                option.addEventListener('click', () => { void this.save(desk.desk_id); });
                 list.append(option);
+                const showPreview = (url?: string) => {
+                    if (!url || loadId !== this.loadId || this.stopped) return;
+                    const image = document.createElement('img');
+                    image.src = resolveImageUrl(url);
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    preview.append(image);
+                };
+                if (desk.preview_images) {
+                    showPreview(desk.preview_images[0]);
+                } else if (desk.pins_count !== 0) {
+                    fetchBoardPreview(desk.desk_id).then(pins => showPreview(pins[0]?.image_url)).catch(() => {
+                        // Доску можно выбрать и без миниатюры.
+                    });
+                }
             }
         } catch (error: unknown) {
+            if (loadId !== this.loadId || this.stopped) return;
             list.textContent = '';
-            this.showSaveMessage(getErrorMessage(error) || 'Не удалось загрузить доски.');
+            this.showSaveMessage(getErrorMessage(error) || 'Не удалось загрузить доски');
         }
     }
 
-    private async saveToBoard(deskId: string | number, option: HTMLButtonElement): Promise<void> {
-        option.disabled = true;
+    private async save(deskId: string | number): Promise<void> {
+        if (this.saving) return;
+        this.saving = true;
+        const modal = this.element.querySelector('#pinSaveModal');
+        const controls = modal.querySelectorAll('button');
+        controls.forEach(control => { control.disabled = true; });
+        this.showSaveMessage('');
+        modal.setAttribute('aria-busy', 'true');
         try {
             await addPinToBoard(deskId, this.pinId);
             if (this.stopped || !this.element?.isConnected) return;
-            this.element.querySelector('#pinSaveModal').hidden = true;
+            this.loadId++;
+            modal.hidden = true;
             const saveBtn = this.element.querySelector<HTMLButtonElement>('[data-action="save"]');
             saveBtn.textContent = 'Сохранено ✓';
             setTimeout(() => { if (!this.stopped && saveBtn) saveBtn.textContent = 'Сохранить'; }, 2000);
         } catch (error: unknown) {
-            option.disabled = false;
-            this.showSaveMessage(getErrorMessage(error) || 'Не удалось сохранить пин.');
+            this.showSaveMessage(getErrorMessage(error) || 'Не удалось сохранить пин');
+        } finally {
+            modal.removeAttribute('aria-busy');
+            this.saving = false;
+            controls.forEach(control => { control.disabled = false; });
         }
     }
 

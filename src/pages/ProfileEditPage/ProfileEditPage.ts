@@ -3,6 +3,7 @@ import { clearSession, saveSession, updateSessionProfile } from '../../data/sess
 import './ProfileEditPage.scss';
 import { deleteMyProfile, fetchMyProfile, updateMyProfile } from '../../api/user';
 import { getProfilePatch } from '../../data/profile';
+import { setBirthdateBounds, validateBirthdate } from '../../data/registrationValidation';
 import { AvatarUpload } from './AvatarUpload';
 import { Header } from '../../components/Header/Header';
 import template from './ProfileEditPage.hbs';
@@ -36,10 +37,11 @@ export class ProfileEditPage {
         wrapper.innerHTML = template({});
         this.element = wrapper.firstElementChild as DomRoot;
 
-        this.header = new Header({ router: this.router, backFallback: '/profile' });
+        this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
 
         this.setupEvents();
+        setBirthdateBounds(this.element.querySelector<HTMLInputElement>('#profileEditBirthdate'));
         this.avatarUpload = new AvatarUpload(this.element);
 
         const submitButton = this.element.querySelector<HTMLButtonElement>('#profileEditSubmit');
@@ -61,6 +63,7 @@ export class ProfileEditPage {
 
             this.element.querySelector<HTMLInputElement>('#profileEditName').value = this.profile.name || '';
             this.element.querySelector<HTMLInputElement>('#profileEditTag').value = this.profile.user_tag || '';
+            this.element.querySelector<HTMLInputElement>('#profileEditBirthdate').value = this.profile.birth_date?.slice(0, 10) || '';
             this.element.querySelector<HTMLInputElement>('#profileEditDescription').value = this.profile.description ?? '';
 
             this.avatarUpload?.reset(this.profile.avatar_url || '');
@@ -74,7 +77,7 @@ export class ProfileEditPage {
                 this.router.navigateTo('/login');
                 return;
             }
-            this.showMessage(getErrorMessage(error) || 'Не удалось загрузить профиль.');
+            this.showMessage(getErrorMessage(error) || 'Не удалось загрузить профиль');
         }
     }
 
@@ -108,38 +111,46 @@ export class ProfileEditPage {
         this.showMessage('');
 
         if (!name) {
-            this.showMessage('Имя не может быть пустым.');
+            this.showMessage('Имя не может быть пустым');
             nameInput.focus();
             return;
         }
         if (!userTag) {
-            this.showMessage('Никнейм не может быть пустым.');
+            this.showMessage('Никнейм не может быть пустым');
             tagInput.focus();
             return;
         }
 
         if (name.length > 32) {
-            this.showMessage('Имя не должно превышать 32 символа.');
+            this.showMessage('Имя не должно превышать 32 символа');
             nameInput.focus();
             return;
         }
 
         if (userTag.length > 32) {
-            this.showMessage('Никнейм не должен превышать 32 символа.');
+            this.showMessage('Никнейм не должен превышать 32 символа');
             tagInput.focus();
             return;
         }
 
         if (description.length > 300) {
-            this.showMessage('Описание профиля не должно превышать 300 символов.');
+            this.showMessage('Описание профиля не должно превышать 300 символов');
             descriptionInput.focus();
             return;
         }
 
+        const dateInput = this.element.querySelector<HTMLInputElement>('#profileEditBirthdate');
+        const dateError = validateBirthdate(dateInput.value);
+        if (dateError) {
+            this.showMessage(dateError);
+            dateInput.focus();
+            return;
+        }
         const avatarFile = this.avatarUpload?.file ?? null;
-        const patch = getProfilePatch(this.profile, { name, user_tag: userTag, description }, this.avatarUpload?.cleared);
+        const draft = { name, user_tag: userTag, description, birth_date: dateInput.value };
+        const patch = getProfilePatch(this.profile, draft, this.avatarUpload?.cleared);
         if (!avatarFile && !Object.keys(patch).length) {
-            this.showMessage('Нет изменений.');
+            this.showMessage('Вы пока ничего не изменили');
             return;
         }
 
@@ -158,11 +169,15 @@ export class ProfileEditPage {
 
             this.router.refreshHeader();
 
-            this.showMessage('Профиль сохранён.', true);
+            if (patch.birth_date && updated.birth_date?.slice(0, 10) !== draft.birth_date) {
+                this.showMessage('Сервер не подтвердил изменение даты рождения');
+                return;
+            }
+            this.showMessage('Профиль сохранён', true);
 
         } catch (error: unknown) {
             this.showMessage(
-                getErrorMessage(error) || 'Не удалось сохранить профиль.',
+                getErrorMessage(error) || 'Не удалось сохранить профиль',
             );
 
         } finally {
@@ -192,7 +207,7 @@ export class ProfileEditPage {
             this.element.querySelector('#profileDeleteModal').hidden = true;
 
             this.showMessage(
-                getErrorMessage(error) || 'Не удалось удалить аккаунт.',
+                getErrorMessage(error) || 'Не удалось удалить аккаунт',
             );
 
             return;

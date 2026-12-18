@@ -1,3 +1,4 @@
+import { createLink } from '../createLink';
 import { renderPinBatches } from '../../utils/renderPinBatches';
 
 import './SavedPinsPicker.scss';
@@ -6,6 +7,7 @@ import { renderSavedPinOption } from './renderSavedPinOption';
 import type { Pin } from '../../types/models';
 
 type SavedPinsPickerOptions = {
+    boardId?: string;
     loadPins: () => Promise<Pin[]>;
     excludePinIds?: () => Array<string | number>;
     onConfirm: (selectedIds: string[], selectedPins: Pin[]) => Promise<void> | void;
@@ -95,8 +97,9 @@ export class SavedPinsPicker {
             if (!this.pins.length) {
                 grid.classList.add('is-empty');
                 grid.textContent = pins.length
-                    ? 'Все доступные пины уже добавлены.'
-                    : 'У вас пока нет пинов.';
+                    ? 'Все доступные пины уже добавлены'
+                    : 'Начните с первого пина';
+                grid.append(createLink('pin', this.options.boardId));
                 return;
             }
 
@@ -109,7 +112,7 @@ export class SavedPinsPicker {
             if (this.isDestroyed || !this.element?.isConnected) return;
             grid.textContent = '';
             if (error) {
-                error.textContent = cause instanceof Error ? cause.message : 'Не удалось загрузить пины.';
+                error.textContent = cause instanceof Error ? cause.message : 'Не удалось загрузить пины';
                 error.hidden = false;
             }
         }
@@ -156,7 +159,7 @@ export class SavedPinsPicker {
             this.close();
         } catch (cause: unknown) {
             if (error) {
-                error.textContent = cause instanceof Error ? cause.message : 'Не удалось применить выбор пинов.';
+                error.textContent = cause instanceof Error ? cause.message : 'Не удалось применить выбор пинов';
                 error.hidden = false;
             }
         } finally {

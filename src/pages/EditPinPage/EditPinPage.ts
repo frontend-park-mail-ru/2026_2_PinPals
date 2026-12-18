@@ -55,7 +55,7 @@ export class EditPinPage {
 
             const authorId = pin.author?.user_id || pin.creator_id;
             if (String(authorId) !== getUserId()) {
-                errorMessage.textContent = 'Редактировать пин может только его автор.';
+                errorMessage.textContent = 'Редактировать пин может только его автор';
                 errorMessage.hidden = false;
                 return;
             }
@@ -67,7 +67,7 @@ export class EditPinPage {
             form.hidden = false;
         } catch (error: unknown) {
             if (this.element !== element) return;
-            errorMessage.textContent = getErrorMessage(error) || 'Не удалось загрузить пин.';
+            errorMessage.textContent = getErrorMessage(error) || 'Не удалось загрузить пин';
             errorMessage.hidden = false;
         } finally {
             loading.hidden = true;
@@ -90,12 +90,12 @@ export class EditPinPage {
             errorMessage.hidden = false;
         };
         if (!name || name.length > nameInput.maxLength) {
-            showError(name ? 'Название пина не должно превышать 40 символов.' : 'Укажите название пина.');
+            showError(name ? 'Название пина не должно превышать 40 символов' : 'Укажите название пина');
             nameInput.focus();
             return;
         }
         if (description.length > descriptionInput.maxLength) {
-            showError('Описание пина не должно превышать 500 символов.');
+            showError('Описание пина не должно превышать 500 символов');
             descriptionInput.focus();
             return;
         }
@@ -113,7 +113,7 @@ export class EditPinPage {
             }
         } catch (error: unknown) {
             if (this.element !== element) return;
-            showError(getErrorMessage(error) || 'Не удалось обновить пин.');
+            showError(getErrorMessage(error) || 'Не удалось обновить пин');
             submit.disabled = false;
             submit.textContent = 'Сохранить';
         }

@@ -85,19 +85,19 @@ export class SearchPage {
                         break;
                     }
                 } while (!this.controller.signal.aborted);
-                status.textContent = offset ? '' : subscriptions ? 'Вы пока ни на кого не подписаны.' : 'Ничего не найдено';
+                status.textContent = offset ? '' : subscriptions ? 'Подпишитесь на любимых авторов, и они появятся здесь' : 'Попробуйте поискать по другим словам';
             } catch {
                 if (this.controller.signal.aborted) return;
-                status.textContent = subscriptions ? 'Не удалось загрузить подписки.' : 'Не удалось загрузить результаты.';
+                status.textContent = subscriptions ? 'Не удалось загрузить подписки' : 'Не удалось загрузить результаты';
                 retry.textContent = 'Повторить';
                 retry.hidden = false;
             }
         };
         retry.addEventListener('click', load);
         if (!subscriptions && !query) {
-            status.textContent = 'Введите запрос в поле поиска.';
+            status.textContent = 'Что хотите найти?';
         } else if (Array.from(query).length > 100) {
-            status.textContent = 'Введите запрос длиной от 1 до 100 символов.';
+            status.textContent = 'Введите запрос длиной от 1 до 100 символов';
         } else if (!needsLogin) {
             load();
         }

@@ -60,7 +60,7 @@ export function bindSubscriptionButton({
         try {
             await changeSubscription(viewerId, authorId, subscribe);
         } catch (error: unknown) {
-            errorMessage.textContent = getErrorMessage(error) || 'Не удалось изменить подписку.';
+            errorMessage.textContent = getErrorMessage(error) || 'Не удалось изменить подписку';
             errorMessage.hidden = false;
         } finally {
             button.disabled = false;

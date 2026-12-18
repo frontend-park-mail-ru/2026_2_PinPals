@@ -1,3 +1,4 @@
+import { createLink } from '../../components/createLink';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import type { Pin, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
@@ -28,7 +29,6 @@ export class ProfileView {
             userName,
             isOwnProfile: !this.userId,
             showSubscription: Boolean(this.userId),
-            isOtherUser: Boolean(this.userId),
             chatUrl: `/chats?user=${this.userId}`,
             profileTitle: this.userId ? '' : 'Ваши сохраненные идеи',
             pinsUrl: `${profileUrl}/pins${sourcePin}`,
@@ -38,7 +38,6 @@ export class ProfileView {
             followersLabel,
             isPinsTab: activeTab === 'pins',
             isBoardsTab: activeTab === 'boards',
-            actionText: activeTab === 'pins' ? 'Создать пин' : 'Создать доску',
         });
 
         this.element = wrapper.firstElementChild as DomRoot;
@@ -93,11 +92,11 @@ export class ProfileView {
 
         this.pinColumns.disconnect();
         this.pinColumns.append(grid, pins);
-        this.showContentMessage(pins.length ? '' : (this.userId ? 'У автора пока нет пинов.' : 'Пока нет сохранённых пинов.'));
+        this.showContentMessage(pins.length ? '' : (this.userId ? 'Автор пока не добавил пины' : 'Поделитесь первой идеей'), 'pin');
     }
 
     showBoardsState(hasBoards: boolean): void {
-        this.showContentMessage(hasBoards ? '' : (this.userId ? 'У автора пока нет доступных досок.' : 'Пока нет досок. Создайте первую доску.'));
+        this.showContentMessage(hasBoards ? '' : (this.userId ? 'У автора пока нет доступных досок' : 'Соберите любимые идеи на первой доске'), 'board');
     }
 
     /**
@@ -105,10 +104,11 @@ export class ProfileView {
      *
      * @param {string} message
      */
-    showContentMessage(message: string): void {
+    showContentMessage(message: string, action?: 'pin' | 'board'): void {
         const state = this.element?.querySelector('#profileContentState');
         if (!state) return;
         state.textContent = message;
+        if (message && action && !this.userId) state.append(createLink(action));
         state.hidden = !message;
     }
 
