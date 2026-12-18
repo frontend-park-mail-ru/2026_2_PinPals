@@ -7,10 +7,6 @@
     font-family: var(--font-main), sans-serif;
 }
 
-.create-pin-title-wrap {
-    padding: 10px 14px 12px;
-}
-
 .create-pin-title {
     margin: 0;
     color: var(--color-text);
@@ -30,6 +26,10 @@
     grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
     align-items: start;
     gap: 16px;
+}
+
+.create-pin-form[hidden] {
+    display: none;
 }
 
 .create-pin-upload-column {
@@ -100,6 +100,15 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
+}
+
+.create-pin-preview--existing {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 55vh;
+    margin-inline: auto;
+    border-radius: 16px;
 }
 
 .create-pin-preview[hidden],
@@ -256,7 +265,6 @@
 @media (max-width: 430px) {
     .create-pin-main { padding: 10px 8px 24px; }
     .create-pin-upload { min-height: 220px; }
-    .create-pin-title-wrap { padding-left: 10px; }
 }
 
 .create-pin-upload.is-dragging {

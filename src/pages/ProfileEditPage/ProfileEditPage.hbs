@@ -50,6 +50,11 @@
             </label>
 
             <label class="profile-modal-field">
+                <span>Дата рождения</span>
+                <input id="profileEditBirthdate" name="birth_date" type="date" autocomplete="bday" required>
+            </label>
+
+            <label class="profile-modal-field">
                 <span>Описание</span>
                 <textarea id="profileEditDescription" name="description" rows="4"  maxlength="300" placeholder="Расскажите о себе"></textarea>
             </label>
@@ -75,7 +80,7 @@
             <h2 id="profileDangerTitle">Внимание</h2>
             <p>
                 Удаление аккаунта — необратимое действие.
-                Профиль будет помечен как удалённый, а текущая сессия завершится.
+                Мы пометим профиль как удалённый и завершим сеанс
             </p>
         </section>
     </main>
@@ -89,7 +94,7 @@
                 </button>
             </div>
             <p style="font-size:16px;margin:0 0 20px;color:var(--color-text)">
-                Это действие нельзя отменить. После удаления вы будете разлогинены.
+                Это действие нельзя отменить. После удаления вы выйдете из аккаунта
             </p>
             <div class="profile-modal-actions">
                 <button class="btn btn-second" id="profileDeleteCancel" type="button">Отмена</button>

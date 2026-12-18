@@ -7,6 +7,7 @@ import { ProfilePage } from './pages/ProfilePage/ProfilePage';
 import { ProfileEditPage } from './pages/ProfileEditPage/ProfileEditPage';
 import { BoardPage } from './pages/BoardPage/BoardPage';
 import { CreatePinPage } from './pages/CreatePinPage/CreatePinPage';
+import { EditPinPage } from './pages/EditPinPage/EditPinPage';
 import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
 import { ChatPage } from './pages/ChatPage/ChatPage';
 
@@ -41,26 +42,31 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/chats\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
+        pages: (_, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
+    },
+    {
+        pattern: /^\/profile\/subscriptions\/?$/,
+        requiresAuth: true,
+        pages: (_, { router }) => [{ key: 'subscriptions', instance: new SearchPage(router, 'subscriptions') }],
     },
     {
         pattern: /^\/profile\/edit\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'profile-edit', instance: new ProfileEditPage({ router }) },
         ],
     },
     {
         pattern: /^\/create-board\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'create-board', instance: new CreateBoardPage({ router, pinId: new URLSearchParams(window.location.search).get('pinId') }) },
         ],
     },
     {
         pattern: /^\/create-pin\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'create-pin', instance: new CreatePinPage({ router }) },
         ],
     },
@@ -73,21 +79,21 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/pins\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'profile-pins', instance: new ProfilePage({ router, activeTab: 'pins' }) },
         ],
     },
     {
         pattern: /^\/profile\/boards\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'profile-boards', instance: new ProfilePage({ router, activeTab: 'boards' }) },
         ],
     },
     {
         pattern: /^\/profile\/?$/,
         requiresAuth: true,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'profile-root', instance: new ProfilePage({ router, activeTab: 'pins' }) },
         ],
     },
@@ -104,6 +110,13 @@ export const routes: AppRoute[] = [
         ],
     },
     {
+        pattern: /^\/pin\/(\d+)\/edit\/?$/,
+        requiresAuth: true,
+        pages: (match, { router }) => [
+            { key: `pin-edit:${match[1]}`, instance: new EditPinPage(match[1], router) },
+        ],
+    },
+    {
         pattern: /^\/pin\/(\d+)\/?$/,
         pages: (match, { router }) => [
             { key: `pin:${match[1]}`, instance: new PinPage(match[1], { router }) },
@@ -111,21 +124,21 @@ export const routes: AppRoute[] = [
     },
     {
         pattern: /^\/signup\/?$/,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
             { key: 'signup', instance: new SignUpPage({ router }) },
         ],
     },
     {
         pattern: /^\/login\/?$/,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
             { key: 'login', instance: new LoginPage({ router }) },
         ],
     },
     {
         pattern: /.*/,
-        pages: (match, { router }) => [
+        pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
         ],
     },

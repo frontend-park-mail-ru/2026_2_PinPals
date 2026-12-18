@@ -159,9 +159,8 @@
 }
 
 #editBoardDescription {
-    height: 300px;
-    min-height: 300px;
-    max-height: 250px;
+    height: clamp(64px, 13dvh, 104px);
+    min-height: 0;
 
     resize: none;
     overflow-y: auto;

@@ -33,13 +33,6 @@ export function sendChatMessage(chatId: number, body: string, relatedTo: number 
     });
 }
 
-/** Открывает соединение для получения новых сообщений диалога. */
-export function openChatSocket(chatId: number): WebSocket {
-    const url = new URL(`/api/v1/chats/${chatId}/ws`, location.origin);
-    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return new WebSocket(url);
-}
-
 /** Ищет собеседников по имени или логину. */
 export async function searchChatUsers(query: string, signal?: AbortSignal): Promise<User[]> {
     const result = await apiRequest<{ users: User[] }>(`/api/v1/users/search?q=${encodeURIComponent(query)}`, { signal });
@@ -52,7 +45,7 @@ export async function deleteChatMessage(chatId: number, messageId: number, signa
         await apiRequest(`/api/v1/chats/${chatId}/messages/${messageId}`, { method: 'DELETE', signal });
     } catch (error: unknown) {
         if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-            throw new Error('Не удалось удалить сообщение: оно недоступно или сервер пока не поддерживает удаление.', { cause: error });
+            throw new Error('Не удалось удалить сообщение: оно недоступно или сервер пока не поддерживает удаление', { cause: error });
         }
         throw error;
     }

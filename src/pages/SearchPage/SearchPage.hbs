@@ -1,5 +1,14 @@
 <main>
-    <div class="search-title-row"><h1>{{#if query}}Результаты поиска{{else}}Поиск{{/if}}</h1>
+    <div class="search-title-row">
+    {{#if subscriptions}}
+        <a class="page-back-button" href="/profile" data-router-back="/profile" aria-label="Назад">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 12H5M11 6l-6 6 6 6"/>
+            </svg>
+        </a>
+        <h1>Мои подписки</h1>
+    {{else}}
+    <h1>{{#if query}}Результаты поиска{{else}}Поиск{{/if}}</h1>
     <details class="search-filter-dropdown">
         <summary aria-label="Фильтры поиска">
             <svg class="search-filter-icon"
@@ -21,9 +30,10 @@
         {{label}}</a>{{/each}}
         </div>
     </details>
+    {{/if}}
     </div>
     {{#if needsLogin}}
-        <p><a href="/login">Войдите</a>, чтобы искать людей по тегу.</p>
+        <p><a href="/login">Войдите</a>, чтобы искать людей по тегу</p>
     {{/if}}
     <p role="status"></p>
     <div class="search-results">

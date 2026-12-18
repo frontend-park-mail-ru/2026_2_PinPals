@@ -62,6 +62,7 @@ export interface Desk {
     entry_status: 0 | 1 | 2;
     pins?: Pin[];
     pins_count?: number;
+    preview_images?: string[];
     created_at?: string;
 }
 

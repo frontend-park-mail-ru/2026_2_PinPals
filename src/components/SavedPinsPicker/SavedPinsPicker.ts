@@ -1,11 +1,13 @@
+import { createLink } from '../createLink';
 import { renderPinBatches } from '../../utils/renderPinBatches';
 
 import './SavedPinsPicker.scss';
 import template from './SavedPinsPicker.hbs';
-import { resolveImageUrl } from '../../api/user';
+import { renderSavedPinOption } from './renderSavedPinOption';
 import type { Pin } from '../../types/models';
 
 type SavedPinsPickerOptions = {
+    boardId?: string;
     loadPins: () => Promise<Pin[]>;
     excludePinIds?: () => Array<string | number>;
     onConfirm: (selectedIds: string[], selectedPins: Pin[]) => Promise<void> | void;
@@ -48,7 +50,7 @@ export class SavedPinsPicker {
                 return;
             }
             if (target.closest('[data-picker-confirm]')) {
-                void this.confirm();
+                this.confirm();
                 return;
             }
             if (target.closest('[data-pin-id]')) {
@@ -95,44 +97,22 @@ export class SavedPinsPicker {
             if (!this.pins.length) {
                 grid.classList.add('is-empty');
                 grid.textContent = pins.length
-                    ? 'Все доступные пины уже добавлены.'
-                    : 'У вас пока нет пинов.';
+                    ? 'Все доступные пины уже добавлены'
+                    : 'Начните с первого пина';
+                grid.append(createLink('pin', this.options.boardId));
                 return;
             }
 
             grid.classList.remove('is-empty');
-            renderPinBatches(grid, this.pins, pin => {
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'saved-pin-option';
-                card.dataset.pinId = String(pin.pin_id);
-                const isSelected = this.selectedPinIds.has(String(pin.pin_id));
-                card.classList.toggle('is-selected', isSelected);
-                card.setAttribute('aria-pressed', String(isSelected));
-                card.setAttribute('aria-label', pin.name || `Пин ${pin.pin_id}`);
-
-                const image = document.createElement('img');
-                image.src = resolveImageUrl(pin.image_url);
-                image.alt = pin.name || 'Сохранённый пин';
-                image.loading = 'lazy';
-                image.onerror = () => {
-                    image.alt = 'Не удалось загрузить изображение';
-                    card.classList.add('has-image-error');
-                };
-
-                const check = document.createElement('span');
-                check.className = 'saved-pin-check';
-                check.setAttribute('aria-hidden', 'true');
-                card.append(image, check);
-                return card;
-            });
+            renderPinBatches(grid, this.pins, (pin) =>
+                renderSavedPinOption(pin, this.selectedPinIds.has(String(pin.pin_id))));
             this.updateCount();
         } catch (cause: unknown) {
             grid.classList.remove('is-empty');
             if (this.isDestroyed || !this.element?.isConnected) return;
             grid.textContent = '';
             if (error) {
-                error.textContent = cause instanceof Error ? cause.message : 'Не удалось загрузить пины.';
+                error.textContent = cause instanceof Error ? cause.message : 'Не удалось загрузить пины';
                 error.hidden = false;
             }
         }
@@ -179,7 +159,7 @@ export class SavedPinsPicker {
             this.close();
         } catch (cause: unknown) {
             if (error) {
-                error.textContent = cause instanceof Error ? cause.message : 'Не удалось применить выбор пинов.';
+                error.textContent = cause instanceof Error ? cause.message : 'Не удалось применить выбор пинов';
                 error.hidden = false;
             }
         } finally {

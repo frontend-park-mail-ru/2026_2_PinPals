@@ -231,25 +231,6 @@
     flex-shrink: 0;
 }
 
-.header-back {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    color: var(--color-text);
-    transition: background-color 0.2s ease;
-}
-
-.header-back:hover {
-    background: var(--color-input);
-}
-
-.header-back .icon {
-    width: 26px;
-    height: 26px;
-}
-
 @media (max-width: 1024px) {
     .home-header {
         padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
@@ -260,7 +241,7 @@
     .btn-register-header { display: none; }
 
     .header-left-group { gap: 4px; }
-    .header-back, .logo-img-small, .user-avatar { width: 44px; height: 44px; }
+    .logo-img-small, .user-avatar { width: 44px; height: 44px; }
     .logo-text-small { font-size: 32px; }
     .btn-login-header { height: 44px; padding-inline: 16px; }
 

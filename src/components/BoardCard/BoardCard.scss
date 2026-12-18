@@ -84,3 +84,30 @@
 .board-card:hover .board-card-title {
     text-decoration: underline;
 }
+
+.author-card-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px 0;
+
+    img {
+        width: 42px;
+        height: 42px;
+        flex: none;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+
+    div { min-width: 0; }
+
+    span {
+        display: block;
+        margin-top: 2px;
+        font-size: 14px;
+        opacity: .72;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

@@ -1,8 +1,12 @@
+import { getUserId } from '../../data/session';
 import './ChatPage.scss';
 import template from './ChatPage.hbs';
 import { Header } from '../../components/Header/Header';
-import { CHAT_PAGE_SIZE, createChat, fetchChatMessages, fetchChats, openChatSocket, sendChatMessage, searchChatUsers, deleteChatMessage } from '../../api/chat';
-import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../api/user';
+import { CHAT_PAGE_SIZE, createChat, fetchChatMessages, fetchChats, sendChatMessage, searchChatUsers, deleteChatMessage } from '../../api/chat';
+import { ChatSocket } from '../../api/chatSocket';
+import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
+import { mergeChatMessages, syncChatHistory } from '../../data/chatHistory';
+import { ChatView } from './ChatView';
 import type { Chat, ChatMessage, User } from '../../types/models';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
@@ -14,11 +18,11 @@ export class ChatPage {
     private element!: DomRoot;
     private header: Header | null = null;
     private controller = new AbortController();
-    private timer?: ReturnType<typeof setInterval>;
     private searchTimer?: ReturnType<typeof setTimeout>;
     private searchVersion = 0;
     private pendingDeleteId: number | null = null;
-    private socket: WebSocket | null = null;
+    private socket = new ChatSocket();
+    private view!: ChatView;
     private hasOlder = false;
     private historyLoaded = false;
     // Границу синхронизации сдвигает только загруженная HTTP-история, а не WebSocket.
@@ -38,7 +42,7 @@ export class ChatPage {
     private sending = false;
     private opening = false;
     private historyVersion = 0;
-    private userId = Number(localStorage.getItem('userId'));
+    private userId = Number(getUserId());
     isDestroyed = false;
 
     constructor({ router }: { router?: Router } = {}) {
@@ -50,6 +54,7 @@ export class ChatPage {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
         this.element = wrapper.firstElementChild as HTMLElement;
+        this.view = new ChatView(this.element);
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         const options = { signal: this.controller.signal };
@@ -58,18 +63,18 @@ export class ChatPage {
             this.pendingDeleteId = null;
         }, options);
         this.element.querySelector('#chatSearch').addEventListener('input', this.onSearch, options);
-        this.element.querySelector('#chatText').addEventListener('input', () => this.updateComposer(), options);
+        this.element.querySelector('#chatText').addEventListener('input', () => this.view.updateComposer(this.sending), options);
         this.element.querySelector('#chatForm').addEventListener('submit', (event) => {
             event.preventDefault();
-            void this.send();
+            this.send();
         }, options);
         this.element.querySelector('#chatText').addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
-                void this.send();
+                this.send();
             }
         }, options);
-        void this.initialize();
+        this.initialize();
         return this.element;
     }
 
@@ -79,19 +84,12 @@ export class ChatPage {
         if (this.isDestroyed) return;
         const userId = Number(new URLSearchParams(location.search).get('user'));
         if (userId) await this.openUser(userId);
-        if (!this.isDestroyed) {
-            // Опрос восполняет пропуски при разрыве WebSocket-соединения.
-            this.timer = setInterval(() => { void this.refresh(); }, 5000);
-        }
     }
 
     private showError(error: unknown = ''): void {
         if (this.isDestroyed) return;
         const text = typeof error === 'string' ? error : getErrorMessage(error);
-        this.element.querySelector('#chatError').textContent = text;
-        this.element.querySelector('#chatError').hidden = !text;
-        // На мобильном список и переписка показаны по отдельности.
-        if (text && !this.selected) this.element.querySelector('#chatListStatus').textContent = text;
+        this.view.showError(text, Boolean(this.selected));
     }
 
     /** Обновляет список диалогов и историю выбранного чата. */
@@ -106,7 +104,6 @@ export class ChatPage {
             if (!this.newChat && (changed || !chats.length)) this.renderList();
             if (this.selected) {
                 await this.loadHistory();
-                if (!this.isDestroyed && this.selected && !this.socket) this.connectSocket(this.selected.chat_id);
             }
         } catch (error: unknown) {
             this.showError(error);
@@ -115,51 +112,11 @@ export class ChatPage {
         }
     }
 
-    private avatar(user: User): HTMLImageElement {
-        const image = document.createElement('img');
-        image.className = 'chat-avatar';
-        image.src = resolveAvatarUrl(user.avatar_url);
-        image.alt = '';
-        image.addEventListener('error', () => { image.src = DEFAULT_AVATAR_URL; }, { once: true });
-        return image;
-    }
-
     private renderList(users?: User[]): void {
-        const list = this.element.querySelector('#chatList');
-        list.replaceChildren();
-
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim().toLocaleLowerCase();
-        const chats = this.chats.filter(({ participant }) => `${participant.name} ${participant.user_tag}`.toLocaleLowerCase().includes(query));
-        const entries = users || chats.map((chat) => chat.participant);
-        entries.forEach((user, index) => {
-            const chat = users ? undefined : chats[index];
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'chat-list-item';
-            if (chat) {
-                button.dataset.chat = String(chat.chat_id);
-                button.setAttribute('aria-current', String(this.selected?.chat_id === chat.chat_id));
-            } else button.dataset.user = String(user.user_id);
-            const copy = document.createElement('span');
-            copy.className = 'chat-list-copy';
-            const name = document.createElement('strong');
-            name.textContent = user.name || user.user_tag;
-            const preview = document.createElement('span');
-            preview.textContent = chat ? (chat.last_message ? this.messageText(chat.last_message) : 'Начните переписку') : `@${user.user_tag}`;
-            copy.append(name, preview);
-            button.append(this.avatar(user), copy);
-            if (chat?.last_message) {
-                const time = document.createElement('time');
-                time.className = 'chat-list-time';
-                time.dateTime = chat.last_message.created_at;
-                time.textContent = new Date(chat.last_message.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-                button.append(time);
-            }
-            list.append(button);
-        });
-        this.element.querySelector('#chatListStatus').textContent = entries.length ? '' : this.newChat
-            ? (query ? 'Пользователи не найдены' : 'Введите имя или логин пользователя')
-            : (query ? 'Чаты не найдены' : 'У вас пока нет чатов. Нажмите «Новый чат».');
+        const chats = this.chats.filter(({ participant }) =>
+            `${participant.name} ${participant.user_tag}`.toLocaleLowerCase().includes(query));
+        this.view.renderList(chats, this.selected?.chat_id, this.newChat, this.deletedMessages, users);
     }
 
     private onSearch = (): void => {
@@ -172,7 +129,7 @@ export class ChatPage {
         if (!query) { this.renderList([]); return; }
         this.element.querySelector('#chatListStatus').textContent = 'Ищем пользователей…';
         // Ждём паузу во вводе, чтобы не отправлять запрос на каждый символ.
-        this.searchTimer = setTimeout(() => { void this.searchUsers(query, version); }, 300);
+        this.searchTimer = setTimeout(() => { this.searchUsers(query, version); }, 300);
     };
 
     private async searchUsers(query: string, version: number): Promise<void> {
@@ -192,35 +149,13 @@ export class ChatPage {
         const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
         if (!target) return;
         if (target.dataset.action === 'message-menu') {
-            const menu = target.parentElement?.querySelector<HTMLElement>(
-                '.chat-message-menu-list'
-            );
-
-            const shouldOpen = Boolean(menu?.hidden);
-
-            this.element.querySelectorAll<HTMLElement>(
-                '.chat-message-menu-list'
-            ).forEach(item => {
-                item.hidden = true;
-            });
-
-            this.element.querySelectorAll<HTMLButtonElement>(
-                '.chat-message-menu-toggle'
-            ).forEach(item => {
-                item.setAttribute('aria-expanded', 'false');
-            });
-
-            if (menu && shouldOpen) {
-                menu.hidden = false;
-                target.setAttribute('aria-expanded', 'true');
-            }
-
+            this.view.toggleMessageMenu(target);
             return;
         }
         if (target.dataset.chat) {
             const chat = this.chats.find((item) => item.chat_id === Number(target.dataset.chat));
             if (chat) this.select(chat);
-        } else if (target.dataset.user) void this.openUser(Number(target.dataset.user));
+        } else if (target.dataset.user) this.openUser(Number(target.dataset.user));
         else if (target.dataset.reply) {
             this.replyId = Number(target.dataset.reply);
             this.renderReply();
@@ -235,27 +170,20 @@ export class ChatPage {
             const messageId = this.pendingDeleteId;
             this.pendingDeleteId = null;
             this.element.querySelector<HTMLDialogElement>('#chatDeleteDialog').close();
-            if (messageId !== null) void this.removeMessage(messageId);
-        } else if (target.dataset.action === 'older') void this.loadOlder();
+            if (messageId !== null) this.removeMessage(messageId);
+        } else if (target.dataset.action === 'older') this.loadOlder();
         else if (target.dataset.action === 'cancel-reply') { this.replyId = null; this.renderReply(); }
         else if (target.dataset.action === 'back') {
             this.historyVersion++;
             this.conversationVersion++;
-            this.socket?.close();
-            this.socket = null;
+            this.socket.disconnect();
             this.selected = null;
             this.replyId = null;
-            this.element.classList.remove('chat-page--selected');
-            this.element.querySelector('#chatHeading').hidden = true;
-            this.element.querySelector('#chatHistory').hidden = true;
-            this.element.querySelector('#chatForm').hidden = true;
-            this.element.querySelector('#chatEmpty').hidden = false;
+            this.view.setConversation(null);
             this.showError();
         } else if (target.dataset.action === 'new') {
             this.newChat = !this.newChat;
-            target.textContent = this.newChat ? 'К диалогам' : 'Новый чат';
-            this.element.querySelector<HTMLInputElement>('#chatSearch').value = '';
-            this.element.querySelector<HTMLInputElement>('#chatSearch').placeholder = this.newChat ? 'Имя или логин пользователя' : 'Поиск чатов';
+            this.view.setSearchMode(this.newChat);
             this.onSearch();
             this.element.querySelector('#chatSearch').focus();
         }
@@ -272,9 +200,7 @@ export class ChatPage {
             this.newChat = false;
             clearTimeout(this.searchTimer);
             this.searchVersion++;
-            this.element.querySelector('[data-action="new"]').textContent = 'Новый чат';
-            this.element.querySelector<HTMLInputElement>('#chatSearch').value = '';
-            this.element.querySelector<HTMLInputElement>('#chatSearch').placeholder = 'Поиск чатов';
+            this.view.setSearchMode(false);
             this.renderList();
             this.select(chat);
         } catch (error: unknown) { this.showError(error); }
@@ -284,8 +210,7 @@ export class ChatPage {
     /** Сбрасывает состояние переписки и загружает выбранный диалог. */
     private select(chat: Chat): void {
         if (this.selected?.chat_id === chat.chat_id) return;
-        this.socket?.close();
-        this.socket = null;
+        this.socket.disconnect();
         this.conversationVersion++;
         this.hasOlder = false;
         this.historyLoaded = false;
@@ -298,21 +223,13 @@ export class ChatPage {
         this.replyId = null;
         this.historyVersion++;
         this.element.querySelector<HTMLTextAreaElement>('#chatText').value = '';
-        this.updateComposer();
-        this.element.classList.add('chat-page--selected');
-        this.element.querySelector('#chatEmpty').hidden = true;
-        this.element.querySelector('#chatHeading').hidden = false;
-        this.element.querySelector('#chatHistory').hidden = false;
-        this.element.querySelector('#chatForm').hidden = false;
-        const link = this.element.querySelector<HTMLAnchorElement>('#chatParticipant');
-        link.href = `/profile/${chat.participant.user_id}`;
-        link.replaceChildren(this.avatar(chat.participant), document.createTextNode(chat.participant.name || chat.participant.user_tag));
-        this.element.querySelector('#chatHistory').textContent = 'Загружаем сообщения…';
+        this.view.updateComposer(this.sending);
+        this.view.setConversation(chat.participant);
         this.renderReply();
         if (!this.newChat) this.renderList();
         this.showError();
         this.connectSocket(chat.chat_id);
-        void this.loadHistory(true).catch((error: unknown) => this.showError(error));
+        this.loadHistory(true).catch((error: unknown) => this.showError(error));
     }
 
     /** Синхронизирует историю, догружая сообщения, пропущенные между обновлениями. */
@@ -322,30 +239,20 @@ export class ChatPage {
         const version = ++this.historyVersion;
         const latestKnownId = this.syncedThroughId;
         const wasLoaded = this.historyLoaded;
-        const openSocket = this.socket?.readyState === WebSocket.OPEN ? this.socket : null;
+        const openSocket = this.socket.connection;
         // После переподключения сверяем также старые страницы. Без сокета делаем это раз в минуту.
         const syncLoadedRange = openSocket !== this.historySocket || (!openSocket && Date.now() - this.lastFullSync >= 60_000);
         const oldestToCheck = syncLoadedRange ? this.messages[0]?.message_id ?? latestKnownId : latestKnownId;
-        let messages: ChatMessage[];
-        let newestId: number;
+        const isCurrent = () => !this.isDestroyed && this.selected?.chat_id === chatId && version === this.historyVersion;
+        let result: Awaited<ReturnType<typeof syncChatHistory>>;
         try {
-            messages = await fetchChatMessages(chatId, this.controller.signal);
-            newestId = messages.at(-1)?.message_id ?? latestKnownId;
-            let page = messages;
-            // После долгого разрыва между последним известным сообщением и новой
-            // страницей может быть больше 50 сообщений. Заполняем этот промежуток.
-            while (wasLoaded && page.length === CHAT_PAGE_SIZE
-                && page[0].message_id > oldestToCheck) {
-                if (this.isDestroyed || this.selected?.chat_id !== chatId || version !== this.historyVersion) return;
-                page = await fetchChatMessages(chatId, this.controller.signal, page[0].message_id);
-                messages = [...page, ...messages];
-            }
+            result = await syncChatHistory(chatId, { latestKnownId, oldestToCheck, wasLoaded }, this.controller.signal, isCurrent);
         } catch (error: unknown) {
-            if (this.selected?.chat_id === chatId && version === this.historyVersion) this.showError(error);
+            if (isCurrent()) this.showError(error);
             return;
         }
-        // Ответ старого запроса не должен заменить другой диалог или результат отправки.
-        if (this.isDestroyed || this.selected?.chat_id !== chatId || version !== this.historyVersion) return;
+        if (!result || !isCurrent()) return;
+        const { messages, newestId } = result;
         const history = this.element.querySelector('#chatHistory');
         const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
         const initial = !this.historyLoaded;
@@ -354,7 +261,7 @@ export class ChatPage {
         this.historySocket = openSocket;
         if (initial || syncLoadedRange) this.lastFullSync = Date.now();
         this.syncedThroughId = Math.max(latestKnownId, newestId);
-        const merged = this.mergeMessages(this.messages, messages);
+        const merged = mergeChatMessages(this.messages, messages, this.deletedMessages);
         const changed = JSON.stringify(this.messages) !== JSON.stringify(merged);
         this.messages = merged;
         if (changed || forceScroll || initial) this.renderMessages();
@@ -363,121 +270,13 @@ export class ChatPage {
         this.showError();
     }
 
-    private messageText(message: ChatMessage): string {
-        return message.deleted_at || this.deletedMessages.has(message.message_id) ? 'Сообщение удалено' : message.body;
-    }
-
     private renderMessages(): void {
-        const history = this.element.querySelector('#chatHistory');
-        const scrollTop = history.scrollTop;
-        history.replaceChildren();
-        if (!this.messages.length) {
-            return;
-        }
-        if (this.hasOlder) {
-            const older = document.createElement('button');
-            older.type = 'button';
-            older.dataset.action = 'older';
-            older.textContent = this.loadingOlder ? 'Загружаем…' : 'Загрузить предыдущие сообщения';
-            older.disabled = this.loadingOlder;
-            history.append(older);
-        }
-        let previousDate = '';
-        this.messages.forEach((message) => {
-            const date = new Date(message.created_at);
-            const label = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-            if (label !== previousDate) {
-                const divider = document.createElement('p');
-                divider.className = 'chat-date';
-                divider.textContent = label;
-                history.append(divider);
-                previousDate = label;
-            }
-            const own = message.author_id === this.userId;
-            const article = document.createElement('article');
-            article.className = `chat-message${own ? ' chat-message--own' : ''}`;
-            article.setAttribute('aria-label', own ? 'Ваше сообщение' : 'Сообщение собеседника');
-            if (message.related_to && !message.deleted_at) {
-                const quote = document.createElement('blockquote');
-                const original = this.messages.find((item) => item.message_id === message.related_to);
-                quote.textContent = original ? this.messageText(original) : 'Сообщение недоступно';
-                article.append(quote);
-            }
-
-            const topLine = document.createElement('div');
-            topLine.className = 'chat-message-topline';
-
-            const text = document.createElement('p');
-            text.className = 'chat-message-text';
-            text.textContent = this.messageText(message);
-
-            const time = document.createElement('time');
-            time.className = 'chat-message-time';
-            time.dateTime = message.created_at;
-            time.textContent = date.toLocaleTimeString('ru-RU', {
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-
-            topLine.append(text, time);
-            article.append(topLine);
-
-            if (!message.deleted_at) {
-                const menuWrapper = document.createElement('div');
-                menuWrapper.className = 'chat-message-menu';
-
-                const toggle = document.createElement('button');
-                toggle.type = 'button';
-                toggle.className = 'chat-message-menu-toggle';
-                toggle.dataset.action = 'message-menu';
-                toggle.setAttribute('aria-label', 'Действия с сообщением');
-                toggle.setAttribute('aria-expanded', 'false');
-                toggle.textContent = '⋯';
-
-                const menu = document.createElement('div');
-                menu.className = 'chat-message-menu-list';
-                menu.hidden = true;
-
-                const reply = document.createElement('button');
-                reply.type = 'button';
-                reply.textContent = 'Ответить';
-                reply.dataset.reply = String(message.message_id);
-                menu.append(reply);
-
-                if (own) {
-                    const remove = document.createElement('button');
-                    remove.type = 'button';
-                    remove.textContent = 'Удалить';
-                    remove.title = 'Удалить для обоих участников';
-                    remove.dataset.delete = String(message.message_id);
-                    menu.append(remove);
-                }
-
-                menuWrapper.append(toggle, menu);
-                article.append(menuWrapper);
-            }
-
-            history.append(article);
-        });
-        history.scrollTop = scrollTop;
+        this.view.renderMessages(this.messages, this.userId, this.hasOlder, this.loadingOlder, this.deletedMessages);
     }
 
     private renderReply(): void {
         if (this.replyId !== null && this.deletedMessages.has(this.replyId)) this.replyId = null;
-        this.element.querySelector('#chatReply').hidden = this.replyId === null;
-        const message = this.messages.find((item) => item.message_id === this.replyId);
-        this.element.querySelector('#chatReplyText').textContent = message ? `Ответ: ${this.messageText(message)}` : '';
-    }
-
-    private updateComposer(): void {
-        const input = this.element.querySelector<HTMLTextAreaElement>('#chatText');
-        // Считаем кодовые точки Unicode, как сервер, включая символы вне базовой плоскости.
-        const length = Array.from(input.value.trim()).length;
-        const tooLong = length > 4000;
-        this.element.querySelector('#chatLength').textContent = `${length} / 4000`;
-        this.element.querySelector('#chatLengthError').hidden = !tooLong;
-        input.setAttribute('aria-invalid', String(tooLong));
-        this.element.querySelector<HTMLButtonElement>('#chatSend').disabled = this.sending || !length || tooLong;
+        this.view.renderReply(this.messages, this.replyId, this.deletedMessages);
     }
 
     /** Отправляет сообщение и очищает черновик, если пользователь не сменил диалог. */
@@ -485,8 +284,8 @@ export class ChatPage {
         const input = this.element.querySelector<HTMLTextAreaElement>('#chatText');
         const text = input.value.trim();
         const chatId = this.selected?.chat_id;
-        this.updateComposer();
-        if (!chatId || !text || Array.from(text).length > 4000 || this.sending) return;
+        this.view.updateComposer(this.sending);
+        if (!chatId || !text || getMessageLength(text) > CHAT_MESSAGE_LIMIT || this.sending) return;
         const version = this.conversationVersion;
         const draft = input.value;
         const replyId = this.replyId;
@@ -507,7 +306,7 @@ export class ChatPage {
                 }
                 this.renderReply();
                 this.historyVersion++;
-                this.messages = this.mergeMessages(this.messages, [message]);
+                this.messages = mergeChatMessages(this.messages, [message], this.deletedMessages);
                 this.renderMessages();
                 const history = this.element.querySelector('#chatHistory');
                 history.scrollTop = history.scrollHeight;
@@ -519,8 +318,8 @@ export class ChatPage {
             this.sending = false;
             if (!this.isDestroyed) {
                 input.readOnly = false;
-                this.updateComposer();
-                if (sent) void this.refresh();
+                this.view.updateComposer(this.sending);
+                if (sent) this.refresh();
             }
         }
     }
@@ -537,7 +336,7 @@ export class ChatPage {
             this.historyVersion++;
             this.markDeleted(messageId);
             this.showError();
-            void this.refresh();
+            this.refresh();
         } catch (error: unknown) {
             if (version === this.conversationVersion) this.showError(error);
         }
@@ -545,23 +344,10 @@ export class ChatPage {
 
     private markDeleted(messageId: number, deletedAt = new Date().toISOString()): void {
         this.deletedMessages.set(messageId, deletedAt);
-        this.messages = this.mergeMessages(this.messages, []);
+        this.messages = mergeChatMessages(this.messages, [], this.deletedMessages);
         this.renderMessages();
         this.renderReply();
         if (!this.newChat) this.renderList();
-    }
-
-    private mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
-        for (const message of incoming) {
-            if (message.deleted_at) this.deletedMessages.set(message.message_id, message.deleted_at);
-        }
-        const merged = new Map([...current, ...incoming].map((message) => [message.message_id, message]));
-        // Запоздалый ответ HTTP или WS не должен восстанавливать уже удалённый текст.
-        return [...merged.values()].map((message) => {
-            const deletedAt = this.deletedMessages.get(message.message_id);
-            return deletedAt ? { ...message, body: '', deleted_at: deletedAt } : message;
-        })
-            .sort((a, b) => a.message_id - b.message_id);
     }
 
     /** Подгружает предыдущую страницу истории, сохраняя положение прокрутки. */
@@ -579,7 +365,7 @@ export class ChatPage {
             const height = history.scrollHeight;
             const top = history.scrollTop;
             this.hasOlder = messages.length === CHAT_PAGE_SIZE;
-            this.messages = this.mergeMessages(this.messages, messages);
+            this.messages = mergeChatMessages(this.messages, messages, this.deletedMessages);
             this.loadingOlder = false;
             this.renderMessages();
             // Компенсируем высоту добавленных сверху сообщений.
@@ -595,33 +381,25 @@ export class ChatPage {
         }
     }
 
-    /** Подключает события WebSocket только для текущего диалога. */
     private connectSocket(chatId: number): void {
-        const socket = openChatSocket(chatId);
-        this.socket = socket;
-        socket.addEventListener('message', (event) => {
-            if (this.isDestroyed || this.socket !== socket || this.selected?.chat_id !== chatId) return;
-            try {
-                const payload = JSON.parse(event.data);
-                if (payload.type === 'error' && typeof payload.error === 'string') {
-                    this.showError(payload.error);
-                } else if (payload.type === 'message_deleted' && payload.chat_id === chatId
-                    && Number.isSafeInteger(payload.message_id) && payload.message_id > 0) {
-                    this.markDeleted(payload.message_id, typeof payload.deleted_at === 'string' ? payload.deleted_at : undefined);
-                    void this.refresh();
-                } else if (payload.type === 'message' && payload.message?.chat_id === chatId
-                    && Number.isSafeInteger(payload.message.message_id) && typeof payload.message.body === 'string') {
-                    const history = this.element.querySelector('#chatHistory');
-                    const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
-                    this.messages = this.mergeMessages(this.messages, [payload.message]);
-                    this.renderMessages();
-                    this.renderReply();
-                    if (atBottom) history.scrollTop = history.scrollHeight;
-                    void this.refresh();
-                }
-            } catch { /* Повреждённое событие восполнит периодический HTTP-запрос. */ }
+        this.socket.connect(chatId, {
+            onOpen: () => { this.loadHistory().catch((error: unknown) => this.showError(error)); },
+            onMessage: (message) => {
+                const history = this.element.querySelector('#chatHistory');
+                const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
+                this.messages = mergeChatMessages(this.messages, [message], this.deletedMessages);
+                this.renderMessages();
+                this.renderReply();
+                if (atBottom) history.scrollTop = history.scrollHeight;
+                this.refresh();
+            },
+            onDelete: (messageId, deletedAt) => {
+                this.markDeleted(messageId, deletedAt);
+                this.refresh();
+            },
+            onError: (message) => this.showError(message),
+            onInvalidMessage: () => { this.refresh(); },
         });
-        socket.addEventListener('close', () => { if (this.socket === socket) this.socket = null; });
     }
 
     refreshHeader(): void { this.header?.refresh(); }
@@ -629,10 +407,8 @@ export class ChatPage {
     /** Останавливает таймеры, закрывает соединение и отменяет запросы и обработчики. */
     destroy(): void {
         this.isDestroyed = true;
-        clearInterval(this.timer);
         clearTimeout(this.searchTimer);
-        this.socket?.close();
-        this.socket = null;
+        this.socket.disconnect();
         this.controller.abort();
         this.header?.destroy();
         this.header = null;

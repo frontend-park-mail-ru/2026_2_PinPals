@@ -1,4 +1,4 @@
-<a class="board-card" href="/board/{{id}}" aria-label="Открыть доску {{title}}">
+<a class="board-card" href="{{href}}" {{#unless author}}aria-label="Открыть доску {{title}}"{{/unless}}>
     <div class="board-card-collage {{#if isSingleImage}}board-card-collage--single{{/if}}">
         {{#if isSingleImage}}
             <img class="board-card-single-image" src="{{firstImage}}" alt="{{title}}" loading="lazy">
@@ -29,8 +29,18 @@
         {{/if}}
     </div>
 
+    {{#if author}}
+    <div class="author-card-info">
+        <img src="{{author.avatar}}" alt="" loading="lazy">
+        <div>
+            <h2 class="board-card-title">{{title}}</h2>
+            <span>@{{author.tag}}</span>
+        </div>
+    </div>
+    {{else}}
     <div class="board-card-info">
         <h2 class="board-card-title">{{title}}</h2>
         {{#if pinsLabel}}<span class="board-card-count">{{pinsLabel}}</span>{{/if}}
     </div>
+    {{/if}}
 </a>

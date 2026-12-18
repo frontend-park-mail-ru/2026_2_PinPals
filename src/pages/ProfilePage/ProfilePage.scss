@@ -33,17 +33,13 @@
 }
 
 .profile-user-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  margin-right: 4px;
-}
-
-.profile-author-title {
-    overflow-wrap: anywhere;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin-right: 4px;
 }
 
 .profile-subscription {
@@ -93,13 +89,6 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     object-fit: contain;
 }
 
-.profile-user-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.25;
-}
-
 .profile-user-name {
     overflow: hidden;
     color: var(--color-text);
@@ -113,6 +102,7 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     color: var(--overlay-input);
     font-size: 12px;
     white-space: nowrap;
+    grid-area: followers;
 }
 
 .profile-toolbar {
@@ -143,6 +133,7 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
 
 .profile-tabs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
 }
@@ -246,7 +237,6 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     }
 
     .profile-title { font-size: 27px; }
-    .profile-user-card { min-width: 0; }
     .profile-pins-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .profile-boards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -309,30 +299,12 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     background: var(--color-search);
 }
 
-.profile-user-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-}
-
-.profile-user-info {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    min-width: 0;
-}
-
 .profile-author-title {
     font-size: 26px;
     line-height: 1.2;
-}
-
-.profile-user-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 7px;
+    overflow-wrap: anywhere;
+    grid-area: title;
+    margin: 0;
 }
 
 .profile-message-link {
@@ -363,22 +335,6 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     .profile-author-title {
         font-size: 21px;
     }
-
-    .profile-user-info {
-        column-gap: 8px;
-    }
-
-    .profile-user-actions {
-        gap: 5px;
-    }
-
-    .profile-heading-title-row {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 10px;
-    }
-
 }
 
 /* Шапка чужого профиля */
@@ -391,15 +347,8 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     align-items: center;
     column-gap: 16px;
     row-gap: 4px;
-}
-
-.profile-author-title {
-    grid-area: title;
-    margin: 0;
-}
-
-.profile-followers {
-    grid-area: followers;
+    min-width: 0;
+    line-height: 1.25;
 }
 
 .profile-user-actions {

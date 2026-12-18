@@ -1,17 +1,24 @@
 <div class="create-pin-page">
     <div class="create-pin-heading">
-        <a class="page-back-button" href="/profile/pins" data-router-back="/profile/pins" aria-label="Назад" title="Назад">
+        <a class="page-back-button" href="{{backUrl}}" {{#if useRouterBack}}data-router-back="{{backUrl}}"{{/if}} aria-label="Назад" title="Назад">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M19 12H5M11 6l-6 6 6 6"/>
             </svg>
         </a>
 
-        <h1 class="create-pin-title">Создание пина</h1>
+        <h1 class="create-pin-title">{{#if isEditing}}Редактирование пина{{else}}Создание пина{{/if}}</h1>
     </div>
 
     <main class="create-pin-main">
-        <form class="create-pin-form" id="createPinForm" novalidate>
+        {{#if isEditing}}
+        <p id="pinFormLoading" role="status">Загрузка пина…</p>
+        <p class="create-pin-error" id="pinFormLoadError" role="alert" hidden></p>
+        {{/if}}
+        <form class="create-pin-form" id="createPinForm" novalidate {{#if isEditing}}hidden{{/if}}>
             <div class="create-pin-upload-column">
+                {{#if isEditing}}
+                <img class="create-pin-preview create-pin-preview--existing" id="pinImagePreview" alt="Изображение пина" draggable="false">
+                {{else}}
                 <label class="create-pin-upload" id="pinUploadLabel" for="pinImageInput">
                     <input id="pinImageInput" class="create-pin-file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
                     <span class="create-pin-upload-placeholder" id="pinUploadPlaceholder">
@@ -24,6 +31,7 @@
                 </label>
                 <button class="create-pin-remove-image" id="removePinImage" type="button" hidden>Удалить изображение</button>
                 <p class="create-pin-field-error" id="pinImageError" role="alert"></p>
+                {{/if}}
             </div>
 
             <div class="create-pin-fields">
@@ -54,16 +62,18 @@
                     </div>
                 </div>
 
+                {{#unless isEditing}}
                 <div class="create-pin-field" hidden>
                     <label for="pinTagsInput">Выбрать теги</label>
                     <input id="pinTagsInput" name="tags" type="text" maxlength="500" placeholder="Добавьте название">
                     <span class="create-pin-hint">Несколько тегов можно разделить запятыми</span>
                 </div>
+                {{/unless}}
 
                 <p class="create-pin-error" id="createPinError" role="alert" hidden></p>
                 <div class="create-pin-actions">
-                    <button class="create-pin-submit" id="createPinSubmit" type="submit">Создать</button>
-                    <a class="create-pin-cancel" href="/profile/pins">Отмена</a>
+                    <button class="create-pin-submit" id="createPinSubmit" type="submit">{{#if isEditing}}Сохранить{{else}}Создать{{/if}}</button>
+                    <a class="create-pin-cancel" href="{{backUrl}}" {{#if isEditing}}{{#if useRouterBack}}data-router-back="{{backUrl}}"{{/if}}{{/if}}>Отмена</a>
                 </div>
             </div>
         </form>

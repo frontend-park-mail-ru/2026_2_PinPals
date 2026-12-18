@@ -3,7 +3,7 @@ import './LoginPage.scss';
 import '../pages.scss';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
-import { loginUser } from '../../api/user';
+import { signIn } from '../../data/auth';
 import template from './LoginPage.hbs';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
@@ -112,16 +112,11 @@ export class LoginPage {
         try {
             this.loginBtn.setDisabled(true);
 
-            const result = await loginUser(
+            await signIn(
                 this.loginInput.getValue(),
                 this.passInput.getValue()
             );
 
-            localStorage.setItem('isAuth', 'true');
-            localStorage.setItem('userName', result.user.name);
-            localStorage.setItem('userId', String(result.user.user_id));
-            localStorage.setItem('userTag', result.user.user_tag || '');
-            localStorage.setItem('userAvatarUrl', result.user.avatar_url || '');
 
             this.router.refreshHeader();
             this.router.navigateTo('/home');
