@@ -1,31 +1,15 @@
 import template from './Comment.hbs';
+import type { Comment } from '../../types/models';
 
-/**
- * Один комментарий под пином.
- */
-export class Comment {
-    author: string;
-    text: string;
-    element: HTMLElement | null;
-    /**
-     * @param {Object} comment
-     * @param {string} comment.author - Имя автора.
-     * @param {string} comment.text - Текст комментария.
-     */
-    constructor({ author, text }: { author: string; text: string }) {
-        this.author = author;
-        this.text = text;
-        /** @type {HTMLElement|null} */
-        this.element = null;
-    }
-
-    render(): HTMLElement {
-        const wrapper = document.createElement('div');
-        wrapper.innerHTML = template({
-            author: this.author,
-            text: this.text,
-        });
-        this.element = wrapper.firstElementChild as HTMLElement;
-        return this.element;
-    }
+export function renderComment(comment: Comment, userId: string | null, pinOwner: string) {
+    const mine = String(comment.author_id) === userId;
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = template({
+        ...comment,
+        name: comment.author_name || comment.author_tag || 'Пользователь',
+        canEdit: mine,
+        canDelete: mine || pinOwner === userId,
+        edited: comment.updated_at !== comment.created_at,
+    });
+    return wrapper.firstElementChild as HTMLElement;
 }

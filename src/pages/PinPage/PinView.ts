@@ -1,6 +1,5 @@
-import { Comment as CommentComponent } from '../../components/Comment/Comment';
 import type { DomRoot } from '../../types/dom';
-import type { Comment, LikeStatistics, Pin } from '../../types/models';
+import type { LikeStatistics, Pin } from '../../types/models';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl, resolveImageUrl } from '../../utils/images';
 
 export class PinView {
@@ -114,51 +113,6 @@ export class PinView {
         button.classList.toggle('is-active', Boolean(interactions.is_liked));
         button.querySelector('[data-like-count]').textContent = String(interactions.likes_count || 0);
         button.setAttribute('aria-pressed', String(Boolean(interactions.is_liked)));
-    }
-
-    /** Отрисовывает комментарии, полученные с сервера. */
-    renderComments(comments: Comment[]): void {
-        const list = this.element?.querySelector('#pinCommentsList');
-        if (!list) return;
-        list.replaceChildren();
-
-        comments.forEach((comment) => {
-            list.append(new CommentComponent({
-                author: comment.author || 'Пользователь',
-                text: comment.text || '',
-            }).render());
-        });
-        if (!comments.length) this.renderCommentsMessage('Оставьте первый комментарий', 0);
-        this.element.querySelector('#pinCommentsCount').textContent = String(comments.length);
-    }
-
-    /** Показывает сообщение под заголовком комментариев. */
-    renderCommentsMessage(message: string, commentCount: number): void {
-        const list = this.element?.querySelector('#pinCommentsList');
-        if (!list) return;
-        list.replaceChildren();
-        const state = document.createElement('p');
-        state.className = 'pin-comments-empty';
-        state.textContent = message;
-        list.append(state);
-        const count = this.element.querySelector('#pinCommentsCount');
-        if (count) count.textContent = String(commentCount);
-    }
-
-    /** Отключает отправку комментариев, если соответствующего API нет. */
-    setCommentComposerEnabled(enabled: boolean): void {
-        const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
-        if (input) {
-            input.disabled = !enabled;
-            input.placeholder = enabled ? 'Добавьте комментарий' : 'Комментарии пока недоступны';
-        }
-        this.updateCommentButton();
-    }
-
-    updateCommentButton(): void {
-        const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
-        const button = this.element?.querySelector<HTMLButtonElement>('#pinCommentForm button[type="submit"]');
-        if (input && button) button.disabled = input.disabled || !input.value.trim();
     }
 
     /** Показывает сообщение о результате действия. */

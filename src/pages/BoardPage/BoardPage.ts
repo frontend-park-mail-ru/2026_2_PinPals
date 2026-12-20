@@ -1,3 +1,4 @@
+import { openShareDialog } from '../../components/ShareDialog/ShareDialog';
 import { getUserId } from '../../data/session';
 
 import './BoardPage.scss';
@@ -82,6 +83,9 @@ export class BoardPage {
     }
 
     setupEvents() {
+        this.element.querySelector('#boardShare').addEventListener('click', () => {
+            openShareDialog(this.element, 'desk', Number(this.boardId), this.board.name);
+        });
         // Удаление пина с доски (делегирование)
         this.element.querySelector('#boardPinsGrid').addEventListener('click', (event: MouseEvent) => {
             const target = event.target;

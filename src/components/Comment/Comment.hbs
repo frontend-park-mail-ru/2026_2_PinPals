@@ -1,4 +1,9 @@
-<article class="pin-comment">
-    <strong>{{author}}</strong>
-    <p>{{text}}</p>
+<article class="pin-comment" data-comment-id="{{id}}">
+    <div class="pin-comment-header">
+        <strong>{{name}}</strong>
+        {{#if canEdit}}<button class="comment-link" type="button" data-action="edit">Изменить</button>{{/if}}
+        {{#if canDelete}}<button class="comment-link" type="button" data-action="delete">Удалить</button>{{/if}}
+    </div>
+    <p>{{body}}</p>
+    {{#if edited}}<small>Изменено</small>{{/if}}
 </article>

@@ -1,10 +1,11 @@
+import { minify } from 'rolldown/utils';
 import { defineConfig, loadEnv } from 'vite';
 import handlebarsPlugin from '@cpulvermacher/vite-plugin-handlebars';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createViteProxyConfig, resolveBackendTargets } from './proxy-routing.js';
+import { createViteProxyConfig, resolveBackendTarget } from './proxy-routing.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,7 +36,8 @@ function offlineServiceWorkerPlugin() {
     return {
         name: 'pickking-offline-service-worker',
         apply: 'build',
-        generateBundle(_options, bundle) {
+        enforce: 'post',
+        async generateBundle(_options, bundle) {
             const builtFiles = Object.keys(bundle)
                 .filter((fileName) => fileName !== 'sw.js')
                 .map((fileName) => `/${fileName}`);
@@ -53,12 +55,15 @@ function offlineServiceWorkerPlugin() {
                 this.error(`Service Worker: marker ${precacheMarker} должен встречаться ровно один раз.`);
             }
 
-            // Имена Vite-чанков уже содержат content hash. Хэш списка URL
-            // меняет имя кэша при изменении набора ресурсов новой сборки.
-            const cacheHash = createHash('sha256')
+            // У файлов из public имена постоянные, поэтому учитываем и их содержимое.
+            const hash = createHash('sha256')
                 .update(JSON.stringify([...precacheFiles].sort()))
-                .digest('hex')
-                .slice(0, 12);
+                .update(workerTemplate)
+                .update(readFileSync(path.join(__dirname, 'index.html')));
+            for (const file of publicFiles) {
+                hash.update(readFileSync(path.join(__dirname, 'public', file)));
+            }
+            const cacheHash = hash.digest('hex').slice(0, 12);
             const cacheName = `pickking-app-${cacheHash}`;
             const workerSource = workerTemplate
                 .replace(cacheMarker, JSON.stringify(cacheName))
@@ -68,7 +73,7 @@ function offlineServiceWorkerPlugin() {
                 this.error('Service Worker: не удалось подставить все build-маркеры.');
             }
 
-            this.emitFile({ type: 'asset', fileName: 'sw.js', source: workerSource });
+            this.emitFile({ type: 'asset', fileName: 'sw.js', source: (await minify('sw.js', workerSource)).code });
         },
     };
 }
@@ -102,7 +107,7 @@ function babelTypeScriptPlugin() {
 
 export default defineConfig(({ mode }) => {
     const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
-    const backendTargets = resolveBackendTargets(env);
+    const backendTarget = resolveBackendTarget(env);
 
     return {
         plugins: [
@@ -113,8 +118,9 @@ export default defineConfig(({ mode }) => {
         server: {
             port: 3000,
             strictPort: true,
-            proxy: createViteProxyConfig(backendTargets),
+            proxy: createViteProxyConfig(backendTarget),
         },
+        preview: { proxy: createViteProxyConfig(backendTarget) },
         css: {
             preprocessorOptions: {
                 scss: {
@@ -124,6 +130,8 @@ export default defineConfig(({ mode }) => {
         },
         build: {
             outDir: 'dist',
+            minify: true,
+            cssMinify: true,
             cssCodeSplit: false,
             target: 'es2022',
         },

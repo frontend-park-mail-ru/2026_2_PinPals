@@ -391,7 +391,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 150px;
+    max-height: 260px;
     margin-bottom: 10px;
     overflow-y: auto;
 }
@@ -400,6 +400,27 @@
     padding: 7px 10px;
     border-radius: 12px;
     background: #f7f6f2;
+}
+
+.pin-comment-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    strong { margin-right: auto; }
+}
+
+.pin-comment--selected { background: var(--color-search); }
+.pin-comment-form[hidden] { display: none; }
+.comment-link, .comment-login {
+    background: none;
+    border: 0;
+    color: var(--color-text);
+    cursor: pointer;
+    padding: 4px 0;
+    font: 500 13px var(--font-main);
+
+    &:hover { text-decoration: underline; }
 }
 
 .pin-comment strong {
@@ -412,6 +433,7 @@
 }
 
 .pin-comment p {
+    white-space: pre-wrap;
     margin: 0;
     font-size: 14px;
     overflow-wrap: anywhere;

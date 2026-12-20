@@ -1,5 +1,6 @@
 import type { Chat, ChatMessage, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
+import { hasUnread } from '../../data/chatInbox';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
 import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
 
@@ -75,6 +76,10 @@ export class ChatView {
             button.className = 'chat-list-item';
             if (chat) {
                 button.dataset.chat = String(chat.chat_id);
+                if (hasUnread(chat)) {
+                    button.setAttribute('data-unread', '');
+                    button.setAttribute('aria-description', 'Есть непрочитанные сообщения');
+                }
                 button.setAttribute('aria-current', String(selectedChatId === chat.chat_id));
             } else button.dataset.user = String(user.user_id);
             const copy = document.createElement('span');

@@ -22,6 +22,7 @@ export function saveSession(user: User): void {
     localStorage.setItem('isAuth', 'true');
     localStorage.setItem('userId', String(user.user_id));
     updateSessionProfile(user);
+    window.dispatchEvent(new Event('app:session-changed'));
 }
 
 export function updateSessionProfile(user: User): void {
@@ -32,4 +33,5 @@ export function updateSessionProfile(user: User): void {
 
 export function clearSession(): void {
     sessionKeys.forEach((key) => localStorage.removeItem(key));
+    window.dispatchEvent(new Event('app:session-changed'));
 }

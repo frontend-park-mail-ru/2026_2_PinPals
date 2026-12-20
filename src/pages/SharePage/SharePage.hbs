@@ -1,0 +1,12 @@
+<main class="share-card">
+    {{#if message}}
+        <p role="status">{{message}}</p>
+        {{#if error}}<a href="/home">На главную</a>{{/if}}
+    {{else}}
+        {{#if image}}<img src="{{image}}" alt="{{title}}" referrerpolicy="no-referrer">{{/if}}
+        <h1>{{title}}</h1>
+        <strong>{{owner}}</strong>
+        <p>{{description}}</p>
+        <a class="btn btn-first" href="{{href}}">{{action}}</a>
+    {{/if}}
+</main>

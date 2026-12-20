@@ -1,3 +1,4 @@
+import { SharePage } from './pages/SharePage/SharePage';
 import { SearchPage } from './pages/SearchPage/SearchPage';
 import { SignUpPage } from './pages/SignUpPage/SignUpPage';
 import { LoginPage } from './pages/LoginPage/LoginPage';
@@ -35,6 +36,12 @@ export type AppRoute = {
 };
 
 export const routes: AppRoute[] = [
+    {
+        pattern: /^\/share\/([a-zA-Z0-9_-]+)\/?$/,
+        pages: (match, { router }) => [
+            { key: `share:${match[1]}`, instance: new SharePage(match[1], router) },
+        ],
+    },
     {
         pattern: /^\/search\/?$/,
         pages: (_, { router }) => [{ key: 'search', instance: new SearchPage(router) }],

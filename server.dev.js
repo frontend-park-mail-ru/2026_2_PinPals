@@ -1,3 +1,4 @@
+import { registerSocial } from './scripts/mock-social.js';
 import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { mkdir, writeFile, unlink } from 'node:fs/promises';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const app = express();
+export const app = express();
 
 // Мок API использует отдельный порт: переменная PORT принадлежит frontend/server.js.
 const PORT = Number(process.env.MOCK_API_PORT) || 3001;
@@ -50,7 +51,6 @@ const pins = new Map();
 const desks = new Map();
 const savedPins = new Map();
 const likedPins = new Map();
-const comments = new Map();
 const chats = new Map();
 const chatMessages = new Map();
 let nextChatId = 1;
@@ -59,7 +59,6 @@ let nextMessageId = 1;
 let nextUserId = 2;
 let nextPinId = 31;
 let nextDeskId = 7;
-let nextCommentId = 1;
 
 const demoUser = {
     user_id: 1,
@@ -438,6 +437,8 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '2mb', strict: true }));
 
+const social = registerSocial(app, { pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf });
+
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
 // -----------------------------------------------------------------------------
@@ -554,6 +555,7 @@ app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, require
     if (authorId === req.user.user_id) return res.status(400).json({ error: 'некорректные данные подписки' });
     if (!usersById.has(authorId)) return res.status(404).json({ error: 'пользователь не найден' });
     getSet(subscriptions, req.user.user_id).add(authorId);
+    social.notify(authorId, req.user, 'follow', req.user.user_id);
     return res.sendStatus(204);
 });
 
@@ -561,6 +563,7 @@ app.delete('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requi
     const authorId = validId(req.params.userID);
     if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
     if (!getSet(subscriptions, req.user.user_id).delete(authorId)) return res.status(404).json({ error: 'подписка не найдена' });
+    social.removeNotice(authorId, req.user, 'follow', req.user.user_id);
     return res.sendStatus(204);
 });
 
@@ -985,7 +988,6 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
     for (const desk of desks.values()) desk.pin_ids = desk.pin_ids.filter((id) => Number(id) !== pinId);
     for (const userPins of savedPins.values()) userPins.delete(pinId);
     likedPins.delete(pinId);
-    comments.delete(pinId);
 
     // Загруженный пользователем файл больше не нужен. Удаляем его только
     // внутри UPLOAD_DIR; внешние Unsplash URL и прочие пути не затрагиваем.
@@ -1020,6 +1022,7 @@ app.post('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser
     if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
     const likes = getSet(likedPins, pinId);
     likes.add(req.user.user_id);
+    social.notify(pins.get(pinId).creator_id, req.user, 'pin_like', pinId);
     return res.status(200).json({ likes_count: likes.size, liked_by_me: true });
 });
 
@@ -1029,6 +1032,7 @@ app.delete('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUs
     if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
     const likes = getSet(likedPins, pinId);
     likes.delete(req.user.user_id);
+    social.removeNotice(pins.get(pinId).creator_id, req.user, 'pin_like', pinId);
     return res.status(200).json({ likes_count: likes.size, liked_by_me: false });
 });
 
@@ -1044,33 +1048,6 @@ app.get('/api/v1/users/:userID/saved-pins', requireAuth, requireActiveUser, (req
     return res.status(200).json({ pins: userPins });
 });
 
-// Не входит в спецификацию v1: dev-only endpoint комментариев для текущего UI.
-app.get('/api/v1/pins/:pinID/comments', (req, res) => {
-    const pinId = validId(req.params.pinID);
-    if (!pinId) return res.status(400).json({ error: 'invalid_id' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found' });
-    return res.status(200).json({ comments: comments.get(pinId) || [] });
-});
-
-app.post('/api/v1/pins/:pinID/comments', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
-    const pinId = validId(req.params.pinID);
-    if (!pinId) return res.status(400).json({ error: 'invalid_id' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found' });
-    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
-    if (!text) return validationError(res, { text: 'required' });
-    const comment = {
-        comment_id: nextCommentId++,
-        author: req.user.name || req.user.user_tag,
-        text,
-        created_at: new Date().toISOString(),
-    };
-    const list = comments.get(pinId) || [];
-    list.push(comment);
-    comments.set(pinId, list);
-    return res.status(201).json({ comment });
-});
-
-// -----------------------------------------------------------------------------
 // Desks — соответствует PR #62.
 // -----------------------------------------------------------------------------
 app.get('/api/v1/users/:userID/desks', (req, res) => {
@@ -1355,8 +1332,10 @@ app.use((error, req, res, _next) => {
     return res.status(500).json({ error: 'internal_server_error', message: 'Внутренняя ошибка dev API.' });
 });
 
-app.listen(PORT, () => {
-    console.log(`[dev api] Mock API: http://localhost:${PORT}`);
-    console.log('[dev api] Demo account: demo / DemoPass123');
-    console.log(`[dev api] Uploaded images: ${UPLOAD_DIR}`);
-});
+if (process.argv[1] === __filename) {
+    app.listen(PORT, () => {
+        console.log(`[dev api] Mock API: http://localhost:${PORT}`);
+        console.log('[dev api] Demo account: demo / DemoPass123');
+        console.log(`[dev api] Uploaded images: ${UPLOAD_DIR}`);
+    });
+}

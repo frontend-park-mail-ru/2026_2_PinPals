@@ -5,7 +5,7 @@ const PRECACHE_URLS = '__PICKKING_PRECACHE_URLS__';
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(PRECACHE_URLS))
+            .then((cache) => cache.addAll(PRECACHE_URLS.map(url => new Request(url, { cache: 'reload' }))))
             .then(() => self.skipWaiting())
     );
 });
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
 
     // Не сохраняем API и пользовательские загрузки: там могут быть личные данные.
     if (request.method !== 'GET' || url.origin !== self.location.origin
-        || url.pathname.startsWith('/api/') || url.pathname.startsWith('/images/')) {
+        || url.pathname.startsWith('/share/') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/images/')) {
         return;
     }
 

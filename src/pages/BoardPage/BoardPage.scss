@@ -68,7 +68,8 @@
 .board-actions {
     display: flex;
     flex-direction: row;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    max-width: 70%;
     align-items: center;
     justify-content: flex-end;
     flex-wrap: wrap;
@@ -178,6 +179,7 @@
     .board-title { font-size: 24px; }
     .board-visibility, .board-pins-count { font-size: 14px; }
     .board-actions {
+        max-width: none;
         flex-direction: row;
         flex-wrap: wrap;
         width: 100%;

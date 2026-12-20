@@ -23,20 +23,20 @@ export class BoardView {
 
     renderBoard(board: Desk & { pins: Pin[] }, isOwner: boolean): void {
         const { pins } = board;
-              this.element.querySelector('#boardTitle').textContent = board.name || 'Без названия';
-              this.element.querySelector('#boardVisibility').textContent = getVisibilityLabel(board.entry_status);
-              this.element.querySelector('#boardPinsCount').textContent = formatCount(pins.length || board.pins_count || 0, ['пин', 'пина', 'пинов']);
-              this.element.querySelector('#boardDescription').textContent = board.description || '';
+        this.element.querySelector('#boardTitle').textContent = board.name || 'Без названия';
+        this.element.querySelector('#boardVisibility').textContent = getVisibilityLabel(board.entry_status);
+        this.element.querySelector('#boardPinsCount').textContent = formatCount(pins.length || board.pins_count || 0, ['пин', 'пина', 'пинов']);
+        this.element.querySelector('#boardDescription').textContent = board.description || '';
 
+        this.element.querySelector('#boardShare').hidden = board.entry_status !== 0;
+        this.element.querySelector('#boardDelete').hidden = !isOwner;
+        this.element.querySelector('#boardAddPins').hidden = !isOwner;
+        this.element.querySelector('#boardEdit').hidden = !isOwner;
 
-              this.element.querySelector('#boardDelete').hidden = !isOwner;
-              this.element.querySelector('#boardAddPins').hidden = !isOwner;
-              this.element.querySelector('#boardEdit').hidden = !isOwner;
-
-              this.renderPins(pins, isOwner);
-              if (!pins.length && isOwner) {
-                  this.element.querySelector('#boardMessage').append(createLink('pin', board.desk_id));
-              }
+        this.renderPins(pins, isOwner);
+        if (!pins.length && isOwner) {
+            this.element.querySelector('#boardMessage').append(createLink('pin', board.desk_id));
+        }
     }
 
     private renderPins(pins: Pin[], isOwner: boolean): void {

@@ -1,0 +1,17 @@
+.share-page {
+    padding: calc(var(--header-height) + 24px) 16px 24px;
+    text-align: center;
+    color: var(--color-text);
+    font: 16px/1.4 var(--font-main);
+}
+
+.share-card {
+    max-width: 540px;
+    margin: auto;
+    overflow-wrap: anywhere;
+
+    img { max-height: 52dvh; max-width: 100%; border-radius: 20px; }
+    h1 { font-size: 26px; margin: 12px 0 4px; }
+    a:not(.btn) { color: inherit; }
+    .btn { display: inline-grid; place-items: center; width: auto; padding: 0 24px; text-decoration: none; }
+}

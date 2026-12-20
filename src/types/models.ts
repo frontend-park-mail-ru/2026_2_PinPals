@@ -67,10 +67,49 @@ export interface Desk {
 }
 
 export interface Comment {
-    comment_id?: number | string;
-    author: string;
-    text: string;
-    created_at?: string;
+    id: number;
+    pin_id: number;
+    author_id: number;
+    author_name: string;
+    author_tag: string;
+    body: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AppNotification {
+    id: number;
+    type: 'pin_like' | 'pin_comment' | 'follow';
+    resource_type?: string;
+    resource_id?: number;
+    comment_id?: number;
+    actor_id?: number;
+    actor_name?: string;
+    actor_tag?: string;
+    created_at: string;
+    read_at?: string;
+}
+
+export interface Share {
+    id: number;
+    resource_type: 'pin' | 'desk';
+    resource_id: number;
+    created_at: string;
+    expires_at?: string;
+    revoked_at?: string;
+}
+
+export interface ShareView {
+    share_id: number;
+    resource_type: Share['resource_type'];
+    resource_id: number;
+    title: string;
+    description?: string;
+    image_url?: string;
+    owner_id: number;
+    owner_name: string;
+    owner_tag: string;
+    created_at: string;
 }
 
 export interface LikeStatistics {

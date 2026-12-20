@@ -152,6 +152,15 @@ body:has(.chat-page) {
     }
 }
 
+.chat-list-item[data-unread]::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border-radius: 50%;
+    background: #608574;
+}
+
 .chat-list-time {
     font-size: 14px;
     flex-shrink: 0;

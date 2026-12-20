@@ -8,7 +8,9 @@ dist
 *.test
 *.out
 .env
-server.dev.js
+certs/
+*.pem
+*.key
 Dockerfile
 .dockerignore
 uploads/

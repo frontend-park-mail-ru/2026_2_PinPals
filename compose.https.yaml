@@ -1,0 +1,10 @@
+# Дополнение к docker-compose.yaml из репозитория Go.
+# FRONTEND_PATH — абсолютный путь к этому репозиторию.
+services:
+  nginx:
+    volumes:
+      - ${FRONTEND_PATH:?Set FRONTEND_PATH}/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${FRONTEND_PATH}/dist:/usr/share/nginx/html:ro
+      - ${TLS_CERTS_PATH:?Set TLS_CERTS_PATH}:/etc/nginx/certs:ro
+    ports:
+      - "443:443"

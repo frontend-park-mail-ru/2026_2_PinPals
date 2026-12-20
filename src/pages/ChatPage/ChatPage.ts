@@ -2,7 +2,8 @@ import { getUserId } from '../../data/session';
 import './ChatPage.scss';
 import template from './ChatPage.hbs';
 import { Header } from '../../components/Header/Header';
-import { CHAT_PAGE_SIZE, createChat, fetchChatMessages, fetchChats, sendChatMessage, searchChatUsers, deleteChatMessage } from '../../api/chat';
+import { CHAT_PAGE_SIZE, createChat, fetchChatMessages, sendChatMessage, searchChatUsers, deleteChatMessage } from '../../api/chat';
+import { markChatRead, refreshInbox } from '../../data/chatInbox';
 import { ChatSocket } from '../../api/chatSocket';
 import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
 import { mergeChatMessages, syncChatHistory } from '../../data/chatHistory';
@@ -58,6 +59,28 @@ export class ChatPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         const options = { signal: this.controller.signal };
+        window.addEventListener('chat:list', (event: CustomEvent<Chat[]>) => {
+            const chats = event.detail;
+            const changed = JSON.stringify(this.chats) !== JSON.stringify(chats);
+            this.chats = chats;
+            if (!this.newChat && (changed || !chats.length)) this.renderList();
+            const current = chats.find(chat => chat.chat_id === this.selected?.chat_id);
+            if (current && !this.loading && !this.sending && changed) void this.loadHistory();
+        }, options);
+        window.addEventListener('chat:read', () => {
+            if (!this.newChat) this.renderList();
+        }, options);
+        this.element.querySelector('#chatHistory').addEventListener('scroll', this.readVisible, options);
+        document.addEventListener('visibilitychange', this.readVisible, options);
+        window.addEventListener('resize', this.readVisible, options);
+        document.addEventListener('click', (event) => {
+            const toast = (event.target as Element).closest<HTMLAnchorElement>('.chat-toast');
+            if (toast && toast.href === location.href) {
+                const chat = this.chats.find(item => item.chat_id === Number(toast.dataset.chat));
+                if (chat) this.select(chat);
+                this.scrollToLatest();
+            }
+        }, options);
         this.element.addEventListener('click', this.onClick, options);
         this.element.querySelector('#chatDeleteDialog').addEventListener('close', () => {
             this.pendingDeleteId = null;
@@ -82,7 +105,10 @@ export class ChatPage {
     private async initialize(): Promise<void> {
         await this.refresh();
         if (this.isDestroyed) return;
-        const userId = Number(new URLSearchParams(location.search).get('user'));
+        const params = new URLSearchParams(location.search);
+        const chat = this.chats.find(item => item.chat_id === Number(params.get('chat')));
+        if (chat) return this.select(chat);
+        const userId = Number(params.get('user'));
         if (userId) await this.openUser(userId);
     }
 
@@ -97,11 +123,8 @@ export class ChatPage {
         if (this.loading || this.sending || this.isDestroyed) return;
         this.loading = true;
         try {
-            const chats = await fetchChats(this.controller.signal);
+            await refreshInbox();
             if (this.isDestroyed) return;
-            const changed = JSON.stringify(this.chats) !== JSON.stringify(chats);
-            this.chats = chats;
-            if (!this.newChat && (changed || !chats.length)) this.renderList();
             if (this.selected) {
                 await this.loadHistory();
             }
@@ -209,7 +232,7 @@ export class ChatPage {
 
     /** Сбрасывает состояние переписки и загружает выбранный диалог. */
     private select(chat: Chat): void {
-        if (this.selected?.chat_id === chat.chat_id) return;
+        if (this.selected?.chat_id === chat.chat_id) return this.scrollToLatest();
         this.socket.disconnect();
         this.conversationVersion++;
         this.hasOlder = false;
@@ -265,10 +288,25 @@ export class ChatPage {
         const changed = JSON.stringify(this.messages) !== JSON.stringify(merged);
         this.messages = merged;
         if (changed || forceScroll || initial) this.renderMessages();
-        if (forceScroll || atBottom) history.scrollTop = history.scrollHeight;
+        if (initial || forceScroll || atBottom) this.scrollToLatest();
         this.renderReply();
         this.showError();
     }
+
+    private scrollToLatest(): void {
+        const history = this.element.querySelector('#chatHistory');
+        history.scrollTop = history.scrollHeight;
+        this.readVisible();
+    }
+
+    private readVisible = (): void => {
+        const last = this.messages.at(-1);
+        if (document.hidden || !this.selected || !last || !this.historyLoaded) return;
+        const history = this.element.querySelector('#chatHistory');
+        if (history.clientHeight && history.scrollHeight - history.scrollTop - history.clientHeight < 4) {
+            markChatRead(last);
+        }
+    };
 
     private renderMessages(): void {
         this.view.renderMessages(this.messages, this.userId, this.hasOlder, this.loadingOlder, this.deletedMessages);
@@ -308,8 +346,7 @@ export class ChatPage {
                 this.historyVersion++;
                 this.messages = mergeChatMessages(this.messages, [message], this.deletedMessages);
                 this.renderMessages();
-                const history = this.element.querySelector('#chatHistory');
-                history.scrollTop = history.scrollHeight;
+                this.scrollToLatest();
                 this.showError();
             }
         } catch (error: unknown) {
@@ -390,7 +427,7 @@ export class ChatPage {
                 this.messages = mergeChatMessages(this.messages, [message], this.deletedMessages);
                 this.renderMessages();
                 this.renderReply();
-                if (atBottom) history.scrollTop = history.scrollHeight;
+                if (atBottom) this.scrollToLatest();
                 this.refresh();
             },
             onDelete: (messageId, deletedAt) => {
