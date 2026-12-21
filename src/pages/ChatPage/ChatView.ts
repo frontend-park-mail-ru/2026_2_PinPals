@@ -78,7 +78,8 @@ export class ChatView {
                 button.dataset.chat = String(chat.chat_id);
                 if (hasUnread(chat)) {
                     button.setAttribute('data-unread', '');
-                    button.setAttribute('aria-description', 'Есть непрочитанные сообщения');
+                    button.dataset.unread = String(chat.unread_count);
+                    button.setAttribute('aria-description', `Непрочитанных сообщений — ${chat.unread_count}`);
                 }
                 button.setAttribute('aria-current', String(selectedChatId === chat.chat_id));
             } else button.dataset.user = String(user.user_id);
@@ -87,14 +88,16 @@ export class ChatView {
             const name = document.createElement('strong');
             name.textContent = user.name || user.user_tag;
             const preview = document.createElement('span');
-            preview.textContent = chat ? (chat.last_message ? this.messageText(chat.last_message, deletedMessages) : 'Начните переписку') : `@${user.user_tag}`;
+            const lastMessage = chat?.last_message;
+            const previewMessage = lastMessage && !this.isDeleted(lastMessage, deletedMessages) ? lastMessage : undefined;
+            preview.textContent = chat ? (previewMessage?.body ?? 'Начните переписку') : `@${user.user_tag}`;
             copy.append(name, preview);
             button.append(this.avatar(user), copy);
-            if (chat?.last_message) {
+            if (previewMessage) {
                 const time = document.createElement('time');
                 time.className = 'chat-list-time';
-                time.dateTime = chat.last_message.created_at;
-                time.textContent = new Date(chat.last_message.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+                time.dateTime = previewMessage.created_at;
+                time.textContent = new Date(previewMessage.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
                 button.append(time);
             }
             list.append(button);
@@ -104,17 +107,14 @@ export class ChatView {
             : (query ? 'Чаты не найдены' : 'Начните разговор с кнопки «Новый чат»');
     }
 
-    private messageText(message: ChatMessage, deletedMessages: ReadonlyMap<number, string>): string {
-        return message.deleted_at || deletedMessages.has(message.message_id) ? 'Сообщение удалено' : message.body;
+    private isDeleted(message: ChatMessage, deletedMessages: ReadonlyMap<number, string>): boolean {
+        return Boolean(message.deleted_at) || deletedMessages.has(message.message_id);
     }
 
-    renderMessages(messages: ChatMessage[], userId: number, hasOlder: boolean, loadingOlder: boolean, deletedMessages: ReadonlyMap<number, string>): void {
+    renderMessages(messages: ChatMessage[], userId: number, hasOlder: boolean, loadingOlder: boolean, deletedMessages: ReadonlyMap<number, string>, unreadAfter?: number): void {
         const history = this.element.querySelector('#chatHistory');
         const scrollTop = history.scrollTop;
         history.replaceChildren();
-        if (!messages.length) {
-            return;
-        }
         if (hasOlder) {
             const older = document.createElement('button');
             older.type = 'button';
@@ -125,6 +125,7 @@ export class ChatView {
         }
         let previousDate = '';
         messages.forEach((message) => {
+            if (this.isDeleted(message, deletedMessages)) return;
             const date = new Date(message.created_at);
             const label = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
             if (label !== previousDate) {
@@ -135,13 +136,21 @@ export class ChatView {
                 previousDate = label;
             }
             const own = message.author_id === userId;
+            if (unreadAfter !== undefined && !own && message.message_id > unreadAfter) {
+                const divider = document.createElement('div');
+                divider.className = 'chat-unread-divider';
+                divider.textContent = 'Новые сообщения';
+                history.append(divider);
+                unreadAfter = undefined;
+            }
             const article = document.createElement('article');
             article.className = `chat-message${own ? ' chat-message--own' : ''}`;
             article.setAttribute('aria-label', own ? 'Ваше сообщение' : 'Сообщение собеседника');
-            if (message.related_to && !message.deleted_at) {
-                const quote = document.createElement('blockquote');
+            if (message.related_to) {
                 const original = messages.find((item) => item.message_id === message.related_to);
-                quote.textContent = original ? this.messageText(original, deletedMessages) : 'Сообщение недоступно';
+                const quote = document.createElement('blockquote');
+                const deleted = deletedMessages.has(message.related_to) || (original && this.isDeleted(original, deletedMessages));
+                quote.textContent = deleted ? 'Сообщение удалено' : (original?.body ?? 'Сообщение недоступно');
                 article.append(quote);
             }
 
@@ -150,7 +159,7 @@ export class ChatView {
 
             const text = document.createElement('p');
             text.className = 'chat-message-text';
-            text.textContent = this.messageText(message, deletedMessages);
+            text.textContent = message.body;
 
             const time = document.createElement('time');
             time.className = 'chat-message-time';
@@ -204,9 +213,10 @@ export class ChatView {
     }
 
     renderReply(messages: ChatMessage[], replyId: number | null, deletedMessages: ReadonlyMap<number, string>): void {
-        this.element.querySelector('#chatReply').hidden = replyId === null;
         const message = messages.find((item) => item.message_id === replyId);
-        this.element.querySelector('#chatReplyText').textContent = message ? `Ответ: ${this.messageText(message, deletedMessages)}` : '';
+        const visible = message && !this.isDeleted(message, deletedMessages);
+        this.element.querySelector('#chatReply').hidden = !visible;
+        this.element.querySelector('#chatReplyText').textContent = visible ? `Ответ: ${message.body}` : '';
     }
 
     updateComposer(sending: boolean): void {

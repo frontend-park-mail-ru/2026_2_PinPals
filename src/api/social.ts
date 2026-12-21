@@ -15,12 +15,15 @@ function fetchPage<T>(path: string, beforeId?: number) {
 }
 
 export function fetchComments(pinId: string, beforeId?: number) {
-    return fetchPage<Comment>(`${social}/pins/${encodeURIComponent(pinId)}/comments`, beforeId);
+    const query = beforeId ? `?before_id=${beforeId}` : '';
+    return apiRequest<Page<Comment> & { total_count: number }>(
+        `${social}/pins/${encodeURIComponent(pinId)}/comments${query}`
+    );
 }
 
-export function createComment(pinId: string, body: string) {
+export function createComment(pinId: string, body: string, parentId?: number) {
     return apiRequest<Comment>(`${social}/pins/${encodeURIComponent(pinId)}/comments`, {
-        method: 'POST', body: JSON.stringify({ body }),
+        method: 'POST', body: JSON.stringify({ body, parent_id: parentId }),
     });
 }
 

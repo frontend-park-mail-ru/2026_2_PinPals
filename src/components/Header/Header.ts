@@ -64,7 +64,8 @@ export class Header {
         const userAvatarUrl = resolveAvatarUrl(rawAvatarUrl);
 
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = template({ isAuth, userName, userAvatarUrl });
+        const isNotificationsPage = /^\/notifications\/?$/.test(location.pathname);
+        wrapper.innerHTML = template({ isAuth, userName, userAvatarUrl, isNotificationsPage });
         const element = wrapper.firstElementChild as HTMLElement;
         const avatarImage = element.querySelector<HTMLImageElement>('.user-avatar img');
         if (avatarImage) {

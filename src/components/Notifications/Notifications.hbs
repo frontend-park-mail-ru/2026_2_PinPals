@@ -1,9 +1,25 @@
 <section class="notifications" id="notifications" aria-labelledby="notifications-title" hidden>
     <div class="notifications-header">
+        <a class="page-back-button notifications-back" href="/home" data-router-back="/home" aria-label="Назад">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </a>
         <h2 id="notifications-title">Уведомления</h2>
-        <button class="profile-modal-close" type="button" aria-label="Закрыть уведомления">
+        <button class="profile-modal-close notifications-close" type="button" aria-label="Закрыть уведомления">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
+    </div>
+    <div class="notification-options">
+        <details class="notification-filter">
+            <summary aria-label="Тип уведомлений"><span>Все уведомления</span></summary>
+            <div class="notification-filter-options" role="group" aria-label="Тип уведомлений">
+                <button type="button" data-filter="" aria-pressed="true">Все уведомления</button>
+                <button type="button" data-filter="new_pin" aria-pressed="false">Новые пины</button>
+                <button type="button" data-filter="follow" aria-pressed="false">Подписки</button>
+                <button type="button" data-filter="pin_like" aria-pressed="false">Лайки</button>
+                <button type="button" data-filter="pin_comment" aria-pressed="false">Комментарии</button>
+            </div>
+        </details>
+        <label><input type="checkbox"> Звук</label>
     </div>
     <p class="notifications-status" role="status"></p>
     <div class="notifications-list"></div>

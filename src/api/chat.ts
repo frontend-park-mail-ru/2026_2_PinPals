@@ -9,6 +9,13 @@ export function fetchChats(signal?: AbortSignal): Promise<Chat[]> {
     return apiRequest('/api/v1/chats', { signal });
 }
 
+export function markMessagesRead(chatId: number, messageId: number) {
+    return apiRequest<void>(`/api/v1/chats/${chatId}/read`, {
+        method: 'PATCH',
+        body: JSON.stringify({ last_read_message_id: messageId }),
+    });
+}
+
 /** Создаёт или возвращает существующий диалог с пользователем. */
 export function createChat(userId: number, signal?: AbortSignal): Promise<Chat> {
     return apiRequest('/api/v1/chats', {

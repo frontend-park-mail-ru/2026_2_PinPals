@@ -58,6 +58,13 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             renderPage();
         },
 
+        replaceSearch(search) {
+            const url = new URL(window.location.href);
+            url.search = search;
+            window.history.replaceState(window.history.state, '', url);
+            lastRenderedSearch = url.search;
+        },
+
         /**
          * @param {string} [fallback='/home']
          * @returns {string}
@@ -170,7 +177,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             return;
         }
 
-        const nextPages = found.route.pages(found.match, { router });
+        const nextPages = found.route.pages(found.match, { router, notifications: sidebar.notifications });
 
         // Ищем первое расхождение ключей.
         let i = 0;

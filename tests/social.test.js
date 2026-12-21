@@ -1,7 +1,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { app } from '../server.dev.js';
+import { WebSocket } from 'ws';
+import { app, attachMockSockets } from '../server.dev.js';
 
 let server;
 let base;
@@ -32,6 +33,7 @@ async function login(user_tag) {
 
 before(async () => {
     server = app.listen(0, '127.0.0.1');
+    attachMockSockets(server);
     await once(server, 'listening');
     base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
     await request('/auth/register', 'POST', {}, {
@@ -51,8 +53,12 @@ test('Комментарии доступны гостям, а запись тр
     await request(path, 'POST', visitor, { body: 'а'.repeat(2001) }, 400);
     const first = await request(path, 'POST', visitor, data, 201);
     assert.equal(first.body, 'Привет');
-    const second = await request(path, 'POST', owner, { body: 'Ответ' }, 201);
+    const second = await request(path, 'POST', owner, { body: 'Ответ', parent_id: first.id }, 201);
+    assert.equal(second.parent_id, first.id);
+    assert.equal(second.author_avatar_url, null);
+    await request('/social/pins/2/comments', 'POST', visitor, { body: 'Ответ', parent_id: first.id }, 404);
     const page = await request(path + '?limit=1');
+    assert.equal(page.total_count, 2);
     assert.equal(page.items[0].id, second.id);
     const next = await request(path + '?before_id=' + page.next_before_id);
     assert.equal(next.items[0].id, first.id);
@@ -61,7 +67,8 @@ test('Комментарии доступны гостям, а запись тр
     await request(comment, 'PATCH', owner, data, 404);
     const updated = await request(comment, 'PATCH', visitor, { body: 'Новый текст' });
     assert.equal(updated.body, 'Новый текст');
-    await request(comment, 'DELETE', owner, undefined, 204);
+    await request(comment, 'DELETE', owner, undefined, 404);
+    await request(comment, 'DELETE', visitor, undefined, 204);
     assert.equal((await request(path)).items.length, 1);
 });
 
@@ -92,4 +99,36 @@ test('Публичные ссылки доступны без входа до о
         await request(url, 'GET', {}, undefined, 404);
     }
     await request(path, 'POST', visitor, { resource_type: 'desk', resource_id: 3 }, 404);
+});
+
+test('Общий сокет чатов и частичное прочтение сообщений', { timeout: 6000 }, async t => {
+    const ws = new WebSocket(base.replace('http:', 'ws:') + '/chats/ws', { headers: owner });
+    t.after(() => ws.terminate());
+    await once(ws, 'open');
+    const chat = await request('/chats', 'POST', visitor, { user_id: 1 }, 201);
+    const path = '/chats/' + chat.chat_id;
+    const event = once(ws, 'message');
+    const first = await request(path + '/messages', 'POST', visitor, { body: 'Первое' }, 201);
+    assert.deepEqual(JSON.parse((await event)[0]), { type: 'message', message: first });
+    await request(path + '/messages', 'POST', visitor, { body: 'Второе' }, 201);
+    const state = async () => (await request('/chats', 'GET', owner))[0];
+    assert.equal((await state()).unread_count, 2);
+    const read = { last_read_message_id: first.message_id };
+    await request(path + '/read', 'PATCH', owner, read, 204);
+    assert.equal((await state()).unread_count, 1);
+    assert.equal((await state()).last_read_message_id, first.message_id);
+    await request(path + '/read', 'PATCH', owner, undefined, 204);
+    await request(path + '/read', 'PATCH', owner, read, 204);
+    assert.equal((await state()).unread_count, 0);
+});
+
+test('Событие уведомления совпадает с HTTP-ответом', { timeout: 6000 }, async t => {
+    const ws = new WebSocket(base.replace('http:', 'ws:') + '/notifications/ws', { headers: owner });
+    t.after(() => ws.terminate());
+    await once(ws, 'open');
+    const event = once(ws, 'message');
+    await request('/pins/3/like', 'POST', visitor);
+    const notice = JSON.parse((await event)[0]);
+    assert.equal(notice.type, 'notification');
+    assert.deepEqual(notice.notification, (await request('/notifications', 'GET', owner)).items[0]);
 });

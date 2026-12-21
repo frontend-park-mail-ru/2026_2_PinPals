@@ -76,3 +76,9 @@ export async function deleteMyProfile() {
         method: 'DELETE',
     });
 }
+
+// Единственный ответ gateway, в котором передаётся роль текущего пользователя.
+export async function canModerateComments() {
+    const profile = await apiRequest<{ is_admin: boolean }>('/api/v1/festivals/me');
+    return profile.is_admin;
+}

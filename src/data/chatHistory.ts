@@ -17,6 +17,8 @@ type HistoryRange = {
     latestKnownId: number;
     oldestToCheck: number;
     wasLoaded: boolean;
+    unreadCount?: number;
+    userId?: number;
 };
 
 export async function syncChatHistory(
@@ -24,11 +26,19 @@ export async function syncChatHistory(
     range: HistoryRange,
     signal: AbortSignal,
     isCurrent: () => boolean,
-): Promise<{ messages: ChatMessage[]; newestId: number } | null> {
+): Promise<{ messages: ChatMessage[]; newestId: number; hasOlder: boolean } | null> {
     let messages = await fetchChatMessages(chatId, signal);
     const newestId = messages.at(-1)?.message_id ?? range.latestKnownId;
     let page = messages;
 
+    // Первое непрочитанное сообщение может быть за пределами последней страницы.
+    let remaining = range.unreadCount || 0;
+    while (!range.wasLoaded && remaining > 0) {
+        remaining -= page.filter(item => !item.deleted_at && item.author_id !== range.userId).length;
+        if (remaining <= 0 || page.length < CHAT_PAGE_SIZE || !isCurrent()) break;
+        page = await fetchChatMessages(chatId, signal, page[0].message_id);
+        messages = [...page, ...messages];
+    }
     // После долгого разрыва могут понадобиться несколько страниц истории.
     while (range.wasLoaded && page.length === CHAT_PAGE_SIZE && page[0].message_id > range.oldestToCheck) {
         if (!isCurrent()) return null;
@@ -36,5 +46,5 @@ export async function syncChatHistory(
         messages = [...page, ...messages];
     }
 
-    return isCurrent() ? { messages, newestId } : null;
+    return isCurrent() ? { messages, newestId, hasOlder: page.length === CHAT_PAGE_SIZE } : null;
 }

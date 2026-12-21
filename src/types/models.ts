@@ -12,6 +12,8 @@ export interface ChatMessage {
 }
 
 export interface Chat {
+    unread_count: number;
+    last_read_message_id: number;
     chat_id: number;
     participant: User;
     name: string;
@@ -67,6 +69,8 @@ export interface Desk {
 }
 
 export interface Comment {
+    parent_id?: number;
+    author_avatar_url?: string | null;
     id: number;
     pin_id: number;
     author_id: number;
@@ -79,7 +83,8 @@ export interface Comment {
 
 export interface AppNotification {
     id: number;
-    type: 'pin_like' | 'pin_comment' | 'follow';
+    actor_avatar_url?: string | null;
+    type: 'new_pin' | 'pin_like' | 'pin_comment' | 'follow';
     resource_type?: string;
     resource_id?: number;
     comment_id?: number;

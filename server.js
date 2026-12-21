@@ -38,7 +38,7 @@ const server = app.listen(PORT, () => {
 });
 
 server.on('upgrade', (req, socket, head) => {
-    if (/^\/api\/v1\/chats\/\d+\/ws(?:\?|$)/.test(req.url || '')) {
+    if (/^\/api\/v1\/(?:chats(?:\/\d+)?|notifications)\/ws(?:\?|$)/.test(req.url || '')) {
         proxy.upgrade(req, socket, head);
     } else socket.destroy();
 });

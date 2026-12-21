@@ -37,20 +37,18 @@ export class BoardCard {
         const hasPinsCount = Array.isArray(board.pins)
             || board.pins_count != null
             || board.pinsCount != null;
-        this.pinsCount = Array.isArray(board.pins)
-            ? board.pins.length
-            : (Number(board.pins_count ?? board.pinsCount) || 0);
+        this.pinsCount = board.pins_count ?? board.pinsCount ?? board.pins?.length ?? 0;
         this.pinsLabel = hasPinsCount ? formatCount(this.pinsCount, ['пин', 'пина', 'пинов']) : '';
 
         let images = (board.preview_images || board.images || []).filter(Boolean);
         if (!images.length && Array.isArray(board.pins)) {
             images = board.pins.map((pin: Pick<Pin, 'image_url'>) => pin.image_url).filter(Boolean);
         }
-        if (!images.length && board.avatar_img_url) {
-            images = [board.avatar_img_url];
+        if (board.avatar_img_url) {
+            images = [board.avatar_img_url, ...images.filter(url => url !== board.avatar_img_url)];
         }
         this.images = images.slice(0, 3);
-        this.needsPreview = !this.images.length && !Array.isArray(board.pins);
+        this.needsPreview = !this.images.length && !board.preview_images && !Array.isArray(board.pins) && board.pins_count !== 0;
     }
 
     /** @returns {HTMLElement} */

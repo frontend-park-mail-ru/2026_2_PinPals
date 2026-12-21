@@ -8,7 +8,7 @@ import template from './Sidebar.hbs';
  * Ссылки обрабатывает глобальный обработчик кликов роутера.
  */
 export class Sidebar {
-    private notifications: Notifications;
+    notifications: Notifications;
     private element: HTMLElement | null = null;
 
     render(): HTMLElement {
@@ -18,6 +18,22 @@ export class Sidebar {
 
         this.notifications = new Notifications(this.element.querySelector('.sidebar-item--notifications'));
         startChatInbox(this.element.querySelector('.sidebar-item--chats'));
+        const createMenu = this.element.querySelector<HTMLDetailsElement>('.sidebar-create');
+        createMenu.addEventListener('click', event => {
+            if ((event.target as Element).closest('a')) createMenu.open = false;
+        });
+        createMenu.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && createMenu.open) {
+                createMenu.open = false;
+                createMenu.querySelector('summary').focus();
+            }
+        });
+        createMenu.addEventListener('focusout', event => {
+            if (!createMenu.contains(event.relatedTarget as Node | null)) createMenu.open = false;
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!createMenu.contains(event.target as Node)) createMenu.open = false;
+        });
         return this.element;
     }
 
@@ -25,7 +41,7 @@ export class Sidebar {
         this.notifications.close();
         this.notifications.syncSession();
         const path = pathname.replace(/\/$/, '') || '/home';
-        for (const link of this.element.querySelectorAll('.sidebar-item:not(.sidebar-item--notifications)')) {
+        for (const link of this.element.querySelectorAll('a.sidebar-item:not(.sidebar-item--notifications)')) {
             if (link.getAttribute('href') === path) {
                 link.setAttribute('aria-current', 'page');
             } else {

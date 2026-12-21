@@ -26,6 +26,7 @@ export class ChatPage {
     private view!: ChatView;
     private hasOlder = false;
     private historyLoaded = false;
+    private unreadAfter?: number;
     // Границу синхронизации сдвигает только загруженная HTTP-история, а не WebSocket.
     private syncedThroughId = 0;
     private historySocket: WebSocket | null = null;
@@ -65,10 +66,15 @@ export class ChatPage {
             this.chats = chats;
             if (!this.newChat && (changed || !chats.length)) this.renderList();
             const current = chats.find(chat => chat.chat_id === this.selected?.chat_id);
-            if (current && !this.loading && !this.sending && changed) void this.loadHistory();
+            if (!current) return;
+            this.selected = current;
+            const lastId = this.messages.at(-1)?.message_id || 0;
+            if (!this.loading && !this.sending && (current.last_message?.message_id || 0) > lastId) {
+                void this.loadHistory();
+            } else if (changed) this.readVisible();
         }, options);
-        window.addEventListener('chat:read', () => {
-            if (!this.newChat) this.renderList();
+        window.addEventListener('chat:deleted', (event: CustomEvent<{chat_id: number; message_id: number}>) => {
+            if (event.detail.chat_id === this.selected?.chat_id) this.markDeleted(event.detail.message_id);
         }, options);
         this.element.querySelector('#chatHistory').addEventListener('scroll', this.readVisible, options);
         document.addEventListener('visibilitychange', this.readVisible, options);
@@ -101,10 +107,10 @@ export class ChatPage {
         return this.element;
     }
 
-    /** Загружает диалоги и открывает собеседника из параметра user в URL. */
+    /** Загружает диалоги и открывает чат или собеседника из URL. */
     private async initialize(): Promise<void> {
         await this.refresh();
-        if (this.isDestroyed) return;
+        if (this.isDestroyed || this.selected || this.opening) return;
         const params = new URLSearchParams(location.search);
         const chat = this.chats.find(item => item.chat_id === Number(params.get('chat')));
         if (chat) return this.select(chat);
@@ -202,6 +208,7 @@ export class ChatPage {
             this.socket.disconnect();
             this.selected = null;
             this.replyId = null;
+            this.router.replaceSearch('');
             this.view.setConversation(null);
             this.showError();
         } else if (target.dataset.action === 'new') {
@@ -242,6 +249,8 @@ export class ChatPage {
         this.lastFullSync = 0;
         this.loadingOlder = false;
         this.selected = chat;
+        this.unreadAfter = chat.unread_count ? chat.last_read_message_id : undefined;
+        this.router.replaceSearch(`?chat=${chat.chat_id}`);
         this.messages = [];
         this.replyId = null;
         this.historyVersion++;
@@ -269,7 +278,10 @@ export class ChatPage {
         const isCurrent = () => !this.isDestroyed && this.selected?.chat_id === chatId && version === this.historyVersion;
         let result: Awaited<ReturnType<typeof syncChatHistory>>;
         try {
-            result = await syncChatHistory(chatId, { latestKnownId, oldestToCheck, wasLoaded }, this.controller.signal, isCurrent);
+            result = await syncChatHistory(chatId, {
+                latestKnownId, oldestToCheck, wasLoaded,
+                unreadCount: this.selected.unread_count, userId: this.userId,
+            }, this.controller.signal, isCurrent);
         } catch (error: unknown) {
             if (isCurrent()) this.showError(error);
             return;
@@ -279,7 +291,7 @@ export class ChatPage {
         const history = this.element.querySelector('#chatHistory');
         const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
         const initial = !this.historyLoaded;
-        if (initial) this.hasOlder = messages.length === CHAT_PAGE_SIZE;
+        if (initial) this.hasOlder = result.hasOlder;
         this.historyLoaded = true;
         this.historySocket = openSocket;
         if (initial || syncLoadedRange) this.lastFullSync = Date.now();
@@ -288,7 +300,11 @@ export class ChatPage {
         const changed = JSON.stringify(this.messages) !== JSON.stringify(merged);
         this.messages = merged;
         if (changed || forceScroll || initial) this.renderMessages();
-        if (initial || forceScroll || atBottom) this.scrollToLatest();
+        const divider = history.querySelector<HTMLElement>('.chat-unread-divider');
+        if (initial && divider) {
+            history.scrollTop = divider.getBoundingClientRect().top - history.getBoundingClientRect().top + history.scrollTop;
+            this.readVisible();
+        } else if (initial || forceScroll || atBottom) this.scrollToLatest();
         this.renderReply();
         this.showError();
     }
@@ -303,13 +319,22 @@ export class ChatPage {
         const last = this.messages.at(-1);
         if (document.hidden || !this.selected || !last || !this.historyLoaded) return;
         const history = this.element.querySelector('#chatHistory');
-        if (history.clientHeight && history.scrollHeight - history.scrollTop - history.clientHeight < 4) {
-            markChatRead(last);
+        if (!history.clientHeight || !this.selected.unread_count) return;
+        const bottom = history.getBoundingClientRect().bottom;
+        const rows = history.querySelectorAll('.chat-message');
+        for (let i = rows.length - 1; i >= 0; i--) {
+            if (rows[i].getBoundingClientRect().bottom <= bottom + 1) {
+                const message = this.messages[i];
+                if (message && !message.deleted_at && message.author_id !== this.userId) {
+                    void markChatRead(message);
+                    break;
+                }
+            }
         }
     };
 
     private renderMessages(): void {
-        this.view.renderMessages(this.messages, this.userId, this.hasOlder, this.loadingOlder, this.deletedMessages);
+        this.view.renderMessages(this.messages, this.userId, this.hasOlder, this.loadingOlder, this.deletedMessages, this.unreadAfter);
     }
 
     private renderReply(): void {
@@ -431,7 +456,7 @@ export class ChatPage {
                 this.refresh();
             },
             onDelete: (messageId, deletedAt) => {
-                this.markDeleted(messageId, deletedAt);
+                if (!this.deletedMessages.has(messageId)) this.markDeleted(messageId, deletedAt);
                 this.refresh();
             },
             onError: (message) => this.showError(message),

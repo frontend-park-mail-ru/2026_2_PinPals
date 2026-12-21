@@ -1,3 +1,4 @@
+import { canModerateComments } from '../../api/user';
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/social';
 import { renderComment } from '../../components/Comment/Comment';
 import { confirmAction } from '../../components/Modal/confirmAction';
@@ -8,6 +9,10 @@ import type { Comment } from '../../types/models';
 export class PinComments {
     private items: Comment[] = [];
     private beforeId?: number;
+    private total = 0;
+    private replying?: Comment;
+    private collapsed = new Set<number>();
+    private admin = false;
     private editing?: number;
     private busy = false;
     private loadFailed = false;
@@ -31,9 +36,18 @@ export class PinComments {
             void this.save();
         });
         window.addEventListener('app:session-changed', () => {
+            this.admin = false;
             this.edit();
             this.render();
         }, { signal });
+        if (isAuthenticated()) {
+            const userId = getUserId();
+            canModerateComments().then(admin => {
+                if (!admin || this.signal.aborted || userId !== getUserId()) return;
+                this.admin = true;
+                if (this.items.length) this.render();
+            }).catch(() => { /* Оставляем права автора. */ });
+        }
         this.updateForm();
     }
 
@@ -54,6 +68,7 @@ export class PinComments {
                 if (this.signal.aborted) return;
                 this.loadFailed = false;
                 this.items.push(...page.items);
+                this.total = page.total_count ?? this.items.length;
                 this.beforeId = page.next_before_id;
             } while (initial && target > 0 && this.beforeId && this.beforeId > target);
             this.render();
@@ -77,11 +92,28 @@ export class PinComments {
         const target = new URLSearchParams(location.search).get('comment');
         const scrollTop = this.list.scrollTop;
         this.list.replaceChildren();
+        // Ответ может прийти раньше родителя. Пока тот не загружен, показываем ответ отдельно.
+        const byId = new Map(this.items.map(item => [item.id, item]));
+        const children = new Map<number, Comment[]>();
         for (const item of this.items) {
-            const row = renderComment(item, user, this.owner);
+            const parent = byId.has(item.parent_id) ? item.parent_id : 0;
+            if (!children.has(parent)) children.set(parent, []);
+            children.get(parent).push(item);
+        }
+        const append = (item: Comment) => {
+            const parent = byId.get(item.parent_id);
+            const replies = children.get(item.id) || [];
+            const expanded = !this.collapsed.has(item.id);
+            const row = renderComment(item, {
+                userId: user, pinOwner: this.owner, admin: this.admin, expanded, replies: replies.length,
+                parentName: parent?.author_name || parent?.author_tag ||
+                    (this.beforeId && item.parent_id < this.beforeId ? 'Комментарий на другой странице' : 'Комментарий удалён'),
+            });
             if (String(item.id) === target) row.classList.add('pin-comment--selected');
             this.list.append(row);
-        }
+            if (expanded) replies.forEach(append);
+        };
+        children.get(0)?.forEach(append);
         if (!this.items.length && !this.loadFailed) {
             this.list.innerHTML = '<p class="pin-comments-empty">Комментариев пока нет</p>';
         }
@@ -94,14 +126,17 @@ export class PinComments {
             this.list.append(more);
         }
         this.list.scrollTop = scrollTop;
-        this.root.querySelector('#pinCommentsCount').textContent = this.items.length + (this.beforeId ? '+' : '');
+        this.root.querySelector('#pinCommentsCount').textContent = String(this.total);
     }
 
     private updateForm() {
         const guest = !isAuthenticated();
         this.root.querySelector('#pinCommentForm').hidden = guest;
         this.root.querySelector('.comment-login').hidden = !guest;
-        this.cancel.hidden = !this.editing || guest;
+        this.cancel.hidden = (!this.editing && !this.replying) || guest;
+        this.cancel.textContent = this.replying
+            ? `Ответ для ${this.replying.author_name || this.replying.author_tag} · Отменить`
+            : 'Отменить редактирование';
         this.cancel.disabled = this.busy;
         this.input.disabled = guest || this.busy || (this.loadFailed && !this.items.length);
         this.submit.disabled = this.input.disabled || !this.input.value.trim();
@@ -114,6 +149,7 @@ export class PinComments {
     }
 
     private edit(item?: Comment) {
+        this.replying = undefined;
         this.editing = item?.id;
         this.input.value = item?.body || '';
         this.updateForm();
@@ -126,7 +162,22 @@ export class PinComments {
         if (!button || this.busy) return;
         if (button.dataset.action === 'more') return this.load();
         const id = Number(button.closest<HTMLElement>('[data-comment-id]').dataset.commentId);
-        if (button.dataset.action === 'edit') return this.edit(this.items.find(item => item.id === id));
+        const item = this.items.find(item => item.id === id);
+        if (button.dataset.action === 'toggle') {
+            if (this.collapsed.has(id)) this.collapsed.delete(id);
+            else this.collapsed.add(id);
+            return this.render();
+        }
+        if (button.dataset.action === 'reply') {
+            this.edit();
+            this.replying = item;
+            this.updateForm();
+            this.input.focus();
+            return;
+        }
+        button.closest('details')?.removeAttribute('open');
+        if (button.dataset.action === 'edit') return this.edit(item);
+        if (button.dataset.action !== 'delete') return;
         if (!await confirmAction('Удалить комментарий?', 'Удалить', this.signal)) return;
 
         this.busy = true;
@@ -135,7 +186,8 @@ export class PinComments {
         try {
             await deleteComment(id);
             this.items = this.items.filter(item => item.id !== id);
-            if (this.editing === id) this.edit();
+            this.total--;
+            if (this.editing === id || this.replying?.id === id) this.edit();
             this.render();
         } catch {
             this.showError('Не удалось удалить комментарий');
@@ -153,16 +205,21 @@ export class PinComments {
         this.updateForm();
         this.showError('');
         try {
+            let createdId: number;
             if (this.editing) {
                 const updated = await updateComment(this.editing, body);
                 this.items = this.items.map(item => item.id === updated.id ? updated : item);
             } else {
-                const created = await createComment(this.pinId, body);
+                const created = await createComment(this.pinId, body, this.replying?.id);
+                createdId = created.id;
+                this.total++;
+                this.collapsed.delete(this.replying?.id);
                 this.items.unshift(created);
                 this.list.scrollTop = 0;
             }
             this.edit();
             this.render();
+            if (createdId) this.list.querySelector(`[data-comment-id="${createdId}"]`)?.scrollIntoView({ block: 'nearest' });
         } catch {
             this.showError('Не удалось сохранить комментарий. Попробуйте ещё раз');
         } finally {

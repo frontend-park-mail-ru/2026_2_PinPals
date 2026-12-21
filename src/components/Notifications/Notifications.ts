@@ -2,12 +2,13 @@ import './Notifications.scss';
 import template from './Notifications.hbs';
 import notification from './notification.hbs';
 import { fetchNotifications, fetchUnreadCount, markRead } from '../../api/social';
-import { fetchUserProfile } from '../../api/user';
+import { watchEvents } from '../../api/eventStream';
 import { getUserId, isAuthenticated } from '../../data/session';
 import type { AppNotification } from '../../types/models';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
 
 const messages = {
+    new_pin: 'Новый пин. Нажмите, чтобы посмотреть',
     pin_like: 'Отметка «Нравится» на вашем пине',
     pin_comment: 'Новый комментарий к вашему пину',
     follow: 'У вас новый подписчик',
@@ -27,11 +28,29 @@ export class Notifications {
     private error: HTMLElement;
     private more: HTMLButtonElement;
     private readAll: HTMLButtonElement;
+    private closeButton: HTMLButtonElement;
+    private onPage = false;
     private beforeId?: number;
     private userId: string | null = null;
     private version = 0;
     private unreadCount = 0;
-    private avatars = new Map<number, Promise<string>>();
+    private filter: HTMLDetailsElement;
+    private filterValue = '';
+    private sound: HTMLInputElement;
+    private audio?: AudioContext;
+    private toast = document.createElement('a');
+    private toastTimer: number;
+    private disconnect?: () => void;
+
+    private selectFilter(value: string) {
+        this.filterValue = value;
+        this.filter.open = false;
+        this.filter.querySelectorAll<HTMLButtonElement>('button[data-filter]').forEach(option => {
+            const selected = option.dataset.filter === value;
+            option.setAttribute('aria-pressed', String(selected));
+            if (selected) this.filter.querySelector('summary span').textContent = option.textContent;
+        });
+    }
 
     constructor(private bell: HTMLElement) {
         const wrapper = document.createElement('div');
@@ -42,15 +61,43 @@ export class Notifications {
         this.error = this.panel.querySelector('.notifications-error');
         this.more = this.panel.querySelector('.notifications-more');
         this.readAll = this.panel.querySelector('.notifications-read');
-        document.body.append(this.panel);
+        this.closeButton = this.panel.querySelector('.notifications-close');
+        this.filter = this.panel.querySelector('.notification-filter');
+        this.sound = this.panel.querySelector('input[type="checkbox"]');
+        this.filter.addEventListener('click', event => {
+            const option = (event.target as Element).closest<HTMLButtonElement>('button[data-filter]');
+            if (!option) return;
+            this.selectFilter(option.dataset.filter);
+            this.filter.querySelector('summary').focus();
+            this.updateStatus(this.unreadCount > 0);
+        });
+        this.filter.addEventListener('focusout', event => {
+            if (!this.filter.contains(event.relatedTarget as Node)) this.filter.open = false;
+        });
+        this.sound.addEventListener('change', () => {
+            localStorage.setItem(`alerts-sound:${this.userId}`, String(this.sound.checked));
+            this.playSound();
+        });
+        window.addEventListener('chat:incoming', () => this.playSound());
+        this.toast.className = 'chat-toast notification-toast';
+        this.toast.hidden = true;
+        this.toast.setAttribute('aria-live', 'polite');
+        this.toast.addEventListener('click', () => {
+            this.toast.hidden = true;
+            void this.read(Number(this.toast.dataset.id));
+        });
+        document.body.append(this.panel, this.toast);
 
         bell.addEventListener('click', event => {
-            if (!isAuthenticated()) return;
+            if (this.onPage || !isAuthenticated() || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (this.panel.hidden) this.open();
-            else this.close();
+            if (this.panel.hidden) {
+                this.open();
+                this.closeButton.focus();
+            } else this.close();
         });
-        this.panel.querySelector('button').addEventListener('click', () => this.close());
+        this.closeButton.addEventListener('click', () => this.close());
         this.more.addEventListener('click', () => this.load(this.beforeId));
         this.readAll.addEventListener('click', () => this.read());
         this.list.addEventListener('click', event => {
@@ -69,18 +116,49 @@ export class Notifications {
         window.addEventListener('app:session-changed', () => this.syncSession());
         window.addEventListener('storage', () => this.syncSession());
         document.addEventListener('visibilitychange', () => this.refreshCount());
-        window.setInterval(() => this.refreshCount(), 30000);
+        window.matchMedia('(max-width: 1024px)').addEventListener('change', () => this.close());
+
+    }
+
+    mountPage(element: HTMLElement): void {
+        this.close();
+        this.onPage = true;
+        this.panel.classList.add('notifications--page');
+        element.append(this.panel);
+        this.open();
+    }
+
+    unmountPage(): void {
+        this.hide();
+        this.onPage = false;
+        this.panel.classList.remove('notifications--page');
+        document.body.append(this.panel);
     }
 
     syncSession() {
         const userId = isAuthenticated() ? getUserId() : null;
         if (this.userId === userId) return;
-        this.close();
+        if (this.onPage) this.hide();
+        else this.close();
         this.version++;
+        this.disconnect?.();
         this.userId = userId;
+        this.toast.hidden = true;
+        this.sound.checked = localStorage.getItem(`alerts-sound:${userId}`) === 'true';
+        if (userId) {
+            this.disconnect = watchEvents('/api/v1/notifications/ws', () => this.refreshCount(), event => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'notification' && data.notification?.id) this.receive(data.notification);
+                } catch {
+                    void this.refreshCount();
+                }
+            });
+        }
         this.unreadCount = 0;
         this.setUnread(false);
-        void this.refreshCount();
+        if (this.onPage && userId) this.open();
+        else void this.refreshCount();
     }
 
     private setUnread(unread: boolean) {
@@ -98,7 +176,8 @@ export class Notifications {
             this.unreadCount = count;
             this.setUnread(count > 0);
             if (this.panel.hidden || this.more.disabled) return;
-            if (changed && !this.panel.scrollTop) void this.load();
+            const scrolled = this.onPage ? window.scrollY : this.panel.scrollTop;
+            if (changed && !scrolled) void this.load();
             else this.updateStatus(count > 0);
         } catch {
             // При временной потере сети оставляем последний известный статус.
@@ -107,12 +186,14 @@ export class Notifications {
 
     private open() {
         this.version++;
-        this.bell.setAttribute('aria-expanded', 'true');
+        if (!this.onPage) this.bell.setAttribute('aria-expanded', 'true');
         this.panel.hidden = false;
+        this.selectFilter('');
+        this.toast.hidden = true;
         this.panel.scrollTop = 0;
-        this.panel.querySelector('button').focus();
         this.status.textContent = 'Загружаем уведомления…';
         this.readAll.hidden = true;
+        this.readAll.disabled = false;
         this.more.hidden = true;
         this.beforeId = undefined;
         void this.load();
@@ -120,19 +201,36 @@ export class Notifications {
     }
 
     close() {
+        if (this.onPage || this.panel.hidden) return;
+        this.hide();
+        this.bell.focus({ preventScroll: true });
+    }
+
+    private hide() {
         if (this.panel.hidden) return;
         this.version++;
         this.bell.setAttribute('aria-expanded', 'false');
         this.panel.hidden = true;
         this.list.replaceChildren();
-        this.avatars.clear();
-        this.bell.focus({ preventScroll: true });
+
     }
 
     private updateStatus(unread: boolean) {
         if (this.more.disabled) return;
         this.readAll.hidden = !unread;
+        this.list.querySelectorAll('.notification-day').forEach(element => element.remove());
+        let day = '';
+        for (const row of this.list.querySelectorAll<HTMLElement>('.notification')) {
+            row.hidden = Boolean(this.filterValue && row.dataset.type !== this.filterValue);
+            if (row.hidden || day === row.dataset.day) continue;
+            day = row.dataset.day;
+            const heading = document.createElement('h3');
+            heading.className = 'notification-day';
+            heading.textContent = day;
+            row.before(heading);
+        }
         if (!this.list.childElementCount) this.status.textContent = 'У вас пока нет уведомлений';
+        else if (!day) this.status.textContent = this.beforeId ? 'На загруженных страницах совпадений нет' : 'Таких уведомлений пока нет';
         else this.status.textContent = unread ? '' : 'У вас пока нет непрочитанных уведомлений';
     }
 
@@ -164,22 +262,53 @@ export class Notifications {
         }
     }
 
-    private append(item: AppNotification) {
-        this.list.insertAdjacentHTML('beforeend', notification({
+    private playSound() {
+        if (!this.sound.checked || !window.AudioContext) return;
+        this.audio ??= new AudioContext();
+        const tone = this.audio.createOscillator();
+        const volume = this.audio.createGain();
+        tone.frequency.value = 660;
+        volume.gain.value = 0.06;
+        volume.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.22);
+        tone.connect(volume).connect(this.audio.destination);
+        tone.start();
+        tone.stop(this.audio.currentTime + 0.23);
+    }
+
+    private receive(item: AppNotification) {
+        if (this.list.querySelector(`[data-id="${item.id}"]`)) return;
+        if (!item.read_at) {
+            this.unreadCount++;
+            this.setUnread(true);
+            this.playSound();
+            if (this.panel.hidden && !document.hidden) {
+                const image = new Image(36, 36);
+                image.alt = '';
+                image.src = resolveAvatarUrl(item.actor_avatar_url);
+                this.toast.replaceChildren(image, `${item.actor_name || item.actor_tag || 'Пользователь'} · ${messages[item.type]}`);
+                this.toast.href = destination(item);
+                this.toast.dataset.id = String(item.id);
+                this.toast.hidden = false;
+                clearTimeout(this.toastTimer);
+                this.toastTimer = window.setTimeout(() => { this.toast.hidden = true; }, 5000);
+            }
+        }
+        if (!this.panel.hidden) {
+            this.append(item, true);
+            this.updateStatus(this.unreadCount > 0);
+        }
+    }
+
+    private append(item: AppNotification, first = false) {
+        this.list.insertAdjacentHTML(first ? 'afterbegin' : 'beforeend', notification({
+            day: new Date(item.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),
             ...item, url: destination(item), name: item.actor_name || item.actor_tag || 'Пользователь',
-            message: messages[item.type], avatar: DEFAULT_AVATAR_URL,
+            message: messages[item.type], avatar: resolveAvatarUrl(item.actor_avatar_url),
         }));
 
-        // В уведомлении нет аватара. Запрашиваем профиль один раз для каждого автора.
-        const id = item.actor_id;
-        if (!id) return;
-        if (!this.avatars.has(id)) {
-            this.avatars.set(id, fetchUserProfile(id)
-                .then(user => resolveAvatarUrl(user.avatar_url)).catch(() => DEFAULT_AVATAR_URL));
-        }
-        const image = this.list.lastElementChild.querySelector('img');
+        const row = first ? this.list.firstElementChild : this.list.lastElementChild;
+        const image = row.querySelector('img');
         image.addEventListener('error', () => { image.src = DEFAULT_AVATAR_URL; }, { once: true });
-        void this.avatars.get(id).then(url => { image.src = url; });
     }
 
     private async read(id?: number) {
@@ -199,10 +328,11 @@ export class Notifications {
             }
             void this.refreshCount();
         } catch {
+            if (version !== this.version) return;
             this.error.textContent = 'Не удалось отметить уведомления прочитанными';
             this.error.hidden = false;
         } finally {
-            this.readAll.disabled = false;
+            if (version === this.version) this.readAll.disabled = false;
         }
     }
 }

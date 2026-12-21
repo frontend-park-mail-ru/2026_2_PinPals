@@ -1,9 +1,30 @@
-<article class="pin-comment" data-comment-id="{{id}}">
+<article class="pin-comment {{#if parent_id}}pin-comment--reply{{/if}}" data-comment-id="{{id}}">
     <div class="pin-comment-header">
-        <strong>{{name}}</strong>
-        {{#if canEdit}}<button class="comment-link" type="button" data-action="edit">Изменить</button>{{/if}}
-        {{#if canDelete}}<button class="comment-link" type="button" data-action="delete">Удалить</button>{{/if}}
+        <a href="/profile/{{author_id}}" class="comment-author">
+            <img src="{{avatar}}" width="30" height="30" alt="">
+            <strong>{{name}}</strong>
+        </a>
+        {{#if pinAuthor}}<small>Автор пина</small>{{/if}}
+        <time datetime="{{created_at}}">{{time}}</time>
+        {{#if canDelete}}
+            <details class="comment-menu" name="comment-actions">
+                <summary aria-label="Действия с комментарием">⋯</summary>
+                <div class="comment-menu-options">
+                    {{#if canEdit}}<button class="comment-link" type="button" data-action="edit">Изменить</button>{{/if}}
+                    <button class="comment-link" type="button" data-action="delete">Удалить</button>
+                </div>
+            </details>
+        {{/if}}
     </div>
+    {{#if parent_id}}<small class="comment-parent">Ответ · {{parentName}}</small>{{/if}}
     <p>{{body}}</p>
-    {{#if edited}}<small>Изменено</small>{{/if}}
+    <div class="comment-actions">
+        {{#if edited}}<small>Изменено</small>{{/if}}
+        {{#if canReply}}<button class="comment-link" type="button" data-action="reply">Ответить</button>{{/if}}
+        {{#if replies}}
+            <button class="comment-link" type="button" data-action="toggle" aria-expanded="{{expanded}}">
+                {{#if expanded}}Свернуть ответы{{else}}Показать ответы{{/if}} ({{replies}})
+            </button>
+        {{/if}}
+    </div>
 </article>

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-function sendPage(req, res, records) {
+function sendPage(req, res, records, extra = {}) {
     const limit = Number(req.query.limit ?? 20);
     const before = Number(req.query.before_id ?? Number.MAX_SAFE_INTEGER);
     if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(before) || before < 1) {
@@ -8,7 +8,7 @@ function sendPage(req, res, records) {
     }
     const rows = records.filter(item => item.id < before);
     const items = rows.slice(0, limit);
-    res.json({ items, next_before_id: rows.length > limit ? items.at(-1).id : undefined });
+    res.json({ ...extra, items, next_before_id: rows.length > limit ? items.at(-1).id : undefined });
 }
 
 function commentBody(req) {
@@ -17,7 +17,7 @@ function commentBody(req) {
     return body.trim();
 }
 
-export function registerSocial(app, { pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf }) {
+export function registerSocial(app, { publish, pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf }) {
     const auth = [requireAuth, requireActiveUser];
     const write = [...auth, requireCsrf];
     const comments = new Map();
@@ -46,8 +46,10 @@ export function registerSocial(app, { pins, desks, usersById, requireAuth, requi
         list.unshift({
             id: nextNotification++, type, resource_type: type === 'follow' ? 'user' : 'pin',
             resource_id: resource, comment_id: commentId, actor_id: actor.user_id,
+            actor_avatar_url: actor.avatar_url || null,
             actor_name: actor.name, actor_tag: actor.user_tag, created_at: new Date().toISOString(),
         });
+        publish('notifications', [recipient], { type: 'notification', notification: list[0] });
     }
 
     function removeNotice(recipient, actor, type, resource) {
@@ -59,6 +61,7 @@ export function registerSocial(app, { pins, desks, usersById, requireAuth, requi
         }
     }
 
+    app.get('/api/v1/festivals/me', auth, (req, res) => res.json({ is_admin: Boolean(req.user.is_admin) }));
     const notices = '/api/v1/notifications';
     app.get(notices, auth, (req, res) => sendPage(req, res, inbox(req.user.user_id).filter(n => !hidden.has(n.id))));
     app.get(notices + '/unread-count', auth, (req, res) => {
@@ -79,15 +82,19 @@ export function registerSocial(app, { pins, desks, usersById, requireAuth, requi
     app.get(pinComments, (req, res) => {
         const pinId = Number(req.params.pinID);
         if (!pins.has(pinId)) return res.sendStatus(404);
-        sendPage(req, res, [...comments.values()].reverse().filter(item => item.pin_id === pinId));
+        const items = [...comments.values()].reverse().filter(item => item.pin_id === pinId);
+        sendPage(req, res, items, { total_count: items.length });
     });
     app.post(pinComments, write, (req, res) => {
         const pin = pins.get(Number(req.params.pinID));
         if (!pin) return res.sendStatus(404);
         const body = commentBody(req);
         if (!body) return res.sendStatus(400);
+        const parent = req.body.parent_id;
+        if (parent != null && comments.get(parent)?.pin_id !== pin.pin_id) return res.sendStatus(404);
         const now = new Date().toISOString();
         const item = {
+            parent_id: parent, author_avatar_url: req.user.avatar_url || null,
             id: nextComment++, pin_id: pin.pin_id, body, created_at: now, updated_at: now,
             author_id: req.user.user_id, author_name: req.user.name, author_tag: req.user.user_tag,
         };
@@ -106,8 +113,8 @@ export function registerSocial(app, { pins, desks, usersById, requireAuth, requi
     });
     app.delete('/api/v1/social/comments/:id', write, (req, res) => {
         const item = comments.get(Number(req.params.id));
-        const owner = pins.get(item?.pin_id)?.creator_id;
-        if (!owner || (item.author_id !== req.user.user_id && owner !== req.user.user_id)) return res.sendStatus(404);
+        if (!item || !pins.has(item.pin_id)) return res.sendStatus(404);
+        if (!req.user.is_admin && item.author_id !== req.user.user_id) return res.sendStatus(404);
         comments.delete(item.id);
         res.sendStatus(204);
     });

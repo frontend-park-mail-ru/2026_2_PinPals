@@ -65,7 +65,7 @@
     background-color: var(--color-search);
 }
 
-.sidebar-item--search { display: none; }
+.sidebar-item--search, .sidebar-create { display: none; }
 
 
 .sidebar-icon {
@@ -152,5 +152,46 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
     .sidebar-icon { width: 32px; height: 32px; object-fit: contain; }
     .sidebar-item--search { display: flex; }
     .sidebar-item--chats { order: 0; }
-    .sidebar-item--boards, .sidebar-label { display: none; }
+    .sidebar-item--boards,
+    .sidebar-item--create,
+    .sidebar-item--notifications,
+    .sidebar-label { display: none; }
+
+    .sidebar-create {
+        display: block;
+        position: relative;
+
+        summary {
+            cursor: pointer;
+            list-style: none;
+
+            &::-webkit-details-marker { display: none; }
+        }
+
+        &[open] > summary { background: var(--color-search); }
+    }
+
+    .sidebar-create-menu {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        gap: 4px;
+        padding: 8px;
+        border-radius: 14px;
+        background: var(--color-back);
+        box-shadow: 0 4px 16px rgba(70, 56, 44, 0.18);
+        white-space: nowrap;
+
+        a {
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--color-text);
+            font: 500 16px var(--font-main);
+            text-decoration: none;
+
+            &:hover, &:focus-visible { background: var(--color-search); }
+        }
+    }
 }

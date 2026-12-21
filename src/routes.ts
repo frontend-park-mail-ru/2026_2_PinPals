@@ -11,11 +11,14 @@ import { CreatePinPage } from './pages/CreatePinPage/CreatePinPage';
 import { EditPinPage } from './pages/EditPinPage/EditPinPage';
 import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
 import { ChatPage } from './pages/ChatPage/ChatPage';
+import { NotificationsPage } from './pages/NotificationsPage/NotificationsPage';
+import type { Notifications } from './components/Notifications/Notifications';
 
 
 /** Объект роутера, который страницы используют для переходов. */
 export type Router = {
     navigateTo: (url: string) => void;
+    replaceSearch: (search: string) => void;
     getBackUrl?: (fallback?: string) => string;
     navigateBack?: (fallback?: string) => void;
     refreshHeader?: () => void;
@@ -25,7 +28,7 @@ export type Router = {
 export type AppRoute = {
     pattern: RegExp;
     requiresAuth?: boolean;
-    pages: (match: RegExpExecArray, context: { router: Router }) => Array<{
+    pages: (match: RegExpExecArray, context: { router: Router; notifications: Notifications }) => Array<{
         key: string;
         instance: {
             render: () => HTMLElement;
@@ -50,6 +53,13 @@ export const routes: AppRoute[] = [
         pattern: /^\/chats\/?$/,
         requiresAuth: true,
         pages: (_, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
+    },
+    {
+        pattern: /^\/notifications\/?$/,
+        requiresAuth: true,
+        pages: (_, { router, notifications }) => [
+            { key: 'notifications', instance: new NotificationsPage(router, notifications) },
+        ],
     },
     {
         pattern: /^\/profile\/subscriptions\/?$/,

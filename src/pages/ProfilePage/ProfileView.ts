@@ -58,8 +58,9 @@ export class ProfileView {
         }
 
         const name = profile.name || profile.user_tag || 'Пользователь';
-        const nameElement = this.element.querySelector(this.userId ? '[data-author-name]' : '.profile-user-name');
-        if (nameElement) nameElement.textContent = name;
+        for (const element of this.element.querySelectorAll(this.userId ? '[data-author-name]' : '.profile-user-name')) {
+            element.textContent = name;
+        }
 
         const followersElement = this.element.querySelector('.profile-followers');
         if (followersElement) {

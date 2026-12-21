@@ -1,5 +1,6 @@
 import { registerSocial } from './scripts/mock-social.js';
 import express from 'express';
+import { WebSocketServer, WebSocket } from 'ws';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +30,8 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = MAX_IMAGE_BYTES + 1024 * 1024;
 const UPLOAD_DIR = process.env.UPLOAD_DIR
     ? path.resolve(process.env.UPLOAD_DIR)
-    : path.join(__dirname, 'uploads');const ALLOWED_ORIGINS = new Set(
+    : path.join(__dirname, 'uploads');
+const ALLOWED_ORIGINS = new Set(
     (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
         .split(',')
         .map((origin) => origin.trim().replace(/\/+$/, ''))
@@ -53,6 +55,37 @@ const savedPins = new Map();
 const likedPins = new Map();
 const chats = new Map();
 const chatMessages = new Map();
+const chatReads = new Map();
+const sockets = new WebSocketServer({ noServer: true });
+
+export function attachMockSockets(server) {
+    server.on('upgrade', (request, socket, head) => {
+        const match = /^\/api\/v1\/(notifications|chats)(?:\/(\d+))?\/ws$/.exec(request.url);
+        const origin = request.headers.origin;
+        const user = getRequestUser({ get: name => request.headers[name.toLowerCase()] });
+        const chatId = Number(match?.[2]);
+        if (!match || !user || (origin && !ALLOWED_ORIGINS.has(origin)) ||
+            (chatId && !chats.get(chatId)?.members.includes(user.user_id))) {
+            socket.destroy();
+            return;
+        }
+        sockets.handleUpgrade(request, socket, head, client => {
+            client.channel = match[1];
+            client.chatId = chatId;
+            client.userId = user.user_id;
+            client.on('error', () => client.terminate());
+        });
+    });
+}
+
+function publish(channel, recipients, event) {
+    const chatId = event.message?.chat_id || event.chat_id;
+    for (const client of sockets.clients) {
+        if (client.channel !== channel || !recipients.includes(client.userId)) continue;
+        if (client.chatId && client.chatId !== chatId) continue;
+        if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(event));
+    }
+}
 let nextChatId = 1;
 let nextMessageId = 1;
 
@@ -392,6 +425,9 @@ function serializeDesk(desk, includePins = false) {
             .map((pin) => pin.image_url),
     };
 
+    if (result.avatar_img_url) {
+        result.preview_images = [result.avatar_img_url, ...result.preview_images].slice(0, 3);
+    }
     if (includePins) {
         result.pins = desk.pin_ids
             .map((pinId) => pins.get(Number(pinId)))
@@ -437,7 +473,7 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '2mb', strict: true }));
 
-const social = registerSocial(app, { pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf });
+const social = registerSocial(app, { publish, pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf });
 
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
@@ -914,6 +950,9 @@ app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req
             created_at: new Date().toISOString(),
         };
         pins.set(pin.pin_id, pin);
+        for (const [subscriber, authors] of subscriptions) {
+            if (authors.has(req.user.user_id)) social.notify(Number(subscriber), req.user, 'new_pin', pin.pin_id);
+        }
         getSet(savedPins, req.user.user_id).add(pin.pin_id);
         return res.status(201).json(serializePin(pin));
     } catch (error) {
@@ -1173,7 +1212,7 @@ app.delete('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requir
 });
 
 // -----------------------------------------------------------------------------
-// Личные сообщения: HTTP-контракт chat_service (WebSocket заменён polling).
+// Личные сообщения и события для участников чата.
 // -----------------------------------------------------------------------------
 function chatUser(user) {
     if (!user || user.deleted_at) return { user_id: user?.user_id || 0, name: 'Пользователь удалён', user_tag: '', avatar_url: null };
@@ -1183,11 +1222,14 @@ function chatUser(user) {
 function serializeChat(chat, userId) {
     const participantId = chat.members.find((id) => id !== userId);
     const list = chatMessages.get(chat.chat_id) || [];
+    const read = chatReads.get(`${userId}:${chat.chat_id}`) || 0;
     return {
         chat_id: chat.chat_id,
         name: '',
         created_at: chat.created_at,
         participant: { ...chatUser(usersById.get(participantId)), user_id: participantId },
+        last_read_message_id: read,
+        unread_count: list.filter(m => !m.deleted_at && m.author_id !== userId && m.message_id > read).length,
         last_message: list.findLast((message) => !message.deleted_at) || null,
         updated_at: chat.updated_at,
     };
@@ -1236,6 +1278,15 @@ app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res
     return res.status(201).json(serializeChat(chat, req.user.user_id));
 });
 
+app.patch('/api/v1/chats/:chatID/read', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
+    const list = chatMessages.get(req.chat.chat_id);
+    const id = req.body?.last_read_message_id ?? list.at(-1)?.message_id ?? 0;
+    if (id && !list.some(message => message.message_id === id)) return res.sendStatus(404);
+    const key = `${req.user.user_id}:${req.chat.chat_id}`;
+    chatReads.set(key, Math.max(chatReads.get(key) || 0, id));
+    res.sendStatus(204);
+});
+
 app.get('/api/v1/chats/:chatID/messages', requireAuth, requireActiveUser, requireChatMember, (req, res) => {
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
     const beforeId = req.query.before_id === undefined ? 0 : Number(req.query.before_id);
@@ -1265,6 +1316,7 @@ app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActi
     };
     list.push(message);
     req.chat.updated_at = message.created_at;
+    publish('chats', req.chat.members, { type: 'message', message });
     return res.status(201).json(message);
 });
 
@@ -1275,6 +1327,7 @@ app.delete('/api/v1/chats/:chatID/messages/:messageID', requireAuth, requireCsrf
     if (message.author_id !== req.user.user_id) return res.status(403).json({ error: 'forbidden', message: 'Можно удалить только свои сообщения.' });
     message.body = '';
     message.deleted_at ||= new Date().toISOString();
+    publish('chats', req.chat.members, { type: 'message_deleted', chat_id: req.chat.chat_id, message_id: message.message_id });
     return res.status(204).end();
 });
 
@@ -1333,9 +1386,10 @@ app.use((error, req, res, _next) => {
 });
 
 if (process.argv[1] === __filename) {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
         console.log(`[dev api] Mock API: http://localhost:${PORT}`);
         console.log('[dev api] Demo account: demo / DemoPass123');
         console.log(`[dev api] Uploaded images: ${UPLOAD_DIR}`);
     });
+    attachMockSockets(server);
 }

@@ -1,32 +1,43 @@
-import { fetchChats } from '../api/chat';
+import { fetchChats, markMessagesRead } from '../api/chat';
+import { watchEvents } from '../api/eventStream';
 import type { Chat, ChatMessage } from '../types/models';
 import { getUserId, isAuthenticated } from './session';
 
-// У gateway пока нет отметок прочтения. Храним только ID, отдельно для каждого аккаунта.
-function readKey(chatId: number) {
-    return `chat-read:${getUserId()}:${chatId}`;
-}
-
 export function hasUnread(chat: Chat) {
-    const last = chat.last_message;
-    return Boolean(last && !last.deleted_at && last.author_id !== Number(getUserId())
-        && last.message_id > Number(localStorage.getItem(readKey(chat.chat_id))));
+    return chat.unread_count > 0;
 }
 
-export function markChatRead(message: ChatMessage) {
-    const key = readKey(message.chat_id);
-    if (Number(localStorage.getItem(key)) >= message.message_id) return;
-    localStorage.setItem(key, String(message.message_id));
-    window.dispatchEvent(new Event('chat:read'));
+const pendingReads = new Map<number, number>();
+
+export async function markChatRead(message: ChatMessage) {
+    const { chat_id: id, message_id: through } = message;
+    const chat = chats?.find(item => item.chat_id === id);
+    if (!chat || !hasUnread(chat) || chat.last_read_message_id >= through ||
+        (pendingReads.get(id) || 0) >= through) return;
+    pendingReads.set(id, through);
+    try {
+        await markMessagesRead(id, through);
+        if (pendingReads.get(id) === through) await refreshInbox();
+    } catch {
+        // Оставляем точку до следующей успешной синхронизации.
+    } finally {
+        if (pendingReads.get(id) === through) pendingReads.delete(id);
+    }
 }
 
 let chats: Chat[] | undefined;
 let version = 0;
+let inFlight: Promise<void> | undefined;
 
-export async function refreshInbox() {
+export function refreshInbox() {
+    inFlight = loadInbox();
+    return inFlight;
+}
+
+async function loadInbox(): Promise<void> {
     const request = ++version;
     const next = await fetchChats();
-    if (request !== version) return;
+    if (request !== version) return inFlight;
     const previous = chats;
     chats = next;
     window.dispatchEvent(new CustomEvent('chat:list', { detail: next }));
@@ -35,7 +46,7 @@ export async function refreshInbox() {
     if (!previous) return;
     const latest = new Map(previous.map(chat => [chat.chat_id, chat.last_message?.message_id || 0]));
     const incoming = next.find(chat => hasUnread(chat)
-        && chat.last_message.message_id > (latest.get(chat.chat_id) || 0));
+        && chat.last_message && chat.last_message.message_id > (latest.get(chat.chat_id) || 0));
     if (incoming) window.dispatchEvent(new CustomEvent('chat:incoming', { detail: incoming }));
 }
 
@@ -47,36 +58,48 @@ export function startChatInbox(link: HTMLElement) {
     document.body.append(toast);
     let timer: number;
     let activeUser: string | null = null;
-    let pending = false;
+    let disconnect: (() => void) | undefined;
 
     function update() {
-        const unread = chats?.some(hasUnread) ?? false;
+        const count = chats?.reduce((sum, chat) => sum + chat.unread_count, 0) || 0;
+        const unread = count > 0;
         link.toggleAttribute('data-unread', unread);
-        link.setAttribute('aria-label', unread ? 'Чаты, есть непрочитанные сообщения' : 'Чаты');
+        link.setAttribute('aria-label', unread ? `Чаты, непрочитанных сообщений — ${count}` : 'Чаты');
         if (!chats?.some(chat => chat.chat_id === Number(toast.dataset.chat) && hasUnread(chat))) {
             toast.hidden = true;
         }
     }
 
     async function poll() {
-        if (pending || document.hidden || !activeUser) return;
-        pending = true;
+        if (document.hidden || !activeUser) return;
         try {
             await refreshInbox();
         } catch {
             // Временная ошибка сети не должна сбрасывать индикаторы.
-        } finally {
-            pending = false;
         }
     }
 
     function syncSession() {
         const user = isAuthenticated() ? getUserId() : null;
         if (user === activeUser) return;
+        disconnect?.();
+        pendingReads.clear();
+        inFlight = undefined;
         activeUser = user;
         version++;
         chats = undefined;
         update();
+        if (user) {
+            disconnect = watchEvents('/api/v1/chats/ws', poll, event => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'message_deleted') {
+                        window.dispatchEvent(new CustomEvent('chat:deleted', { detail: data }));
+                    }
+                } catch { /* Список всё равно сверим по HTTP. */ }
+                void poll();
+            });
+        }
         void poll();
     }
 
@@ -92,13 +115,8 @@ export function startChatInbox(link: HTMLElement) {
     });
     toast.addEventListener('click', () => { toast.hidden = true; });
     window.addEventListener('chat:list', update);
-    window.addEventListener('chat:read', update);
     window.addEventListener('app:session-changed', syncSession);
-    window.addEventListener('storage', event => {
-        syncSession();
-        if (event.key?.startsWith('chat-read:')) window.dispatchEvent(new Event('chat:read'));
-    });
+    window.addEventListener('storage', syncSession);
     document.addEventListener('visibilitychange', poll);
-    window.setInterval(poll, 5000);
     syncSession();
 }
