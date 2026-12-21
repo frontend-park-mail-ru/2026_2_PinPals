@@ -1,3 +1,4 @@
+// Загрузка пина и сохранение изменений названия и описания.
 import { getUserId } from '../../data/session';
 import { fetchPinById, updatePin } from '../../api/pins';
 import { resolveImageUrl } from '../../utils/images';
@@ -14,11 +15,13 @@ export class EditPinPage {
     private readonly pinUrl: string;
     private readonly useRouterBack: boolean;
 
+    // Запоминает пин для редактирования и создаёт верхнюю панель.
     constructor(private readonly pinId: string, private readonly router: Router) {
         this.pinUrl = `/pin/${encodeURIComponent(pinId)}`;
         this.useRouterBack = router.getBackUrl?.(this.pinUrl) === this.pinUrl;
     }
 
+    // Выводит форму редактирования и запускает загрузку пина.
     render(): HTMLElement {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({
@@ -34,10 +37,12 @@ export class EditPinPage {
         const form = element.querySelector<HTMLFormElement>('#createPinForm');
         const description = element.querySelector<HTMLTextAreaElement>('#pinDescriptionInput');
         const counter = element.querySelector('#pinDescriptionCounter');
+        // Обновляет счётчик символов при вводе описания.
         const updateCounter = () => {
             counter.textContent = String(description.value.length);
         };
         description.addEventListener('input', updateCounter);
+        // Сохраняет правки пина при отправке формы.
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             this.savePin(element, form);
@@ -46,6 +51,7 @@ export class EditPinPage {
         return element;
     }
 
+    // Заполняет поля формы после загрузки данных пина.
     private async loadPin(element: DomRoot, form: HTMLFormElement, updateCounter: () => void): Promise<void> {
         const loading = element.querySelector('#pinFormLoading');
         const errorMessage = element.querySelector('#pinFormLoadError');
@@ -74,6 +80,7 @@ export class EditPinPage {
         }
     }
 
+    // Проверяет поля и отправляет изменённые значения на сервер.
     private async savePin(element: DomRoot, form: HTMLFormElement): Promise<void> {
         const submit = element.querySelector<HTMLButtonElement>('#createPinSubmit');
         if (form.hidden || submit.disabled) return;
@@ -85,6 +92,7 @@ export class EditPinPage {
         const description = descriptionInput.value.trim();
         errorMessage.hidden = true;
 
+        // Показывает сообщение об ошибке в форме редактирования.
         const showError = (message: string) => {
             errorMessage.textContent = message;
             errorMessage.hidden = false;
@@ -119,10 +127,12 @@ export class EditPinPage {
         }
     }
 
+    // Обновляет верхнюю панель после смены состояния входа.
     refreshHeader(): void {
         this.header?.refresh();
     }
 
+    // Останавливает работу формы и её верхней панели при уходе со страницы.
     destroy(): void {
         this.header?.destroy();
         this.header = null;

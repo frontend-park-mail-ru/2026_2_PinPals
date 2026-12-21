@@ -1,3 +1,4 @@
+// Связываем адреса с основными страницами и окнами поверх них.
 import { SharePage } from './pages/SharePage/SharePage';
 import { SearchPage } from './pages/SearchPage/SearchPage';
 import { SignUpPage } from './pages/SignUpPage/SignUpPage';
@@ -38,25 +39,30 @@ export type AppRoute = {
     }>;
 };
 
+// Роутер перебирает правила сверху вниз и использует первое совпадение.
 export const routes: AppRoute[] = [
     {
         pattern: /^\/share\/([a-zA-Z0-9_-]+)\/?$/,
+        // Открывает страницу общей ссылки по токену из адреса.
         pages: (match, { router }) => [
             { key: `share:${match[1]}`, instance: new SharePage(match[1], router) },
         ],
     },
     {
         pattern: /^\/search\/?$/,
+        // Создаёт страницу поиска.
         pages: (_, { router }) => [{ key: 'search', instance: new SearchPage(router) }],
     },
     {
         pattern: /^\/chats\/?$/,
         requiresAuth: true,
+        // Создаёт страницу личных чатов.
         pages: (_, { router }) => [{ key: 'chats', instance: new ChatPage({ router }) }],
     },
     {
         pattern: /^\/notifications\/?$/,
         requiresAuth: true,
+        // Передаёт общий компонент уведомлений странице уведомлений.
         pages: (_, { router, notifications }) => [
             { key: 'notifications', instance: new NotificationsPage(router, notifications) },
         ],
@@ -64,11 +70,13 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/subscriptions\/?$/,
         requiresAuth: true,
+        // Открывает поисковую страницу в режиме подписок.
         pages: (_, { router }) => [{ key: 'subscriptions', instance: new SearchPage(router, 'subscriptions') }],
     },
     {
         pattern: /^\/profile\/edit\/?$/,
         requiresAuth: true,
+        // Создаёт страницу настроек профиля.
         pages: (_, { router }) => [
             { key: 'profile-edit', instance: new ProfileEditPage({ router }) },
         ],
@@ -76,6 +84,7 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/create-board\/?$/,
         requiresAuth: true,
+        // Открывает создание доски с пином из параметра адреса.
         pages: (_, { router }) => [
             { key: 'create-board', instance: new CreateBoardPage({ router, pinId: new URLSearchParams(window.location.search).get('pinId') }) },
         ],
@@ -83,12 +92,14 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/create-pin\/?$/,
         requiresAuth: true,
+        // Создаёт страницу публикации пина.
         pages: (_, { router }) => [
             { key: 'create-pin', instance: new CreatePinPage({ router }) },
         ],
     },
     {
         pattern: /^\/board\/([^/]+)\/?$/,
+        // Передаёт идентификатор доски из адреса её странице.
         pages: (match, { router }) => [
             { key: `board:${match[1]}`, instance: new BoardPage(decodeURIComponent(match[1]), { router }) },
         ],
@@ -96,6 +107,7 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/pins\/?$/,
         requiresAuth: true,
+        // Открывает вкладку своих пинов.
         pages: (_, { router }) => [
             { key: 'profile-pins', instance: new ProfilePage({ router, activeTab: 'pins' }) },
         ],
@@ -103,6 +115,7 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/boards\/?$/,
         requiresAuth: true,
+        // Открывает вкладку своих досок.
         pages: (_, { router }) => [
             { key: 'profile-boards', instance: new ProfilePage({ router, activeTab: 'boards' }) },
         ],
@@ -110,6 +123,7 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/?$/,
         requiresAuth: true,
+        // Открывает собственный профиль на вкладке пинов.
         pages: (_, { router }) => [
             { key: 'profile-root', instance: new ProfilePage({ router, activeTab: 'pins' }) },
         ],
@@ -117,6 +131,7 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/profile\/(\d+)(?:\/(pins|boards))?\/?$/,
         requiresAuth: true,
+        // Открывает профиль указанного пользователя на нужной вкладке.
         pages: (match, { router }) => [
             { key: `profile:${match[1]}:${match[2] || 'pins'}`, instance: new ProfilePage({
                 router,
@@ -129,18 +144,21 @@ export const routes: AppRoute[] = [
     {
         pattern: /^\/pin\/(\d+)\/edit\/?$/,
         requiresAuth: true,
+        // Создаёт форму редактирования пина из адреса.
         pages: (match, { router }) => [
             { key: `pin-edit:${match[1]}`, instance: new EditPinPage(match[1], router) },
         ],
     },
     {
         pattern: /^\/pin\/(\d+)\/?$/,
+        // Открывает страницу просмотра выбранного пина.
         pages: (match, { router }) => [
             { key: `pin:${match[1]}`, instance: new PinPage(match[1], { router }) },
         ],
     },
     {
         pattern: /^\/signup\/?$/,
+        // Размещает окно регистрации поверх главной ленты.
         pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
             { key: 'signup', instance: new SignUpPage({ router }) },
@@ -148,6 +166,7 @@ export const routes: AppRoute[] = [
     },
     {
         pattern: /^\/login\/?$/,
+        // Размещает окно входа поверх главной ленты.
         pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
             { key: 'login', instance: new LoginPage({ router }) },
@@ -155,6 +174,7 @@ export const routes: AppRoute[] = [
     },
     {
         pattern: /.*/,
+        // Открывает главную ленту.
         pages: (_, { router }) => [
             { key: 'home', instance: new HomePage({ router }) },
         ],

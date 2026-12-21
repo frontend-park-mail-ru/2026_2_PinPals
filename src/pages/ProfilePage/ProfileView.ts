@@ -1,3 +1,4 @@
+// Обновление шапки профиля, аватара и галерей.
 import { createLink } from '../../components/createLink';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import type { Pin, User } from '../../types/models';
@@ -10,6 +11,7 @@ export class ProfileView {
     private pinColumns = new PinColumns();
     readonly element: DomRoot;
 
+    // Сохраняет ссылки на разметку и контекст профиля.
     constructor(
         private readonly userId: string | null,
         activeTab: 'pins' | 'boards',
@@ -45,6 +47,7 @@ export class ProfileView {
         if (initialAvatar) this.attachAvatarFallback(initialAvatar);
     }
 
+    // Заполняет имя, описание, аватар и данные о подписчиках.
     renderProfileSummary(profile: User): void {
         if (this.userId && typeof profile.is_subscribed === 'boolean') {
             // Обновляем состояние кнопки без повторного вызова loadAuthorContent
@@ -76,7 +79,9 @@ export class ProfileView {
         }
     }
 
+    // Подставляет стандартный аватар при ошибке загрузки изображения.
     attachAvatarFallback(image: HTMLImageElement): void {
+        // Использует стандартный аватар, если исходный не загрузился.
         image.addEventListener('error', () => {
             if (!image.src.endsWith(DEFAULT_AVATAR_URL)) image.src = DEFAULT_AVATAR_URL;
         }, { once: true });
@@ -96,6 +101,7 @@ export class ProfileView {
         this.showContentMessage(pins.length ? '' : (this.userId ? 'Автор пока не добавил пины' : 'Поделитесь первой идеей'), 'pin');
     }
 
+    // Переключает галерею досок и подсказку для пустого списка.
     showBoardsState(hasBoards: boolean): void {
         this.showContentMessage(hasBoards ? '' : (this.userId ? 'У автора пока нет доступных досок' : 'Соберите любимые идеи на первой доске'), 'board');
     }
@@ -113,6 +119,7 @@ export class ProfileView {
         state.hidden = !message;
     }
 
+    // Останавливает пересчёт сетки карточек профиля.
     destroy(): void {
         this.pinColumns.disconnect();
     }

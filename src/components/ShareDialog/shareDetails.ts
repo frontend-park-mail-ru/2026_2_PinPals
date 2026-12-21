@@ -1,3 +1,4 @@
+// Загружаем данные публикации для просмотра сведений о ссылке.
 import { fetchBoardById } from '../../api/boards';
 import { fetchPinById } from '../../api/pins';
 import { fetchShare } from '../../api/social';
@@ -11,6 +12,7 @@ export function shareKey(userId: string, share: Share) {
     return `share:${userId}:${share.id}:${share.created_at}`;
 }
 
+// Получает сведения о пине или доске для карточки ссылки.
 async function loadResource(share: Share, url: string) {
     if (url) {
         const token = new URL(url).pathname.split('/').pop();
@@ -33,7 +35,7 @@ async function loadResource(share: Share, url: string) {
     }
     const board = await fetchBoardById(share.resource_id);
     if (board.entry_status !== 0) throw new Error('Доска закрыта');
-    const owner = board.creator_id ? await fetchUserProfile(Number(board.creator_id)).catch((): null => null) : null;
+    const owner = board.creator_id ? await fetchUserProfile(Number(board.creator_id)).catch(/* Позволяет показать доску, если профиль автора недоступен. */ (): null => null) : null;
     return {
         title: board.name, description: board.description,
         image: board.avatar_img_url || board.pins?.[0]?.image_url,
@@ -41,6 +43,7 @@ async function loadResource(share: Share, url: string) {
     };
 }
 
+// Готовит заголовок и разметку сведений о выбранной ссылке.
 export async function shareDetails(share: Share, url: string) {
     const resource = await loadResource(share, url);
     const pin = share.resource_type === 'pin';

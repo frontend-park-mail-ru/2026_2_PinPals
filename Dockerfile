@@ -1,3 +1,4 @@
+# Собираем фронтенд в Node.js и переносим результат в образ Nginx.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

@@ -1,3 +1,4 @@
+// Оптимизируем изображения, которые попали в папку сборки.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';

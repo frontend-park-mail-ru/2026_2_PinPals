@@ -1,3 +1,4 @@
+// Загрузка пина и координация действий на его странице.
 import { getSessionProfile, getUserId, isAuthenticated } from '../../data/session';
 import './PinPage.scss';
 import { fetchPinById, fetchPinLikesStatistics, setPinLiked, updatePin, deletePin } from '../../api/pins';
@@ -34,6 +35,7 @@ export class PinPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
      */
+    // Запоминает идентификатор пина и готовит компоненты страницы.
     constructor(pinId: string | number, { router }: { router?: Router } = {}) {
         this.pinId = String(pinId);
         this.router = router;
@@ -45,6 +47,7 @@ export class PinPage {
         this.interactions = { is_liked: false, likes_count: 0 };
     }
 
+    // Создаёт страницу просмотра и запускает загрузку данных.
     render() {
         const backUrl = this.router?.getBackUrl('/home') || '/home';
         const wrapper = document.createElement('div');
@@ -61,7 +64,7 @@ export class PinPage {
 
     /** Загружает данные пина с сервера. */
     async loadData() {
-        this.loadingTimer = setTimeout(() => {
+        this.loadingTimer = setTimeout(/* Показывает состояние загрузки, если ответ задержался. */ () => {
             this.element?.querySelector('#pinLoading')?.removeAttribute('hidden');
         }, 600);
 
@@ -100,6 +103,7 @@ export class PinPage {
         }
     }
 
+    // Загружает актуальный счётчик лайков и состояние кнопки.
     private async loadLikes() {
         try {
             const likes = await fetchPinLikesStatistics(this.pinId);
@@ -111,6 +115,7 @@ export class PinPage {
         }
     }
 
+    // Передаёт представлению данные пина, владельца и зрителя.
     private renderPin(): void {
         const authorId = this.pin.author?.user_id || this.pin.creator_id;
         const { name, avatarUrl } = getSessionProfile();
@@ -120,15 +125,18 @@ export class PinPage {
 
     /** Подключает кнопки лайка, поделиться и комментариев. */
     setupEvents() {
+        // Переключает лайк при нажатии на кнопку.
         this.element.querySelector<HTMLButtonElement>('[data-action="like"]').addEventListener('click', () => {
             this.changeLike();
         });
 
         this.view.setupMobileDialogs(this.pageEvents.signal);
+        // Открывает диалог публикации текущего пина.
         this.element.querySelector('[data-action="share"]').addEventListener('click', () => {
             openShareDialog(this.element, 'pin', Number(this.pinId), this.pin.name);
         });
 
+        // Открывает выбор доски, если пользователь вошёл.
         this.element.querySelector('[data-action="save"]').addEventListener('click', () => {
             if (!isAuthenticated()) {
                 this.view?.showActionMessage('Войдите в аккаунт, чтобы сохранить пин на доску');
@@ -139,8 +147,11 @@ export class PinPage {
 
         const editModal = this.element.querySelector<HTMLDialogElement>('#pinEditModal');
         const deleteModal = this.element.querySelector('#pinDeleteModal');
+        // Закрывает форму редактирования кнопкой в шапке диалога.
         this.element.querySelector('#pinEditClose').addEventListener('click', () => { editModal.close(); });
+        // Закрывает форму редактирования без сохранения правок.
         this.element.querySelector('#pinEditCancel').addEventListener('click', () => { editModal.close(); });
+        // Закрывает форму при клике за её видимыми границами.
         editModal.addEventListener('click', (event) => {
             if (event.target !== editModal) return;
             const { left, right, top, bottom } = editModal.getBoundingClientRect();
@@ -148,27 +159,35 @@ export class PinPage {
                 editModal.close();
             }
         });
+        // Передаёт форму описания обработчику сохранения.
         this.element.querySelector('#pinEditForm').addEventListener('submit', (event) => { this.saveEditPin(event); });
+        // Скрывает подтверждение удаления кнопкой закрытия.
         this.element.querySelector('#pinDeleteClose').addEventListener('click', () => { deleteModal.hidden = true; });
+        // Скрывает подтверждение при отмене удаления.
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
         const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
         const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
 
+        // Открывает редактирование из мобильного меню.
         editPinAction?.addEventListener('click', () => {
             moreDialog?.close();
             this.openEditPin();
         });
 
+        // Открывает подтверждение удаления из мобильного меню.
         deletePinAction?.addEventListener('click', () => {
             moreDialog?.close();
             deleteModal.hidden = false;
         });
 
+        // Скрывает подтверждение после нажатия на подложку.
         deleteModal.addEventListener('click', (event) => { if (event.target === deleteModal) deleteModal.hidden = true; });
+        // Удаляет пин после подтверждения.
         this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm').addEventListener('click', () => { this.deleteCurrentPin(); });
     }
 
+    // Заполняет окно редактирования текущими полями пина.
     openEditPin() {
         const authorId = this.pin?.author?.user_id || this.pin?.creator_id;
 
@@ -184,6 +203,7 @@ export class PinPage {
         this.element.querySelector<HTMLDialogElement>('#pinEditModal').showModal();
     }
 
+    // Проверяет правки формы и сохраняет их на сервере.
     async saveEditPin(event: Event): Promise<void> {
         event.preventDefault();
         const submitButton = this.element.querySelector<HTMLButtonElement>('#pinEditSubmit');
@@ -223,6 +243,7 @@ export class PinPage {
         }
     }
 
+    // Удаляет пин владельца и обрабатывает результат подтверждения.
     async deleteCurrentPin() {
         if (!this.pin || String(this.pin.creator_id) !== getUserId()) return;
         const button = this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm');
@@ -239,6 +260,7 @@ export class PinPage {
         }
     }
 
+    // Переключает лайк и обновляет его счётчик по ответу сервера.
     async changeLike() {
         if (!isAuthenticated()) {
             this.view?.showActionMessage('Войдите в аккаунт, чтобы поставить лайк');

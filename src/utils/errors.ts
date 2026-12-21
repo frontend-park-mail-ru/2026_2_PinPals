@@ -1,3 +1,4 @@
+// Преобразуем коды и поля ошибок API в сообщения для интерфейса.
 import type { ApiError, ApiResponseError } from '../types/models';
 
 const FIELD_LABELS: Record<string, string> = {
@@ -96,7 +97,7 @@ export function isApiResponseError(value: unknown): value is ApiResponseError {
         if (typeof payload.fields !== 'object' || payload.fields === null || Array.isArray(payload.fields)) {
             return false;
         }
-        return Object.values(payload.fields).every((field) => typeof field === 'string');
+        return Object.values(payload.fields).every(/* Проверяет, что все коды ошибок полей переданы строками. */ (field) => typeof field === 'string');
     }
 
     return true;

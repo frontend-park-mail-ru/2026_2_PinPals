@@ -1,3 +1,4 @@
+// Загрузка, показ и редактирование комментариев и ответов к пину.
 import { canModerateComments } from '../../api/user';
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/social';
 import { renderComment } from '../../components/Comment/Comment';
@@ -11,6 +12,7 @@ export class PinComments {
     private beforeId?: number;
     private total = 0;
     private replying?: Comment;
+    // Сохраняем свёрнутые ветки между перерисовками списка.
     private collapsed = new Set<number>();
     private expandedText = new Set<number>();
     private fullCommentText = new WeakMap<HTMLElement, string>();
@@ -24,22 +26,29 @@ export class PinComments {
     private cancel: HTMLButtonElement;
     private error: HTMLElement;
 
+    // Находит элементы формы и подключает обработчики комментариев.
     constructor(private root: DomRoot, private pinId: string, private owner: string, private signal: AbortSignal) {
         this.list = root.querySelector('#pinCommentsList');
         this.input = root.querySelector('#pinCommentInput');
         this.submit = root.querySelector('#pinCommentForm button');
         this.cancel = root.querySelector('#cancelCommentEdit');
         this.error = root.querySelector('#pinCommentError');
+        // Передаёт нажатия в списке обработчику действий с комментариями.
         this.list.addEventListener('click', event => this.handleClick(event));
-        const resize = new ResizeObserver(() => this.updateReadMore());
+        const resize = new ResizeObserver(/* Перепроверяет обрезку комментариев при изменении размеров области. */ () => this.updateReadMore());
         resize.observe(this.list);
+        // Отключает наблюдение за размером при уходе со страницы.
         signal.addEventListener('abort', () => resize.disconnect(), { once: true });
+        // Обновляет состояние формы при изменении текста.
         this.input.addEventListener('input', () => this.updateForm());
+        // Выходит из режима редактирования комментария.
         this.cancel.addEventListener('click', () => this.edit());
+        // Отправляет текст комментария через обработчик формы.
         root.querySelector('#pinCommentForm').addEventListener('submit', event => {
             event.preventDefault();
             void this.save();
         });
+        // После смены аккаунта сбрасывает права и обновляет список.
         window.addEventListener('app:session-changed', () => {
             this.admin = false;
             this.edit();
@@ -47,6 +56,8 @@ export class PinComments {
         }, { signal });
         if (isAuthenticated()) {
             const userId = getUserId();
+            // Сохраняет доступные действия при ошибке проверки роли.
+            // Добавляет права модерации, если данные относятся к текущему пользователю.
             canModerateComments().then(admin => {
                 if (!admin || this.signal.aborted || userId !== getUserId()) return;
                 this.admin = true;
@@ -56,6 +67,7 @@ export class PinComments {
         this.updateForm();
     }
 
+    // Загружает страницу комментариев и обновляет список и счётчик.
     async load() {
         if (this.busy) return;
         this.busy = true;
@@ -92,19 +104,21 @@ export class PinComments {
         }
     }
 
+    // Выстраивает комментарии с ответами и учитывает выбранную ветку.
     private render() {
         const user = getUserId();
         const target = new URLSearchParams(location.search).get('comment');
         const scrollTop = this.list.scrollTop;
         this.list.replaceChildren();
         // Ответ может прийти раньше родителя. Пока тот не загружен, показываем ответ отдельно.
-        const byId = new Map(this.items.map(item => [item.id, item]));
+        const byId = new Map(this.items.map(/* Индексирует комментарии для построения ответов. */ item => [item.id, item]));
         const children = new Map<number, Comment[]>();
         for (const item of this.items) {
             const parent = byId.has(item.parent_id) ? item.parent_id : 0;
             if (!children.has(parent)) children.set(parent, []);
             children.get(parent).push(item);
         }
+        // Добавляет комментарий в список и раскрывает его ответы при необходимости.
         const append = (item: Comment) => {
             const parent = byId.get(item.parent_id);
             const replies = children.get(item.id) || [];
@@ -136,12 +150,14 @@ export class PinComments {
         this.root.querySelector('#pinCommentsCount').textContent = String(this.total);
     }
 
+    // Обновляет видимость раскрытия текста у всех комментариев в списке.
     private updateReadMore() {
         for (const body of this.list.querySelectorAll<HTMLElement>('.comment-body')) {
             this.updateCommentText(body);
         }
     }
 
+    // Проверяем, помещается ли исходный текст, и обновляем кнопку раскрытия.
     private updateCommentText(body: HTMLElement) {
         if (!body.clientWidth) return;
         const text = body.querySelector('span');
@@ -173,6 +189,7 @@ export class PinComments {
         text.textContent = chars.slice(0, start).join('').trimEnd();
     }
 
+    // Переключает форму между входом, новым сообщением, ответом и правкой.
     private updateForm() {
         const guest = !isAuthenticated();
         this.root.querySelector('#pinCommentForm').hidden = guest;
@@ -187,11 +204,13 @@ export class PinComments {
         this.submit.setAttribute('aria-label', this.editing ? 'Сохранить изменения' : 'Отправить комментарий');
     }
 
+    // Выводит сообщение об ошибке рядом с формой.
     private showError(message: string) {
         this.error.textContent = message;
         this.error.hidden = !message;
     }
 
+    // Подставляет текст комментария в форму для редактирования или очищает её.
     private edit(item?: Comment) {
         this.replying = undefined;
         this.editing = item?.id;
@@ -201,6 +220,7 @@ export class PinComments {
         if (item) this.input.focus();
     }
 
+    // Определяет действие по нажатой кнопке в списке комментариев.
     private async handleClick(event: Event) {
         const button = (event.target as Element).closest('button');
         if (!button) return;
@@ -215,7 +235,7 @@ export class PinComments {
         if (this.busy) return;
         if (button.dataset.action === 'more') return this.load();
         const id = Number(button.closest<HTMLElement>('[data-comment-id]').dataset.commentId);
-        const item = this.items.find(item => item.id === id);
+        const item = this.items.find(/* Выбирает комментарий, с которым взаимодействует пользователь. */ item => item.id === id);
         if (button.dataset.action === 'toggle') {
             if (this.collapsed.has(id)) this.collapsed.delete(id);
             else this.collapsed.add(id);
@@ -238,7 +258,7 @@ export class PinComments {
         this.showError('');
         try {
             await deleteComment(id);
-            this.items = this.items.filter(item => item.id !== id);
+            this.items = this.items.filter(/* Удаляет запись комментария из списка по идентификатору. */ item => item.id !== id);
             this.total--;
             if (this.editing === id || this.replying?.id === id) this.edit();
             this.render();
@@ -250,6 +270,7 @@ export class PinComments {
         }
     }
 
+    // Одна форма обслуживает новый комментарий, ответ и редактирование.
     private async save() {
         const body = this.input.value.trim();
         if (!body || this.busy || !isAuthenticated()) return;
@@ -261,7 +282,7 @@ export class PinComments {
             let createdId: number;
             if (this.editing) {
                 const updated = await updateComment(this.editing, body);
-                this.items = this.items.map(item => item.id === updated.id ? updated : item);
+                this.items = this.items.map(/* Заменяет изменённый комментарий в локальном списке. */ item => item.id === updated.id ? updated : item);
             } else {
                 const created = await createComment(this.pinId, body, this.replying?.id);
                 createdId = created.id;

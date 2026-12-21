@@ -1,3 +1,4 @@
+// Вывод данных доски и её пинов в разметку.
 import { createLink } from '../../components/createLink';
 import { PinCard } from '../../components/PinCard/PinCard';
 import { PinColumns } from '../../components/PinCard/pinColumns';
@@ -7,6 +8,7 @@ import { formatCount } from '../../utils/formatCount';
 
 const CLOSE_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+// Подбирает подпись для настройки видимости доски.
 function getVisibilityLabel(entryStatus: Desk['entry_status']): string {
     const labels: Record<Desk['entry_status'], string> = {
         0: 'Публичный для всех',
@@ -19,8 +21,10 @@ function getVisibilityLabel(entryStatus: Desk['entry_status']): string {
 export class BoardView {
     private pinColumns = new PinColumns();
 
+    // Получает корневой элемент, в который выводятся данные доски.
     constructor(private readonly element: DomRoot) {}
 
+    // Заполняет заголовок и настройки доски и показывает её пины.
     renderBoard(board: Desk & { pins: Pin[] }, isOwner: boolean): void {
         const { pins } = board;
         this.element.querySelector('#boardTitle').textContent = board.name || 'Без названия';
@@ -39,11 +43,13 @@ export class BoardView {
         }
     }
 
+    // Перестраивает галерею с действиями удаления для владельца.
     private renderPins(pins: Pin[], isOwner: boolean): void {
         const grid = this.element.querySelector('#boardPinsGrid');
         grid.replaceChildren();
 
         this.pinColumns.disconnect();
+        // Добавляет карточке кнопку удаления при просмотре доски владельцем.
         this.pinColumns.append(grid, pins, pin => {
             const card = new PinCard(pin).render();
             // Кнопка удаления пина с доски — только для владельца
@@ -64,6 +70,7 @@ export class BoardView {
     }
 
 
+    // Показывает или скрывает сообщение о состоянии доски.
     showMessage(message: string): void {
         const messageElement = this.element?.querySelector('#boardMessage');
         if (!messageElement) return;
@@ -71,6 +78,7 @@ export class BoardView {
         messageElement.hidden = !message;
     }
 
+    // Останавливает пересчёт размеров карточек при уходе со страницы.
     destroy(): void {
         this.pinColumns.disconnect();
     }

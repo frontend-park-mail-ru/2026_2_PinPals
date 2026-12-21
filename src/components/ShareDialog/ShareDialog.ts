@@ -1,3 +1,4 @@
+// Диалог создания, копирования и отзыва ссылок на публикации.
 import './ShareDialog.scss';
 import template from './ShareDialog.hbs';
 import { createShare, fetchShares, revokeShare } from '../../api/social';
@@ -7,11 +8,13 @@ import { setupShareToChat } from './shareToChat';
 import type { Share } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
 
+// Создаёт диалог публикации и подключает его действия.
 export function openShareDialog(root: DomRoot, type: Share['resource_type'], id: number, title: string) {
     const wrapper = document.createElement('div');
     wrapper.innerHTML = template({ title, loggedIn: isAuthenticated() });
     const dialog = wrapper.firstElementChild as HTMLDialogElement;
     root.append(dialog);
+    // Удаляет разметку после закрытия диалога.
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     dialog.showModal();
     if (!isAuthenticated()) return;
@@ -40,12 +43,14 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
     let beforeId: number;
     let loaded = false;
 
+    // Переключает форму создания и показ готовой ссылки.
     function showAddress(url: string) {
         input.value = url;
         form.hidden = Boolean(url);
         result.hidden = !url;
     }
 
+    // Переключаем диалог со списка ссылок на карточку конкретной публикации.
     async function openDetails(share: Share, newUrl?: string) {
         if (!selected) savedScroll = details.scrollTop;
         selected = share;
@@ -67,7 +72,9 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
             shareTitle = data.title;
             info.innerHTML = data.html;
             const revoke = info.querySelector<HTMLButtonElement>('[data-revoke]');
+            // Отзывает ссылку из открытой карточки сведений.
             revoke.addEventListener('click', () => removeShare(share, revoke));
+            // После обычного перехода к публикации закрывает диалог и сбрасывает прокрутку.
             info.querySelector('.share-preview').addEventListener('click', (event: MouseEvent) => {
                 if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 dialog.close();
@@ -84,6 +91,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
 
     back.addEventListener('click', showList);
 
+    // Возвращаем пользователя к прежнему месту списка и восстанавливаем фокус.
     function showList() {
         const row = list.querySelector<HTMLButtonElement>(`[data-id="${selected.id}"] .share-item`);
         selected = null;
@@ -101,6 +109,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         (row || details.querySelector('summary')).focus({ preventScroll: true });
     }
 
+    // Создаёт ссылку на текущую публикацию и показывает её адрес.
     form.addEventListener('submit', async event => {
         event.preventDefault();
         submit.disabled = true;
@@ -131,6 +140,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         }
     });
 
+    // Копирует адрес или выделяет его для ручного копирования.
     result.querySelector('[data-copy]').addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(input.value);
@@ -140,7 +150,9 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
             status.textContent = 'Скопируйте выделенную ссылку вручную';
         }
     });
+    // Системное меню отправки зависит от поддержки Web Share API в браузере.
     native.hidden = !navigator.share;
+    // Открывает системное меню отправки ссылки.
     native.addEventListener('click', async () => {
         try {
             await navigator.share({ title: shareTitle, url: input.value });
@@ -150,6 +162,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         }
     });
 
+    // Отзывает ссылку и убирает её из списка после ответа сервера.
     async function removeShare(share: Share, button: HTMLButtonElement) {
         button.disabled = true;
         const row = list.querySelector<HTMLElement>(`[data-id="${share.id}"]`);
@@ -175,23 +188,27 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         }
     }
 
+    // Создаёт строку ссылки с её статусом и доступными действиями.
     function renderRow(share: Share) {
         const row = document.createElement('div');
         row.dataset.id = String(share.id);
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'share-item';
+        // Открывает сведения о выбранной ссылке.
         link.addEventListener('click', () => openDetails(share));
         const pin = share.resource_type === 'pin';
         link.textContent = `${pin ? 'Пин' : 'Доска'} №${share.resource_id} · ${new Date(share.created_at).toLocaleString('ru-RU')}`;
         const revoke = document.createElement('button');
         revoke.type = 'button';
         revoke.textContent = 'Отозвать';
+        // Отзывает ссылку из её строки списка.
         revoke.addEventListener('click', () => removeShare(share, revoke));
         row.append(link, revoke);
         return row;
     }
 
+    // Подгружает очередную страницу ссылок в диалоге.
     async function loadShares() {
         more.disabled = true;
         try {
@@ -215,6 +232,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         }
     }
 
+    // Подгружает ссылки при первом раскрытии списка.
     details.addEventListener('toggle', () => {
         if (details.open && !loaded && !more.disabled) void loadShares();
     });

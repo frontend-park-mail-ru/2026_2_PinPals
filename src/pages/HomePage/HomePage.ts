@@ -1,3 +1,4 @@
+// Главная лента с подгрузкой пинов по мере прокрутки.
 import { createLink } from '../../components/createLink';
 import './HomePage.scss';
 import { HomeFeed } from '../../data/homeFeed';
@@ -13,12 +14,14 @@ export class HomePage {
     header: Header | null;
     observer: IntersectionObserver | null;
 
+    // Задаёт исходное состояние верхней панели и наблюдателя ленты.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
         this.header = null;
         this.observer = null;
     }
 
+    // Создаёт галерею и подключает подгрузку при прокрутке.
     render() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
@@ -36,6 +39,7 @@ export class HomePage {
         let isLoading = false;
         let sentinel: HTMLElement | null = null;
 
+        // Запрашивает очередную порцию пинов и обновляет видимое состояние ленты.
         const loadPins = async () => {
             if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
@@ -73,9 +77,9 @@ export class HomePage {
             sentinel.dataset.loadMore = '';
             grid.append(sentinel);
 
-            this.observer = new IntersectionObserver((entries) => {
+            this.observer = new IntersectionObserver(/* Подгружает ленту при прокрутке к её маркеру. */ (entries) => {
                 if (!sentinel?.isConnected) { this.observer?.disconnect(); return; }
-                if (entries.some((entry) => entry.isIntersecting)) loadPins();
+                if (entries.some(/* Проверяет появление маркера ленты в области наблюдения. */ (entry) => entry.isIntersecting)) loadPins();
             }, { rootMargin: '500px 0px' });
 
             this.observer.observe(sentinel);
@@ -84,8 +88,10 @@ export class HomePage {
         return wrapper;
     }
 
+    // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader() { this.header?.refresh(); }
 
+    // Отключает наблюдение за лентой, карточками и верхней панелью.
     destroy() {
         this.pinColumns.disconnect();
         this.header?.destroy();

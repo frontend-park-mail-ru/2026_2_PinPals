@@ -1,8 +1,10 @@
+// Обновление разметки пина, лайков и диалогов мобильной версии.
 import type { DomRoot } from '../../types/dom';
 import type { LikeStatistics, Pin } from '../../types/models';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl, resolveImageUrl } from '../../utils/images';
 
 export class PinView {
+    // Связывает разметку пина с настройкой мобильной версии.
     constructor(private readonly element: DomRoot, private readonly mobileLayout: MediaQueryList, private readonly pinId: string) {}
 
     /** Заполняет основной блок данными пина. */
@@ -10,7 +12,7 @@ export class PinView {
         const img = this.element.querySelector<HTMLImageElement>('#pinMainImage');
         img.src = resolveImageUrl(pin.image_url);
         img.alt = pin.name || 'Пин';
-        img.onerror = () => img.classList.add('pin-main-image--failed');
+        img.onerror = /* Применяет состояние ошибки к основному изображению пина. */ () => img.classList.add('pin-main-image--failed');
 
         const title = this.element.querySelector('#pinTitle');
         const name = pin.name || '';
@@ -57,6 +59,7 @@ export class PinView {
         const avatarImage = document.createElement('img');
         avatarImage.src = resolveAvatarUrl(avatarUrl);
         avatarImage.alt = '';
+        // Возвращает стандартную картинку при ошибке загрузки аватара.
         avatarImage.addEventListener('error', () => { avatarImage.src = DEFAULT_AVATAR_URL; }, { once: true });
         avatar.append(avatarImage);
         avatar.classList.add('pin-author-avatar--image');
@@ -66,6 +69,7 @@ export class PinView {
         this.element.querySelector('#pinLayout').hidden = false;
     }
 
+    // На узких экранах открываем действия и комментарии в диалогах.
     setupMobileDialogs(signal: AbortSignal) {
         const commentsDialog = this.element.querySelector<HTMLDialogElement>('#pinCommentsDialog');
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
@@ -86,9 +90,12 @@ export class PinView {
         updateLayout();
         this.mobileLayout.addEventListener('change', updateLayout, { signal: signal });
 
+        // Показывает обсуждение в мобильном диалоге.
         this.element.querySelector('[data-action="comments"]').addEventListener('click', () => commentsDialog.showModal());
+        // Показывает дополнительные действия мобильной версии.
         this.element.querySelector('[data-action="more"]').addEventListener('click', () => moreDialog.showModal());
         for (const dialog of [commentsDialog, moreDialog]) {
+            // Закрывает мобильный диалог при нажатии за его границами.
             dialog.addEventListener('click', event => {
                 if (event.target !== dialog) return;
                 const bounds = dialog.getBoundingClientRect();
@@ -99,6 +106,7 @@ export class PinView {
         }
     }
 
+    // Показывает сообщение о состоянии сохранения в окне редактирования.
     showEditMessage(message: string): void {
         const element = this.element?.querySelector('#pinEditMessage');
         if (!element) return;

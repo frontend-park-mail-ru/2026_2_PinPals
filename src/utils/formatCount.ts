@@ -1,3 +1,4 @@
+// Подбираем форму существительного для русского числительного.
 export function formatCount(count: number, words: [string, string, string]): string {
     const value = Math.max(0, Number(count) || 0);
     const lastTwoDigits = value % 100;

@@ -1,3 +1,4 @@
+// Загрузка и выбор своих пинов в диалоге добавления на доску.
 import { createLink } from '../createLink';
 import { renderPinBatches } from '../../utils/renderPinBatches';
 
@@ -26,10 +27,12 @@ export class SavedPinsPicker {
     private previousBodyOverflow: string | null = null;
     private returnFocusTo: HTMLElement | null = null;
 
+    // Сохраняет настройки выбора для вызывающей страницы.
     constructor(options: SavedPinsPickerOptions) {
         this.options = options;
     }
 
+    // Собирает диалог выбора и назначает обработчики его кнопкам.
     render(): HTMLElement {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({
@@ -41,6 +44,7 @@ export class SavedPinsPicker {
 
         // Единый делегированный обработчик не зависит от того, в каком месте
         // страницы размещён компонент, и работает для динамически созданных карточек.
+        // Распределяет клики по кнопкам диалога и карточкам пинов.
         this.element.addEventListener('click', (event) => {
             const target = event.target;
             if (!(target instanceof Element)) return;
@@ -64,6 +68,7 @@ export class SavedPinsPicker {
         return this.element;
     }
 
+    // Открывает диалог и загружает доступные для выбора пины.
     async open(): Promise<void> {
         if (!this.element || this.isDestroyed || !this.element.hidden) return;
         const modal = this.element;
@@ -91,7 +96,7 @@ export class SavedPinsPicker {
             const pins = await this.options.loadPins();
             if (this.isDestroyed || !this.element?.isConnected || modal.hidden) return;
             const excluded = new Set((this.options.excludePinIds?.() || []).map(String));
-            this.pins = pins.filter((pin) => !excluded.has(String(pin.pin_id)));
+            this.pins = pins.filter(/* Убирает пины, недоступные для повторного выбора. */ (pin) => !excluded.has(String(pin.pin_id)));
             grid.replaceChildren();
 
             if (!this.pins.length) {
@@ -104,7 +109,7 @@ export class SavedPinsPicker {
             }
 
             grid.classList.remove('is-empty');
-            renderPinBatches(grid, this.pins, (pin) =>
+            renderPinBatches(grid, this.pins, /* Показывает пин с учётом текущего выбора. */ (pin) =>
                 renderSavedPinOption(pin, this.selectedPinIds.has(String(pin.pin_id))));
             this.updateCount();
         } catch (cause: unknown) {
@@ -118,6 +123,7 @@ export class SavedPinsPicker {
         }
     }
 
+    // Меняет состояние выбора карточки по нажатию.
     private togglePin(event: Event): void {
         const target = event.target;
         if (!(target instanceof Element)) return;
@@ -131,6 +137,7 @@ export class SavedPinsPicker {
         this.updateCount();
     }
 
+    // Обновляет счётчик и доступность подтверждения.
     private updateCount(): void {
         const count = this.element?.querySelector<HTMLElement>('[data-picker-count]');
         if (count) count.textContent = `Выбрано: ${this.selectedPinIds.size}`;
@@ -138,6 +145,7 @@ export class SavedPinsPicker {
         if (confirmButton) confirmButton.disabled = this.selectedPinIds.size === 0;
     }
 
+    // Передаёт выбранные пины странице и показывает результат операции.
     private async confirm(): Promise<void> {
         const button = this.element?.querySelector<HTMLButtonElement>('[data-picker-confirm]');
         const error = this.element?.querySelector<HTMLElement>('[data-picker-error]');
@@ -153,7 +161,7 @@ export class SavedPinsPicker {
 
         try {
             const ids = [...this.selectedPinIds];
-            const pins = this.pins.filter((pin) => this.selectedPinIds.has(String(pin.pin_id)));
+            const pins = this.pins.filter(/* Собирает выбранные пользователем пины. */ (pin) => this.selectedPinIds.has(String(pin.pin_id)));
             await this.options.onConfirm(ids, pins);
             if (!this.options.preserveSelectionAfterConfirm) this.selectedPinIds.clear();
             this.close();
@@ -170,6 +178,7 @@ export class SavedPinsPicker {
         }
     }
 
+    // Закрывает диалог выбора и возвращает фокус.
     close(): void {
         const modal = this.element;
         if (modal) {
@@ -184,6 +193,7 @@ export class SavedPinsPicker {
         this.returnFocusTo = null;
     }
 
+    // Отменяет текущую работу диалога и удаляет его разметку.
     destroy(): void {
         this.isDestroyed = true;
         this.close();

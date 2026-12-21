@@ -1,3 +1,4 @@
+// Устанавливаем локальный Git-хук для проверки кода перед коммитом.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';

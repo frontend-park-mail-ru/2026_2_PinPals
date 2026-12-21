@@ -1,8 +1,10 @@
+// Подбираем данные об авторе и формируем изменения профиля для API.
 import { fetchPinById } from '../api/pins';
 import { fetchUserProfile } from '../api/user';
 import type { User } from '../types/models';
 import { isApiError } from '../utils/errors';
 
+// Берёт сведения об авторе из пина или загружает его профиль напрямую.
 export async function loadAuthorSummary(userId: string, pinId: string | null): Promise<User | null> {
     if (pinId) {
         const { author } = await fetchPinById(pinId);
@@ -20,6 +22,7 @@ export async function loadAuthorSummary(userId: string, pinId: string | null): P
 type ProfileDraft = Pick<User, 'name' | 'user_tag' | 'description' | 'birth_date'>;
 type ProfilePatch = Partial<ProfileDraft & Pick<User, 'avatar_url'>>;
 
+// Собирает значения изменённых полей профиля для отправки.
 export function getProfilePatch(previous: User | null, draft: ProfileDraft, avatarCleared: boolean): ProfilePatch {
     const patch: ProfilePatch = {};
     if (draft.name !== (previous?.name || '')) patch.name = draft.name;

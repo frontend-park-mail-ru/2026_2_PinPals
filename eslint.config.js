@@ -1,3 +1,4 @@
+// Общие правила проверки JavaScript и TypeScript в проекте.
 import eslint from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';

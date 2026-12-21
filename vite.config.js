@@ -1,3 +1,4 @@
+// Настройки dev-сервера, компиляции шаблонов и сборки офлайн-ресурсов.
 import { minify } from 'rolldown/utils';
 import { defineConfig, loadEnv } from 'vite';
 import handlebarsPlugin from '@cpulvermacher/vite-plugin-handlebars';
@@ -15,7 +16,7 @@ function getPublicFiles(directory, prefix = '') {
         return [];
     }
 
-    return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    return readdirSync(directory, { withFileTypes: true }).flatMap(/* Собирает публичные пути файла или содержимого вложенного каталога. */ (entry) => {
         const entryPath = path.join(directory, entry.name);
         const publicPath = path.posix.join(prefix, entry.name);
 
@@ -37,10 +38,11 @@ function offlineServiceWorkerPlugin() {
         name: 'pickking-offline-service-worker',
         apply: 'build',
         enforce: 'post',
+        // Добавляет Service Worker с именем кэша и списком файлов собранного приложения.
         async generateBundle(_options, bundle) {
             const builtFiles = Object.keys(bundle)
-                .filter((fileName) => fileName !== 'sw.js')
-                .map((fileName) => `/${fileName}`);
+                .filter(/* Исключает сам Service Worker из списка файлов сборки. */ (fileName) => fileName !== 'sw.js')
+                .map(/* Преобразует имя файла сборки в публичный путь. */ (fileName) => `/${fileName}`);
             const publicFiles = getPublicFiles(path.join(__dirname, 'public'));
             const precacheFiles = [...new Set(['/', '/index.html', ...builtFiles, ...publicFiles])];
 
@@ -83,13 +85,14 @@ function babelTypeScriptPlugin() {
     return {
         name: 'babel-typescript',
         enforce: 'pre',
+        // Обрабатывает исходники TypeScript через Babel перед сборкой.
         async transform(code, id) {
             const fileName = id.split('?')[0];
             if (!fileName.endsWith('.ts') || fileName.endsWith('.d.ts')) {
                 return null;
             }
 
-            const result = await import('@babel/core').then(({ transformAsync }) => transformAsync(code, {
+            const result = await import('@babel/core').then(/* Передаёт TypeScript в Babel с настройками совместимости. */ ({ transformAsync }) => transformAsync(code, {
                 filename: fileName,
                 sourceMaps: true,
                 babelrc: false,
@@ -105,7 +108,7 @@ function babelTypeScriptPlugin() {
     };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(/* Выбирает адрес API и формирует настройки Vite для текущего режима. */ ({ mode }) => {
     const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
     const backendTarget = resolveBackendTarget(env);
 

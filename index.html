@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Оболочка приложения, метаданные PWA и подключение точки входа. -->
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -13,6 +14,7 @@
 </head>
 <body>
 <div id="networkStatus" class="network-status" role="status" hidden>Вы офлайн. Показываем сохранённую версию</div>
+<!-- Роутер монтирует страницы в этот контейнер. -->
 <div id="root"></div>
 <script type="module" src="/src/app.ts"></script>
 </body>

@@ -1,3 +1,4 @@
+// Поиск по разделам и отдельный режим списка подписок.
 import { isAuthenticated } from '../../data/session';
 import { fetchMySubscriptions } from '../../api/user';
 import { PAGE_SIZE } from '../../api/pageSize';
@@ -19,10 +20,12 @@ export class SearchPage {
     private header: Header;
     private controller = new AbortController();
 
+    // Создаёт верхнюю панель и получает режим поиска или подписок.
     constructor(router: Router, private mode: 'search' | 'subscriptions' = 'search') {
         this.header = new Header({ router });
     }
 
+    // Читает параметры адреса, создаёт страницу и запускает загрузку результатов.
     render() {
         const subscriptions = this.mode === 'subscriptions';
         const params = new URLSearchParams(subscriptions ? '' : location.search);
@@ -32,7 +35,7 @@ export class SearchPage {
             requested === 'users' || requested === 'desks'
                 ? requested
                 : 'pins';
-        const tabs = Object.entries(labels).map(([key, label]) => ({
+        const tabs = Object.entries(labels).map(/* Готовит ссылку и состояние вкладки категории. */ ([key, label]) => ({
             label, active: type === key, href: '/search?' + new URLSearchParams({ q: query, type: key }),
         }));
         const needsLogin = type === 'users' && !isAuthenticated();
@@ -47,6 +50,7 @@ export class SearchPage {
         results.classList.add(subscriptions ? gridClass.desks : gridClass[type]);
         let offset = 0;
 
+        // Получает страницы результатов и добавляет подходящие карточки.
         const load = async () => {
             retry.hidden = true;
             status.textContent = subscriptions ? 'Загружаем подписки…' : 'Ищем…';
@@ -69,7 +73,7 @@ export class SearchPage {
                         count = users.length;
                     } else {
                         const users = data.users ?? [];
-                        results.insertAdjacentHTML('beforeend', cards({ items: users.map((user) => ({
+                        results.insertAdjacentHTML('beforeend', cards({ items: users.map(/* Готовит краткую карточку найденного пользователя. */ (user) => ({
                             href: `/profile/${user.user_id}`,
                             title: user.name || '@' + user.user_tag,
                             detail: user.name && user.user_tag ? '@' + user.user_tag : '',
@@ -77,6 +81,7 @@ export class SearchPage {
                         })) }));
                         count = users.length;
                     }
+                    // Для подписок следующую порцию запрашиваем по действию пользователя.
                     offset += count;
                     if (count < PAGE_SIZE) break;
                     if (subscriptions) {
@@ -104,10 +109,12 @@ export class SearchPage {
         return page;
     }
 
+    // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader() {
         this.header.refresh();
     }
 
+    // Отменяет загрузку результатов и отключает обработчики страницы.
     destroy() {
         this.pinColumns.disconnect();
         this.controller.abort();

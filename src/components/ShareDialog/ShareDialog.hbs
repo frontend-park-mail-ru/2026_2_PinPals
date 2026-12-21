@@ -1,3 +1,4 @@
+{{! Диалог с созданием ссылки, списком ссылок и отправкой в чат. }}
 <dialog class="profile-modal-box share-dialog" aria-labelledby="share-title">
     <div class="profile-modal-header">
         <button class="profile-modal-close" data-back type="button" aria-label="К моим ссылкам" hidden>
@@ -14,6 +15,7 @@
     {{#if loggedIn}}
         <div class="share-info" hidden></div>
         <button class="btn btn-second share-chat-button" type="button" data-chat aria-expanded="false">Отправить в чат</button>
+        {{! Форма поиска собеседника и отправки ссылки в чат. }}
         <form class="share-chat" hidden>
             <details class="share-recipient">
                 <summary>Выберите получателя</summary>
@@ -22,6 +24,7 @@
             </details>
             <button class="btn btn-first" type="submit" disabled>Отправить</button>
         </form>
+        {{! Выбор срока действия и создание ссылки. }}
         <form class="share-create">
             <label>Срок действия
                 <select name="hours">

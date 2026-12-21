@@ -1,3 +1,4 @@
+// Проверяем ссылку на публикацию и показываем результат её открытия.
 import './SharePage.scss';
 import template from './SharePage.hbs';
 import { fetchShare } from '../../api/social';
@@ -10,10 +11,12 @@ export class SharePage {
     private header: Header;
     private element: HTMLElement;
 
+    // Запоминает токен открытой ссылки и создаёт верхнюю панель.
     constructor(private token: string, router: Router) {
         this.header = new Header({ router });
     }
 
+    // Выводит состояние проверки ссылки и запускает запрос.
     render() {
         this.element = document.createElement('div');
         this.element.className = 'share-page';
@@ -23,6 +26,7 @@ export class SharePage {
         return this.element;
     }
 
+    // Проверяет ссылку и показывает карточку публикации или сообщение об ошибке.
     private async load() {
         const card = this.element.querySelector('main');
         try {
@@ -36,6 +40,7 @@ export class SharePage {
                 action: pin ? 'Открыть пин' : 'Открыть доску',
             });
         } catch (error) {
+            // Истёкшая или отозванная ссылка получает отдельное сообщение.
             const unavailable = isApiError(error) && [400, 404, 410].includes(error.status);
             card.outerHTML = template({
                 error: true,
@@ -44,6 +49,8 @@ export class SharePage {
         }
     }
 
+    // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader() { this.header.refresh(); }
+    // Освобождает верхнюю панель при уходе со страницы ссылки.
     destroy() { this.header.destroy(); }
 }

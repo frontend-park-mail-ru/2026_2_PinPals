@@ -1,3 +1,4 @@
+// Верхняя панель с поиском и действиями, зависящими от входа в аккаунт.
 
 import './Header.scss';
 import template from './Header.hbs';
@@ -21,12 +22,14 @@ export class Header {
     searchBar: SearchBar | null;
     element: DomRoot | null;
 
+    // Принимает роутер для переходов из верхней панели.
     constructor({ router }: HeaderOptions = {}) {
         this.router = router;
         this.searchBar = null;
         this.element = null;
     }
 
+    // Создаёт верхнюю панель и подключает её обработчики.
     render(): HTMLElement {
         this.element = this.buildElement();
         this.setupEvents();
@@ -69,6 +72,7 @@ export class Header {
         const element = wrapper.firstElementChild as HTMLElement;
         const avatarImage = element.querySelector<HTMLImageElement>('.user-avatar img');
         if (avatarImage) {
+            // Использует аватар по умолчанию при ошибке загрузки.
             avatarImage.addEventListener('error', () => { avatarImage.src = DEFAULT_AVATAR_URL; }, { once: true });
         }
 
@@ -79,6 +83,7 @@ export class Header {
             placeholder: params.get('type') === 'users' ? 'Поиск по тегу' : 'Поиск',
         });
         const form = this.searchBar.render() as HTMLFormElement;
+        // Формирует адрес поиска из введённого запроса.
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             const query = String(new FormData(form).get('q') || '').trim();
@@ -92,6 +97,7 @@ export class Header {
         return element;
     }
 
+    // Настраивает меню профиля и действия пользователя в верхней панели.
     setupEvents() {
         const logoutBtn = this.element.querySelector<HTMLButtonElement>('#logoutBtn');
         if (!logoutBtn) {
@@ -101,37 +107,46 @@ export class Header {
         const menu = this.element.querySelector('.user-menu-wrapper');
         const avatar = menu.querySelector<HTMLButtonElement>('.user-avatar');
         let pinned = false;
+        // Отражает открытое состояние меню в атрибуте доступности.
         const setOpen = (open: boolean) => avatar.setAttribute('aria-expanded', String(open));
+        // Закрывает меню профиля и сбрасывает закрепление.
         const close = () => {
             pinned = false;
             setOpen(false);
         };
 
+        // Переключает закреплённое состояние меню профиля.
         avatar.addEventListener('click', () => {
             pinned = !pinned;
             setOpen(pinned);
         });
+        // Показывает меню при наведении мышью.
         menu.addEventListener('pointerenter', event => {
             if (event.pointerType === 'mouse') setOpen(true);
         });
+        // Скрывает незакреплённое меню при уходе курсора.
         menu.addEventListener('pointerleave', event => {
             if (event.pointerType === 'mouse' && !pinned) setOpen(false);
         });
+        // Закрывает меню по Escape и возвращает фокус на аватар.
         menu.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
                 close();
                 avatar.focus();
             }
         });
+        // Закрывает меню, когда фокус уходит из него.
         menu.addEventListener('focusout', event => {
             if (!menu.contains(event.relatedTarget as Node | null)) close();
         });
         this.menuEvents = new AbortController();
         const { signal } = this.menuEvents;
+        // Закрывает меню при нажатии вне верхней панели профиля.
         document.addEventListener('pointerdown', event => {
             if (!menu.contains(event.target as Node)) close();
         }, { signal });
 
+        // Запрашивает подтверждение выхода и завершает сессию при согласии.
         logoutBtn.addEventListener('click', async () => {
             const confirmed = await confirmAction('Выйти из аккаунта?', 'Выйти', signal);
             if (signal.aborted) return;
@@ -149,6 +164,7 @@ export class Header {
         });
     }
 
+    // Снимает обработчики меню и освобождает строку поиска.
     destroy(): void {
         this.menuEvents?.abort();
         this.searchBar?.destroy();

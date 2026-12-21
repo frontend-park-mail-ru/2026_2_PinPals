@@ -1,7 +1,9 @@
+// Ищем получателя и отправляем ссылку на публикацию сообщением.
 import { createChat, fetchChats, searchChatUsers, sendChatMessage } from '../../api/chat';
 import { getUserId } from '../../data/session';
 import type { User } from '../../types/models';
 
+// Подключает отправку ссылки в чат к диалогу публикации.
 export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, status: HTMLElement) {
     const toggle = dialog.querySelector<HTMLButtonElement>('[data-chat]');
     const form = dialog.querySelector<HTMLFormElement>('.share-chat');
@@ -15,6 +17,7 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
     let searchTimer: number;
     let selectedUserId: number | undefined;
 
+    // Открывает или скрывает форму отправки ссылки собеседнику.
     function setOpen(open: boolean) {
         form.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
@@ -25,6 +28,7 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
         }
     }
 
+    // Загружает список подходящих получателей для текущего запроса.
     async function loadRecipients() {
         const controller = new AbortController();
         lookup = controller;
@@ -38,15 +42,16 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
                 const chats = await fetchChats(signal);
                 if (signal.aborted) return;
                 for (const chat of chats) existingChats.set(chat.participant.user_id, chat.chat_id);
-                users = chats.map(chat => chat.participant);
+                users = chats.map(/* Достаёт собеседника из каждого существующего чата. */ chat => chat.participant);
             }
             if (signal.aborted) return;
-            const recipients = users.filter(user => String(user.user_id) !== String(getUserId()));
+            const recipients = users.filter(/* Исключает свой профиль из списка получателей. */ user => String(user.user_id) !== String(getUserId()));
             results.replaceChildren();
             for (const { user_id, name, user_tag } of recipients) {
                 const option = document.createElement('button');
                 option.type = 'button';
                 option.textContent = name ? `${name} · @${user_tag}` : `@${user_tag}`;
+                // Запоминает выбранного получателя и разрешает отправку.
                 option.addEventListener('click', () => {
                     selectedUserId = user_id;
                     summary.textContent = option.textContent;
@@ -67,6 +72,7 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
         }
     }
 
+    // Сбрасывает выбор получателя и состояние поиска.
     function resetRecipients() {
         lookup?.abort();
         clearTimeout(searchTimer);
@@ -74,6 +80,7 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
         status.textContent = '';
     }
 
+    // Переключает форму отправки и подготавливает чистое поле поиска.
     toggle.addEventListener('click', () => {
         status.textContent = '';
         if (!form.hidden) {
@@ -89,18 +96,23 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
         summary.focus();
         void loadRecipients();
     });
+    // Сбрасывает результаты и запускает поиск после паузы во вводе.
     search.addEventListener('input', () => {
         resetRecipients();
-        searchTimer = window.setTimeout((): void => { void loadRecipients(); }, 250);
+        searchTimer = window.setTimeout(/* Обновляет список получателей после паузы. */ (): void => { void loadRecipients(); }, 250);
     });
+    // Переносит фокус на поиск при раскрытии списка.
     picker.addEventListener('toggle', () => {
         if (picker.open) search.focus();
     });
+    // Предотвращает отправку формы по Enter в поле поиска.
     search.addEventListener('keydown', event => {
         if (event.key === 'Enter') event.preventDefault();
     });
+    // Скрывает форму отправки при закрытии диалога.
     dialog.addEventListener('close', () => setOpen(false), { once: true });
 
+    // Находит или создаёт диалог с получателем и отправляет ссылку.
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (form.hidden || submit.disabled || !selectedUserId) return;
@@ -122,7 +134,7 @@ export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, s
         }
     });
 
-    return (visible: boolean) => {
+    return /* Переключает видимость отправки в чат и закрывает скрытую форму. */ (visible: boolean) => {
         toggle.hidden = !visible;
         if (!visible) setOpen(false);
     };

@@ -1,3 +1,4 @@
+// Подготовка текста, аватара и доступных действий для комментария.
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
 import template from './Comment.hbs';
 import type { Comment } from '../../types/models';
@@ -11,6 +12,7 @@ interface CommentOptions {
     expanded: boolean;
 }
 
+// Собирает элемент комментария с учётом авторства и прав на действия.
 export function renderComment(comment: Comment, options: CommentOptions) {
     const { userId, pinOwner } = options;
     const mine = String(comment.author_id) === userId;
@@ -28,6 +30,7 @@ export function renderComment(comment: Comment, options: CommentOptions) {
         edited: comment.updated_at !== comment.created_at,
     });
     const image = wrapper.querySelector('img');
+    // Подставляет стандартный аватар при ошибке загрузки.
     image.addEventListener('error', () => { image.src = DEFAULT_AVATAR_URL; }, { once: true });
     return wrapper.firstElementChild as HTMLElement;
 }

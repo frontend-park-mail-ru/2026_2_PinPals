@@ -1,3 +1,4 @@
+// Локальная имитация API, файлового хранилища и событий для разработки.
 import { registerSocial } from './scripts/mock-social.js';
 import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -13,6 +14,7 @@ export const app = express();
 
 // Мок API использует отдельный порт: переменная PORT принадлежит frontend/server.js.
 const PORT = Number(process.env.MOCK_API_PORT) || 3001;
+// Переводит срок жизни сессии из конфигурации в секунды.
 function parseTokenTtlSeconds(value) {
     if (value == null || value === '') return 24 * 60 * 60;
     const raw = String(value).trim();
@@ -34,7 +36,7 @@ const UPLOAD_DIR = process.env.UPLOAD_DIR
 const ALLOWED_ORIGINS = new Set(
     (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
         .split(',')
-        .map((origin) => origin.trim().replace(/\/+$/, ''))
+        .map(/* Нормализует адрес разрешённого источника запроса. */ (origin) => origin.trim().replace(/\/+$/, ''))
         .filter(Boolean),
 );
 
@@ -58,26 +60,30 @@ const chatMessages = new Map();
 const chatReads = new Map();
 const sockets = new WebSocketServer({ noServer: true });
 
+// Подключает обработку WebSocket к HTTP-серверу локального API.
 export function attachMockSockets(server) {
+    // Проверяет запрос и передаёт соединение обработчику WebSocket.
     server.on('upgrade', (request, socket, head) => {
         const match = /^\/api\/v1\/(notifications|chats)(?:\/(\d+))?\/ws$/.exec(request.url);
         const origin = request.headers.origin;
-        const user = getRequestUser({ get: name => request.headers[name.toLowerCase()] });
+        const user = getRequestUser({ /* Читает заголовок для общей проверки пользователя при открытии сокета. */ get: name => request.headers[name.toLowerCase()] });
         const chatId = Number(match?.[2]);
         if (!match || !user || (origin && !ALLOWED_ORIGINS.has(origin)) ||
             (chatId && !chats.get(chatId)?.members.includes(user.user_id))) {
             socket.destroy();
             return;
         }
+        // Связывает открытый сокет с пользователем и каналом событий.
         sockets.handleUpgrade(request, socket, head, client => {
             client.channel = match[1];
             client.chatId = chatId;
             client.userId = user.user_id;
-            client.on('error', () => client.terminate());
+            client.on('error', /* Завершает соединение при ошибке сокета. */ () => client.terminate());
         });
     });
 }
 
+// Рассылает событие подключённым клиентам из списка получателей.
 function publish(channel, recipients, event) {
     const chatId = event.message?.chat_id || event.chat_id;
     for (const client of sockets.clients) {
@@ -107,7 +113,7 @@ const demoUser = {
 demoUser.password_hash = await hashPassword('DemoPass123');
 users.set(demoUser.user_tag, demoUser);
 usersById.set(demoUser.user_id, demoUser);
-savedPins.set(demoUser.user_id, new Set(Array.from({ length: 20 }, (_, index) => index + 1)));
+savedPins.set(demoUser.user_id, new Set(Array.from({ length: 20 }, /* Создаёт последовательные идентификаторы тестовых пинов. */ (_, index) => index + 1)));
 
 // Изображения берутся с Unsplash CDN, а не генерируются цветными SVG-заглушками.
 // Параметры URL фиксируют размер и формат, а оригинальный CDN URL сохраняется в пине.
@@ -145,6 +151,7 @@ const DEMO_PIN_IMAGES = [
     { url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=85', width: 1000, height: 700, name: 'Вечернее событие', description: 'Свет, музыка и праздничное настроение' },
 ];
 
+// Собирает тестовый пин с изображением из набора примеров.
 function makeDemoPin(id) {
     const image = DEMO_PIN_IMAGES[(id - 1) % DEMO_PIN_IMAGES.length];
     return {
@@ -172,6 +179,7 @@ const defaultDesks = [
     { name: 'Логотипы', description: 'Идеи для логотипов', entry_status: 2, pin_ids: [21, 22, 23] },
 ];
 
+// Создаёт записи демонстрационных досок.
 defaultDesks.forEach((data) => {
     const id = defaultDesks.indexOf(data) + 1;
     desks.set(String(id), {
@@ -189,12 +197,14 @@ defaultDesks.forEach((data) => {
 // -----------------------------------------------------------------------------
 // Общие helpers: cookies, авторизация, CSRF, ответы и валидация.
 // -----------------------------------------------------------------------------
+// Подготавливает хеш пароля для хранения в тестовом профиле.
 async function hashPassword(password) {
     const salt = crypto.randomBytes(16);
     const derivedKey = await scryptAsync(password, salt, 64);
     return `scrypt$${salt.toString('base64url')}$${Buffer.from(derivedKey).toString('base64url')}`;
 }
 
+// Проверяет введённый пароль по сохранённому хешу.
 async function verifyPassword(password, encodedHash) {
     if (typeof encodedHash !== 'string') return false;
     const [algorithm, saltText, keyText] = encodedHash.split('$');
@@ -211,6 +221,7 @@ async function verifyPassword(password, encodedHash) {
     }
 }
 
+// Преобразует заголовок Cookie в словарь значений.
 function parseCookies(header = '') {
     const result = {};
     for (const chunk of header.split(';')) {
@@ -228,6 +239,7 @@ function parseCookies(header = '') {
     return result;
 }
 
+// Выбирает учётные данные из заголовка запроса или cookie.
 function getRequestCredentials(req) {
     const authorization = req.get('Authorization') || '';
     if (authorization.startsWith('Bearer ')) {
@@ -237,6 +249,7 @@ function getRequestCredentials(req) {
     return { token: cookies.access_token || '', method: 'cookie', cookies };
 }
 
+// Выпускает токен локальной сессии пользователя.
 function createAccessToken(user) {
     const issuedAt = Math.floor(Date.now() / 1000);
     const header = { alg: 'HS256', typ: 'JWT' };
@@ -247,12 +260,14 @@ function createAccessToken(user) {
         exp: issuedAt + TOKEN_TTL_SECONDS,
         jti: crypto.randomUUID(),
     };
+    // Кодирует JSON-часть токена в формат base64url.
     const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
     const unsignedToken = `${encode(header)}.${encode(payload)}`;
     const signature = crypto.createHmac('sha256', JWT_SECRET).update(unsignedToken).digest('base64url');
     return `${unsignedToken}.${signature}`;
 }
 
+// Проверяет действительность токена локальной сессии.
 function verifyAccessToken(token) {
     if (typeof token !== 'string') return null;
     const parts = token.split('.');
@@ -283,6 +298,7 @@ function verifyAccessToken(token) {
     }
 }
 
+// Находит пользователя по действительному токену запроса.
 function getRequestUser(req) {
     const { token } = getRequestCredentials(req);
     const verified = verifyAccessToken(token);
@@ -290,6 +306,7 @@ function getRequestUser(req) {
     return user && !user.deleted_at ? user : null;
 }
 
+// Допускает к маршруту пользователя с действительной сессией.
 function requireAuth(req, res, next) {
     const credentials = getRequestCredentials(req);
     const verified = verifyAccessToken(credentials.token);
@@ -306,6 +323,7 @@ function requireAuth(req, res, next) {
     return next();
 }
 
+// Возвращает ошибку для удалённого аккаунта.
 function requireActiveUser(req, res, next) {
     if (req.user?.deleted_at) {
         return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
@@ -313,6 +331,7 @@ function requireActiveUser(req, res, next) {
     return next();
 }
 
+// Проверяет CSRF при запросе, использующем cookie сессии.
 function requireCsrf(req, res, next) {
     // Если в запросе присутствует access_token cookie, CSRF обязателен,
     // даже когда клиент дополнительно прислал Authorization: Bearer.
@@ -333,6 +352,7 @@ function requireCsrf(req, res, next) {
     return next();
 }
 
+// Создаёт сессию и записывает её cookie в ответ.
 function issueSession(req, res, user) {
     const accessToken = createAccessToken(user);
     const csrfToken = crypto.randomBytes(24).toString('base64url');
@@ -350,6 +370,7 @@ function issueSession(req, res, user) {
     res.cookie('csrf_token', csrfToken, { ...cookieOptions, httpOnly: false });
 }
 
+// Просит браузер очистить cookie сессии.
 function clearSessionCookies(req, res) {
     const secure = req.secure || req.get('X-Forwarded-Proto') === 'https';
     const options = { path: '/', sameSite: 'lax', secure: Boolean(secure) };
@@ -357,6 +378,7 @@ function clearSessionCookies(req, res) {
     res.clearCookie('csrf_token', { ...options, httpOnly: false });
 }
 
+// Подсчитывает пользователей, у которых автор есть в подписках.
 function followersCount(userId) {
     let count = 0;
     for (const authors of subscriptions.values()) {
@@ -365,6 +387,7 @@ function followersCount(userId) {
     return count;
 }
 
+// Готовит публичные поля пользователя для ответа API.
 function publicUser(user) {
     return {
         user_id: user.user_id,
@@ -378,17 +401,20 @@ function publicUser(user) {
     };
 }
 
+// Возвращает идентификатор, если он является положительным целым числом.
 function validId(value) {
     const id = Number(value);
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+// Находит или создаёт набор элементов для ключа в хранилище.
 function getSet(map, key) {
     const normalized = String(key);
     if (!map.has(normalized)) map.set(normalized, new Set());
     return map.get(normalized);
 }
 
+// Подготавливает данные пина в формате API.
 function serializePin(pin) {
     return {
         pin_id: pin.pin_id,
@@ -400,6 +426,7 @@ function serializePin(pin) {
     };
 }
 
+// Приводит ссылку на загруженный файл к адресу, доступному фронтенду.
 function assetUrl(value) {
     if (value == null || value === '') return null;
     const url = String(value).trim();
@@ -407,6 +434,7 @@ function assetUrl(value) {
     return `/images/${encodeURIComponent(path.basename(url))}`;
 }
 
+// Собирает данные доски и при необходимости включает её пины.
 function serializeDesk(desk, includePins = false) {
     const result = {
         desk_id: desk.desk_id,
@@ -420,9 +448,9 @@ function serializeDesk(desk, includePins = false) {
         pins_count: desk.pin_ids.length,
         preview_images: desk.pin_ids
             .slice(0, 3)
-            .map((pinId) => pins.get(Number(pinId)))
+            .map(/* Загружает объект пина по идентификатору. */ (pinId) => pins.get(Number(pinId)))
             .filter(Boolean)
-            .map((pin) => pin.image_url),
+            .map(/* Извлекает адреса изображений для превью. */ (pin) => pin.image_url),
     };
 
     if (result.avatar_img_url) {
@@ -430,26 +458,30 @@ function serializeDesk(desk, includePins = false) {
     }
     if (includePins) {
         result.pins = desk.pin_ids
-            .map((pinId) => pins.get(Number(pinId)))
+            .map(/* Загружает пины, сохранённые на доске. */ (pinId) => pins.get(Number(pinId)))
             .filter(Boolean)
             .map(serializePin);
     }
     return result;
 }
 
+// Возвращает ошибку 400 с кодами ошибок отдельных полей.
 function validationError(res, fields) {
     return res.status(400).json({ error: 'validation_error', fields });
 }
 
+// Выбирает из хранилища доски указанного автора.
 function getUserDesks(userId) {
-    return Array.from(desks.values()).filter((desk) => desk.creator_id === Number(userId));
+    return Array.from(desks.values()).filter(/* Выбирает доски указанного автора. */ (desk) => desk.creator_id === Number(userId));
 }
 
+// Учитывает видимость доски, её владельца и подписку зрителя.
 function canViewDesk(desk, user) {
     return desk.entry_status === 0 || isDeskOwner(desk, user) ||
         (desk.entry_status === 1 && subscriptions.get(String(user?.user_id))?.has(desk.creator_id));
 }
 
+// Сверяет идентификатор владельца с текущим пользователем.
 function isDeskOwner(desk, user) {
     return Boolean(desk && user && Number(desk.creator_id) === Number(user.user_id));
 }
@@ -458,6 +490,7 @@ function isDeskOwner(desk, user) {
 // CORS: для прямого подключения к dev API; при обычной разработке запросы идут
 // через Vite proxy и браузер видит same-origin.
 // -----------------------------------------------------------------------------
+// Устанавливает CORS-заголовки для разрешённого источника.
 app.use((req, res, next) => {
     const origin = req.get('Origin');
     if (origin && ALLOWED_ORIGINS.has(origin)) {
@@ -478,6 +511,7 @@ const social = registerSocial(app, { publish, pins, desks, usersById, requireAut
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
 // -----------------------------------------------------------------------------
+// Возвращает код ошибки даты рождения или пустое значение для допустимой даты.
 function birthDateError(value) {
     if (typeof value !== 'string' || !value.trim()) return 'required';
     if (!/^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.000)?Z)?$/.test(value)) return 'invalid_date';
@@ -494,6 +528,7 @@ function birthDateError(value) {
     return '';
 }
 
+// Проверяет данные регистрации, создаёт профиль и выдаёт сессию.
 app.post('/api/v1/auth/register', async (req, res) => {
     const body = req.body || {};
     const { name, user_tag: userTag, birth_date: birthDate, password } = body;
@@ -545,6 +580,7 @@ app.post('/api/v1/auth/register', async (req, res) => {
     return res.status(201).json(publicUser(user));
 });
 
+// Проверяет данные входа и открывает сессию.
 app.post('/api/v1/auth/login', async (req, res) => {
     const userTag = typeof req.body?.user_tag === 'string' ? req.body.user_tag.trim() : '';
     const password = req.body?.password;
@@ -558,6 +594,7 @@ app.post('/api/v1/auth/login', async (req, res) => {
     return res.status(200).json({ user: publicUser(user) });
 });
 
+// Удаляет серверную сессию и очищает cookie.
 app.post('/api/v1/auth/logout', requireAuth, requireCsrf, (req, res) => {
     sessions.delete(req.authToken);
     clearSessionCookies(req, res);
@@ -567,10 +604,12 @@ app.post('/api/v1/auth/logout', requireAuth, requireCsrf, (req, res) => {
 // -----------------------------------------------------------------------------
 // Users / profile — соответствует PR #63.
 // -----------------------------------------------------------------------------
+// Возвращает данные текущего профиля.
 app.get('/api/v1/users/me', requireAuth, requireActiveUser, (req, res) => {
     return res.status(200).json(publicUser(req.user));
 });
 
+// Возвращает страницу авторов, на которых подписан пользователь.
 app.get('/api/v1/users/me/subscriptions', requireAuth, requireActiveUser, (req, res) => {
     const limit = Number(req.query.limit ?? 20);
     const offset = Number(req.query.offset ?? 0);
@@ -578,13 +617,14 @@ app.get('/api/v1/users/me/subscriptions', requireAuth, requireActiveUser, (req, 
         return res.status(400).json({ error: 'invalid_pagination' });
     }
     const authors = getSet(subscriptions, req.user.user_id);
-    const followed = Array.from(authors, id => usersById.get(id))
-        .filter(user => user && !user.deleted_at)
+    const followed = Array.from(authors, /* Получает профиль автора подписки по его идентификатору. */ id => usersById.get(id))
+        .filter(/* Исключает отсутствующие и удалённые профили. */ user => user && !user.deleted_at)
         .slice(offset, offset + limit)
-        .map(({ user_id, name, user_tag, avatar_url }) => ({ user_id, name, user_tag, avatar_url }));
+        .map(/* Оставляет поля краткой карточки автора. */ ({ user_id, name, user_tag, avatar_url }) => ({ user_id, name, user_tag, avatar_url }));
     return res.json({ users: followed });
 });
 
+// Подписывает пользователя на выбранного автора.
 app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const authorId = validId(req.params.userID);
     if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
@@ -595,6 +635,7 @@ app.post('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, require
     return res.sendStatus(204);
 });
 
+// Удаляет подписку на указанного автора.
 app.delete('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const authorId = validId(req.params.userID);
     if (!authorId) return res.status(400).json({ error: 'некорректный идентификатор пользователя' });
@@ -603,6 +644,7 @@ app.delete('/api/v1/users/:userID/subscription', requireAuth, requireCsrf, requi
     return res.sendStatus(204);
 });
 
+// Сохраняет правки профиля и при необходимости меняет аватар.
 app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     try {
         const contentType = req.get('Content-Type') || '';
@@ -644,7 +686,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
         if (!keys.length && !hasAvatar) {
             return validationError(res, { body: 'empty_or_unknown_fields' });
         }
-        if (keys.some((key) => !allowedFields.includes(key))) {
+        if (keys.some(/* Находит поле, которое клиенту нельзя обновлять. */ (key) => !allowedFields.includes(key))) {
             return validationError(res, { body: 'empty_or_unknown_fields' });
         }
 
@@ -722,6 +764,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
     }
 });
 
+// Помечает аккаунт удалённым и очищает связанные подписки.
 app.delete('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     subscriptions.delete(String(req.user.user_id));
     for (const authors of subscriptions.values()) authors.delete(req.user.user_id);
@@ -733,6 +776,7 @@ app.delete('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, (req
 // -----------------------------------------------------------------------------
 // Avatar upload — multipart, отдельный эндпоинт (dev-only).
 // -----------------------------------------------------------------------------
+// Обрабатывает отдельную загрузку аватара.
 app.post('/api/v1/users/me/avatar', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     try {
         const { files } = await readMultipart(req, MAX_MULTIPART_BYTES);
@@ -762,6 +806,7 @@ app.post('/api/v1/users/me/avatar', requireAuth, requireCsrf, requireActiveUser,
 // -----------------------------------------------------------------------------
 // Pins — соответствие PR #62.
 // -----------------------------------------------------------------------------
+// Общий поиск по выбранным полям с разбиением результатов на страницы.
 function searchCollection(req, res, key, records, fields, serialize) {
     const q = String(req.query.q || '').trim().toLowerCase();
     const limit = Number(req.query.limit ?? 20);
@@ -770,32 +815,35 @@ function searchCollection(req, res, key, records, fields, serialize) {
         !Number.isSafeInteger(offset) || offset < 0) {
         return res.status(400).json({ error: 'invalid_search_parameters' });
     }
-    const matches = records.filter(item => fields.some(field => item[field]?.toLowerCase().includes(q)));
-    return res.json({ [key]: matches.slice(offset, offset + limit).map(item => serialize(item)) });
+    const matches = records.filter(/* Оставляет совпадения по заданным полям. */ item => fields.some(/* Проверяет совпадение запроса с отдельным полем записи. */ field => item[field]?.toLowerCase().includes(q)));
+    return res.json({ [key]: matches.slice(offset, offset + limit).map(/* Преобразует результат поиска в формат ответа. */ item => serialize(item)) });
 }
 
+// Ищет пользователей среди активных аккаунтов.
 app.get('/api/v1/users/search', requireAuth, requireActiveUser, (req, res) => {
-    const active = Array.from(usersById.values()).filter(user => !user.deleted_at);
-    return searchCollection(req, res, 'users', active, ['name', 'user_tag'], ({ user_id, name, user_tag, description, avatar_url }) =>
+    const active = Array.from(usersById.values()).filter(/* Исключает удалённые аккаунты из поиска. */ user => !user.deleted_at);
+    return searchCollection(req, res, 'users', active, ['name', 'user_tag'], /* Оставляет поля пользователя, необходимые в поисковой выдаче. */ ({ user_id, name, user_tag, description, avatar_url }) =>
         ({ user_id, name, user_tag, description, avatar_url }));
 });
 
-app.get('/api/v1/pins/search', (req, res) =>
+app.get('/api/v1/pins/search', /* Ищет пины по названию и описанию. */ (req, res) =>
     searchCollection(req, res, 'pins', Array.from(pins.values()), ['name', 'description'], serializePin));
 
+// Ищет среди досок, доступных зрителю.
 app.get('/api/v1/desks/search', (req, res) => {
     const viewer = getRequestUser(req);
-    const visible = Array.from(desks.values()).filter(desk => canViewDesk(desk, viewer));
+    const visible = Array.from(desks.values()).filter(/* Оставляет доски, доступные этому пользователю. */ desk => canViewDesk(desk, viewer));
     return searchCollection(req, res, 'desks', visible, ['name', 'description'], serializeDesk);
 });
 
+// Формирует страницу ленты с сортировкой и курсором.
 app.post('/api/v1/pins/search', (req, res) => {
     const requestedLimit = req.body?.limit == null ? 20 : Number(req.body.limit);
     if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 100) {
         return validationError(res, { limit: 'must_be_integer_between_1_and_100' });
     }
 
-    let result = Array.from(pins.values()).sort((a, b) => {
+    let result = Array.from(pins.values()).sort(/* Сортирует публикации по времени с дополнительной сортировкой по идентификатору. */ (a, b) => {
         const timeDifference = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         return timeDifference || b.pin_id - a.pin_id;
     });
@@ -807,7 +855,7 @@ app.post('/api/v1/pins/search', (req, res) => {
         if (!cursorId || !cursorDate || Number.isNaN(cursorDate.getTime())) {
             return validationError(res, { cursor: 'invalid_cursor' });
         }
-        result = result.filter((pin) => {
+        result = result.filter(/* Выбирает пины старше курсора выдачи. */ (pin) => {
             const pinTime = new Date(pin.created_at).getTime();
             const cursorTime = cursorDate.getTime();
             return pinTime < cursorTime || (pinTime === cursorTime && pin.pin_id < cursorId);
@@ -824,8 +872,9 @@ app.post('/api/v1/pins/search', (req, res) => {
     return res.status(200).json({ pins: page.map(serializePin), next_cursor: nextCursor });
 });
 
+// Читаем поля и файлы формы с ограничением на общий размер запроса.
 function readMultipart(req, maxBytes) {
-    return new Promise((resolve, reject) => {
+    return new Promise(/* Читает поток тела запроса и извлекает части формы. */ (resolve, reject) => {
         const contentType = req.get('Content-Type') || '';
         const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
         if (!/^multipart\/form-data/i.test(contentType) || !boundaryMatch) {
@@ -842,6 +891,7 @@ function readMultipart(req, maxBytes) {
         const chunks = [];
         let totalBytes = 0;
         let exceeded = false;
+        // Накапливает части запроса с проверкой лимита размера.
         req.on('data', (chunk) => {
             totalBytes += chunk.length;
             if (totalBytes > maxBytes) {
@@ -852,6 +902,7 @@ function readMultipart(req, maxBytes) {
             if (!exceeded) chunks.push(chunk);
         });
         req.on('error', reject);
+        // Разбирает накопленные поля и файлы после чтения запроса.
         req.on('end', () => {
             if (exceeded) {
                 reject(Object.assign(new Error('Размер изображения или запроса превышает 10 MiB.'), { status: 413 }));
@@ -899,6 +950,7 @@ function readMultipart(req, maxBytes) {
     });
 }
 
+// Определяет расширение по содержимому загруженного изображения.
 function detectImageExtension(buffer) {
     if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
     if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'png';
@@ -908,6 +960,7 @@ function detectImageExtension(buffer) {
     return null;
 }
 
+// Проверяет изображение и создаёт пин с загруженным файлом.
 app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     try {
         const { fields, files } = await readMultipart(req, MAX_MULTIPART_BYTES);
@@ -920,7 +973,7 @@ app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req
             } catch {
                 return validationError(res, { tags: 'invalid_json' });
             }
-            if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string')) {
+            if (!Array.isArray(tags) || tags.some(/* Находит тег, переданный не строкой. */ (tag) => typeof tag !== 'string')) {
                 return validationError(res, { tags: 'must_be_array_of_strings' });
             }
         }
@@ -960,6 +1013,7 @@ app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req
     }
 });
 
+// Возвращает данные одного пина.
 app.get('/api/v1/pins/:pinID', (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
@@ -981,6 +1035,7 @@ app.get('/api/v1/pins/:pinID', (req, res) => {
     return res.status(200).json(result);
 });
 
+// Проверяет владельца пина и применяет правки.
 app.patch('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
@@ -993,7 +1048,7 @@ app.patch('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (r
     const body = req.body || {};
     const allowedFields = ['name', 'description'];
     const keys = Object.keys(body);
-    if (!keys.length || keys.some((key) => !allowedFields.includes(key))) {
+    if (!keys.length || keys.some(/* Проверяет наличие лишних полей при изменении пина. */ (key) => !allowedFields.includes(key))) {
         return validationError(res, { body: 'empty_or_unknown_fields' });
     }
     if (Object.hasOwn(body, 'name') && typeof body.name !== 'string') {
@@ -1014,6 +1069,7 @@ app.patch('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (r
     return res.status(200).json(serializePin(pin));
 });
 
+// Удаляет пин и связанные с ним данные.
 app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
@@ -1024,7 +1080,7 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
     }
 
     pins.delete(pinId);
-    for (const desk of desks.values()) desk.pin_ids = desk.pin_ids.filter((id) => Number(id) !== pinId);
+    for (const desk of desks.values()) desk.pin_ids = desk.pin_ids.filter(/* Убирает удалённый пин из привязок доски. */ (id) => Number(id) !== pinId);
     for (const userPins of savedPins.values()) userPins.delete(pinId);
     likedPins.delete(pinId);
 
@@ -1043,6 +1099,7 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
     return res.status(204).end();
 });
 
+// Выдаёт статистику лайков пина.
 app.get('/api/v1/pins/:pinID/likes', (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
@@ -1055,6 +1112,7 @@ app.get('/api/v1/pins/:pinID/likes', (req, res) => {
     });
 });
 
+// Ставит лайк выбранному пину.
 app.post('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
@@ -1065,6 +1123,7 @@ app.post('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser
     return res.status(200).json({ likes_count: likes.size, liked_by_me: true });
 });
 
+// Снимает лайк с пина.
 app.delete('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
@@ -1076,12 +1135,13 @@ app.delete('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUs
 });
 
 // Не входит в спецификацию v1: dev-only API сохранений, нужен текущему экрану профиля.
+// Возвращает сохранённые пины для профиля.
 app.get('/api/v1/users/:userID/saved-pins', requireAuth, requireActiveUser, (req, res) => {
     const targetUserId = validId(req.params.userID);
     if (!targetUserId) return res.status(400).json({ error: 'invalid_id' });
     if (targetUserId !== req.user.user_id) return res.status(403).json({ error: 'forbidden' });
     const userPins = Array.from(getSet(savedPins, targetUserId))
-        .map((pinId) => pins.get(Number(pinId)))
+        .map(/* Находит сохранённый пин по идентификатору. */ (pinId) => pins.get(Number(pinId)))
         .filter(Boolean)
         .map(serializePin);
     return res.status(200).json({ pins: userPins });
@@ -1089,21 +1149,24 @@ app.get('/api/v1/users/:userID/saved-pins', requireAuth, requireActiveUser, (req
 
 // Desks — соответствует PR #62.
 // -----------------------------------------------------------------------------
+// Выдаёт доступные зрителю доски пользователя.
 app.get('/api/v1/users/:userID/desks', (req, res) => {
     const userId = validId(req.params.userID);
     if (!userId) return res.status(400).json({ error: 'invalid_id' });
     const viewer = getRequestUser(req);
     const result = getUserDesks(userId)
-        .filter((desk) => canViewDesk(desk, viewer))
+        .filter(/* Оставляет доступные зрителю доски автора. */ (desk) => canViewDesk(desk, viewer))
         .slice(0, 100)
-        .map((desk) => serializeDesk(desk));
+        .map(/* Готовит доступную доску к выдаче через API. */ (desk) => serializeDesk(desk));
     return res.status(200).json({ desks: result });
 });
 
+// Перечисляет доски текущего пользователя.
 app.get('/api/v1/desks/me', requireAuth, requireActiveUser, (req, res) => {
-    return res.status(200).json({ desks: getUserDesks(req.user.user_id).map((desk) => serializeDesk(desk)) });
+    return res.status(200).json({ desks: getUserDesks(req.user.user_id).map(/* Готовит свою доску к выдаче через API. */ (desk) => serializeDesk(desk)) });
 });
 
+// Создаёт доску с проверенными полями.
 app.post('/api/v1/desks', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const body = req.body || {};
     if (Object.hasOwn(body, 'name') && body.name !== null && typeof body.name !== 'string') {
@@ -1129,6 +1192,7 @@ app.post('/api/v1/desks', requireAuth, requireCsrf, requireActiveUser, (req, res
     return res.status(201).json(serializeDesk(desk));
 });
 
+// Возвращает выбранную доску после проверки видимости.
 app.get('/api/v1/desks/:deskID', (req, res) => {
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
@@ -1142,6 +1206,7 @@ app.get('/api/v1/desks/:deskID', (req, res) => {
     return res.status(200).json(serializeDesk(desk, true));
 });
 
+// Обновляет указанные владельцем поля доски.
 app.patch('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
@@ -1152,7 +1217,7 @@ app.patch('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser, 
     const body = req.body || {};
     const fieldsAllowed = ['name', 'description', 'entry_status', 'avatar_img_url'];
     const keys = Object.keys(body);
-    if (!keys.length || keys.some((key) => !fieldsAllowed.includes(key))) {
+    if (!keys.length || keys.some(/* Проверяет наличие лишних полей при изменении доски. */ (key) => !fieldsAllowed.includes(key))) {
         return validationError(res, { body: 'empty_or_unknown_fields' });
     }
 
@@ -1177,6 +1242,7 @@ app.patch('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser, 
     return res.status(200).json(serializeDesk(desk));
 });
 
+// Удаляет доску после проверки владельца.
 app.delete('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
@@ -1187,6 +1253,7 @@ app.delete('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser,
     return res.status(204).end();
 });
 
+// Добавляет существующий пин на доску владельца.
 app.post('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const deskId = validId(req.params.deskID);
     const pinId = validId(req.params.pinID);
@@ -1199,6 +1266,7 @@ app.post('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requireA
     return res.status(204).end();
 });
 
+// Убирает пин с доски владельца.
 app.delete('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const deskId = validId(req.params.deskID);
     const pinId = validId(req.params.pinID);
@@ -1207,20 +1275,22 @@ app.delete('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requir
     if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
     if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
     if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
-    desk.pin_ids = desk.pin_ids.filter((id) => id !== pinId);
+    desk.pin_ids = desk.pin_ids.filter(/* Исключает выбранный пин из доски. */ (id) => id !== pinId);
     return res.status(204).end();
 });
 
 // -----------------------------------------------------------------------------
 // Личные сообщения и события для участников чата.
 // -----------------------------------------------------------------------------
+// Готовит краткие данные собеседника, включая заглушку удалённого профиля.
 function chatUser(user) {
     if (!user || user.deleted_at) return { user_id: user?.user_id || 0, name: 'Пользователь удалён', user_tag: '', avatar_url: null };
     return { user_id: user.user_id, name: user.name, user_tag: user.user_tag, avatar_url: user.avatar_url };
 }
 
+// Собираем карточку диалога глазами одного участника, включая его счётчик непрочитанного.
 function serializeChat(chat, userId) {
-    const participantId = chat.members.find((id) => id !== userId);
+    const participantId = chat.members.find(/* Находит второго участника чата. */ (id) => id !== userId);
     const list = chatMessages.get(chat.chat_id) || [];
     const read = chatReads.get(`${userId}:${chat.chat_id}`) || 0;
     return {
@@ -1229,12 +1299,13 @@ function serializeChat(chat, userId) {
         created_at: chat.created_at,
         participant: { ...chatUser(usersById.get(participantId)), user_id: participantId },
         last_read_message_id: read,
-        unread_count: list.filter(m => !m.deleted_at && m.author_id !== userId && m.message_id > read).length,
-        last_message: list.findLast((message) => !message.deleted_at) || null,
+        unread_count: list.filter(/* Выбирает непрочитанные входящие сообщения. */ m => !m.deleted_at && m.author_id !== userId && m.message_id > read).length,
+        last_message: list.findLast(/* Выбирает последнее видимое сообщение для карточки диалога. */ (message) => !message.deleted_at) || null,
         updated_at: chat.updated_at,
     };
 }
 
+// Проверяет участие пользователя в чате перед вызовом обработчика.
 function requireChatMember(req, res, next) {
     const chat = chats.get(Number(req.params.chatID));
     if (!chat || !chat.members.includes(req.user.user_id)) {
@@ -1244,6 +1315,7 @@ function requireChatMember(req, res, next) {
     return next();
 }
 
+// Возвращает публичные поля активного профиля.
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));
     if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
@@ -1255,13 +1327,15 @@ app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
 });
 
 
+// Собирает список диалогов пользователя.
 app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {
-    const result = [...chats.values()].filter((chat) => chat.members.includes(req.user.user_id))
-        .map((chat) => serializeChat(chat, req.user.user_id))
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.chat_id - a.chat_id);
+    const result = [...chats.values()].filter(/* Оставляет чаты, в которых состоит пользователь. */ (chat) => chat.members.includes(req.user.user_id))
+        .map(/* Формирует карточку диалога для текущего пользователя. */ (chat) => serializeChat(chat, req.user.user_id))
+        .sort(/* Ставит недавно обновлённые диалоги выше. */ (a, b) => b.updated_at.localeCompare(a.updated_at) || b.chat_id - a.chat_id);
     return res.json(result);
 });
 
+// Находит или создаёт личный диалог с собеседником.
 app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const userId = req.body?.user_id;
     if (!Number.isSafeInteger(userId) || userId <= 0 || userId === req.user.user_id) {
@@ -1269,7 +1343,7 @@ app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res
     }
     const user = usersById.get(userId);
     if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
-    let chat = [...chats.values()].find((item) => item.members.includes(userId) && item.members.includes(req.user.user_id));
+    let chat = [...chats.values()].find(/* Ищет существующий диалог этой пары пользователей. */ (item) => item.members.includes(userId) && item.members.includes(req.user.user_id));
     if (chat) return res.status(201).json(serializeChat(chat, req.user.user_id));
     const now = new Date().toISOString();
     chat = { chat_id: nextChatId++, members: [req.user.user_id, userId], created_at: now, updated_at: now };
@@ -1278,15 +1352,18 @@ app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res
     return res.status(201).json(serializeChat(chat, req.user.user_id));
 });
 
+// Сдвигает границу прочтения в чате.
 app.patch('/api/v1/chats/:chatID/read', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
     const list = chatMessages.get(req.chat.chat_id);
     const id = req.body?.last_read_message_id ?? list.at(-1)?.message_id ?? 0;
-    if (id && !list.some(message => message.message_id === id)) return res.sendStatus(404);
+    if (id && !list.some(/* Проверяет, что граница прочтения относится к чату. */ message => message.message_id === id)) return res.sendStatus(404);
     const key = `${req.user.user_id}:${req.chat.chat_id}`;
     chatReads.set(key, Math.max(chatReads.get(key) || 0, id));
     res.sendStatus(204);
 });
 
+// Страница истории строится относительно идентификатора предыдущего сообщения.
+// Выдаёт страницу сообщений выбранного чата.
 app.get('/api/v1/chats/:chatID/messages', requireAuth, requireActiveUser, requireChatMember, (req, res) => {
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
     const beforeId = req.query.before_id === undefined ? 0 : Number(req.query.before_id);
@@ -1294,19 +1371,20 @@ app.get('/api/v1/chats/:chatID/messages', requireAuth, requireActiveUser, requir
         return res.status(400).json({ error: 'некорректные параметры пагинации' });
     }
     return res.json((chatMessages.get(req.chat.chat_id) || [])
-        .filter((message) => !beforeId || message.message_id < beforeId).slice(-limit));
+        .filter(/* Выбирает сообщения до границы запрошенной страницы. */ (message) => !beforeId || message.message_id < beforeId).slice(-limit));
 });
 
+// Сохраняет сообщение и публикует событие для участников чата.
 app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
     // body — контракт Go; text поддерживает старую вкладку фронта до обновления.
     const rawBody = req.body?.body ?? req.body?.text;
     const body = typeof rawBody === 'string' ? rawBody.trim() : '';
     if (!body || Array.from(body).length > 4000) return res.status(400).json({ error: 'bad_request', message: 'Сообщение должно содержать от 1 до 4000 символов.' });
-    const participant = usersById.get(req.chat.members.find((id) => id !== req.user.user_id));
+    const participant = usersById.get(req.chat.members.find(/* Определяет адресата нового сообщения. */ (id) => id !== req.user.user_id));
     if (!participant || participant.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Собеседник удалил аккаунт.' });
     const list = chatMessages.get(req.chat.chat_id);
     const relatedTo = req.body.related_to ?? null;
-    if (relatedTo !== null && (!Number.isSafeInteger(relatedTo) || !list.some((item) => item.message_id === relatedTo && !item.deleted_at))) {
+    if (relatedTo !== null && (!Number.isSafeInteger(relatedTo) || !list.some(/* Проверяет, что цитируемое сообщение существует и доступно. */ (item) => item.message_id === relatedTo && !item.deleted_at))) {
         return res.status(400).json({ error: 'bad_request', message: 'Сообщение для ответа не найдено в этом чате.' });
     }
     const message = {
@@ -1321,8 +1399,9 @@ app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActi
 });
 
 // Будущий маршрут chat_service. В mock — мягкое удаление для обоих участников.
+// Скрывает удалённое сообщение у обоих участников чата.
 app.delete('/api/v1/chats/:chatID/messages/:messageID', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
-    const message = chatMessages.get(req.chat.chat_id).find((item) => item.message_id === Number(req.params.messageID));
+    const message = chatMessages.get(req.chat.chat_id).find(/* Ищет сообщение для удаления в текущем чате. */ (item) => item.message_id === Number(req.params.messageID));
     if (!message) return res.status(404).json({ error: 'not_found', message: 'Сообщение не найдено.' });
     if (message.author_id !== req.user.user_id) return res.status(403).json({ error: 'forbidden', message: 'Можно удалить только свои сообщения.' });
     message.body = '';
@@ -1334,6 +1413,7 @@ app.delete('/api/v1/chats/:chatID/messages/:messageID', requireAuth, requireCsrf
 // -----------------------------------------------------------------------------
 // Dev-only image URLs and static uploaded files.
 // -----------------------------------------------------------------------------
+// Рисует локальную SVG-заглушку с цветом, зависящим от идентификатора.
 function demoSvg(id) {
     const hue = (Number(id) * 37) % 360;
     const hue2 = (hue + 75) % 360;
@@ -1345,6 +1425,7 @@ function demoSvg(id) {
 <text x="320" y="390" text-anchor="middle" font-family="Arial,sans-serif" font-size="56" font-weight="700" fill="#fff">${label}</text><text x="320" y="445" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#fff" opacity=".9">LOCAL DEV PREVIEW</text></svg>`;
 }
 
+// Отдаёт загруженное изображение или тестовую заглушку.
 app.get('/images/:filename', async (req, res, next) => {
     const filename = path.basename(req.params.filename);
     const demoMatch = filename.match(/^demo-pin-(\d+)\.svg$/);
@@ -1357,7 +1438,7 @@ app.get('/images/:filename', async (req, res, next) => {
     if (filename !== req.params.filename || !/^[a-f0-9-]+\.(?:jpg|png|gif|webp)$/i.test(filename)) {
         return res.status(404).json({ error: 'not_found', message: 'Изображение не найдено.' });
     }
-    return res.sendFile(path.join(UPLOAD_DIR, filename), (error) => {
+    return res.sendFile(path.join(UPLOAD_DIR, filename), /* Возвращает ошибку чтения изображения, если ответ ещё не отправлен. */ (error) => {
         if (error && !res.headersSent) {
             if (error.statusCode === 404) res.status(404).json({ error: 'not_found', message: 'Изображение не найдено.' });
             else next(error);
@@ -1368,10 +1449,12 @@ app.get('/images/:filename', async (req, res, next) => {
 // -----------------------------------------------------------------------------
 // Ошибки и запуск.
 // -----------------------------------------------------------------------------
+// Возвращает JSON-ошибку для неизвестного маршрута API.
 app.use('/api', (req, res) => {
     return res.status(404).json({ error: 'not_found', message: 'API endpoint не найден.' });
 });
 
+// Преобразует ошибку обработки запроса в HTTP-ответ.
 app.use((error, req, res, _next) => {
     if (res.headersSent) return;
     const status = Number(error.status || error.statusCode) || 500;
@@ -1386,7 +1469,7 @@ app.use((error, req, res, _next) => {
 });
 
 if (process.argv[1] === __filename) {
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, /* Выводит адрес запущенного локального API. */ () => {
         console.log(`[dev api] Mock API: http://localhost:${PORT}`);
         console.log('[dev api] Demo account: demo / DemoPass123');
         console.log(`[dev api] Uploaded images: ${UPLOAD_DIR}`);

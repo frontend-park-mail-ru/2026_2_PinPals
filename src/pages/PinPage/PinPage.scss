@@ -1,3 +1,4 @@
+// Просмотр пина, действия с ним, комментарии и рекомендации.
 .pin-page {
     min-height: 100vh;
     background: var(--color-back);
@@ -360,6 +361,7 @@
   overflow-wrap: anywhere;
 }
 
+// Список обсуждения, кнопки действий и форма нового комментария.
 .pin-comments {
     display: flex;
     flex: 1;
@@ -559,6 +561,7 @@
     color: #a99d92;
 }
 
+// Ленты рекомендаций сбоку и под основной карточкой.
 .pin-side-recommendations {
     min-width: 0;
 }
@@ -710,6 +713,7 @@
 .pin-sheet::backdrop { background: var(--overlay-shadow); }
 body:has(.pin-sheet--comments[open]) { overflow: hidden; }
 
+// На телефоне диалог комментариев занимает всю высоту.
 .pin-sheet--comments { height: 100%; overflow: hidden; }
 .pin-sheet .pin-comments { height: 100%; }
 .pin-sheet .pin-comments-close { display: block; margin-left: auto; }

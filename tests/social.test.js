@@ -1,3 +1,4 @@
+// Проверяем сценарии работы социального API через локальный HTTP-сервер.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -9,6 +10,7 @@ let base;
 let owner;
 let visitor;
 
+// Выполняет тестовый запрос и сверяет код ответа.
 async function request(path, method = 'GET', headers = {}, data, status = 200) {
     const response = await fetch(base + path, {
         method,
@@ -19,6 +21,7 @@ async function request(path, method = 'GET', headers = {}, data, status = 200) {
     if (response.ok && status !== 204) return response.json();
 }
 
+// Входит под тестовым пользователем и собирает заголовки для следующих запросов.
 async function login(user_tag) {
     const response = await fetch(base + '/auth/login', {
         method: 'POST',
@@ -26,11 +29,12 @@ async function login(user_tag) {
         body: JSON.stringify({ user_tag, password: 'DemoPass123' }),
     });
     assert.equal(response.status, 200);
-    const cookies = response.headers.getSetCookie().map(value => value.split(';')[0]);
-    const csrf = cookies.find(value => value.startsWith('csrf_token='));
+    const cookies = response.headers.getSetCookie().map(/* Берёт только имя и значение каждой cookie. */ value => value.split(';')[0]);
+    const csrf = cookies.find(/* Извлекает cookie с CSRF-токеном из тестового ответа. */ value => value.startsWith('csrf_token='));
     return { Cookie: cookies.join('; '), 'X-CSRF-Token': csrf.split('=')[1] };
 }
 
+// Запускает локальный API на свободном порту перед тестами.
 before(async () => {
     server = app.listen(0, '127.0.0.1');
     attachMockSockets(server);
@@ -43,8 +47,9 @@ before(async () => {
     visitor = await login('visitor');
 });
 
-after(() => server.close());
+after(/* Закрывает HTTP-сервер после тестового набора. */ () => server.close());
 
+// Проверяет гостевое чтение, защиту записи и действия с комментариями.
 test('Комментарии доступны гостям, а запись требует авторизации и CSRF', async () => {
     const path = '/social/pins/1/comments';
     const data = { body: ' Привет ' };
@@ -72,13 +77,14 @@ test('Комментарии доступны гостям, а запись тр
     assert.equal((await request(path)).items.length, 1);
 });
 
+// Проверяет создание уведомлений и отметки их прочтения.
 test('Уведомления о комментарии, лайке и подписке можно читать по одному и все сразу', async () => {
     const path = '/notifications';
     await request('/social/pins/2/comments', 'POST', visitor, { body: 'Здорово!' }, 201);
     await request('/pins/2/like', 'POST', visitor);
     await request('/users/1/subscription', 'POST', visitor, undefined, 204);
     const { items } = await request(path, 'GET', owner);
-    assert.deepEqual(items.slice(0, 3).map(n => n.type), ['follow', 'pin_like', 'pin_comment']);
+    assert.deepEqual(items.slice(0, 3).map(/* Собирает типы уведомлений для проверки. */ n => n.type), ['follow', 'pin_like', 'pin_comment']);
     const read = path + '/' + items[0].id + '/read';
     await request(read, 'PATCH', visitor, undefined, 404);
     await request(read, 'PATCH', owner, undefined, 204);
@@ -87,6 +93,7 @@ test('Уведомления о комментарии, лайке и подпи
     assert.equal((await request(path + '/unread-count', 'GET', owner)).count, 0);
 });
 
+// Проверяет открытие, отзыв и ограничения публичных ссылок.
 test('Публичные ссылки доступны без входа до отзыва, приватные доски закрыты', async () => {
     const path = '/social/shares';
     for (const type of ['pin', 'desk']) {
@@ -101,9 +108,10 @@ test('Публичные ссылки доступны без входа до о
     await request(path, 'POST', visitor, { resource_type: 'desk', resource_id: 3 }, 404);
 });
 
+// Проверяет события общего сокета и частичное прочтение переписки.
 test('Общий сокет чатов и частичное прочтение сообщений', { timeout: 6000 }, async t => {
     const ws = new WebSocket(base.replace('http:', 'ws:') + '/chats/ws', { headers: owner });
-    t.after(() => ws.terminate());
+    t.after(/* Закрывает тестовое соединение чата. */ () => ws.terminate());
     await once(ws, 'open');
     const chat = await request('/chats', 'POST', visitor, { user_id: 1 }, 201);
     const path = '/chats/' + chat.chat_id;
@@ -111,6 +119,7 @@ test('Общий сокет чатов и частичное прочтение 
     const first = await request(path + '/messages', 'POST', visitor, { body: 'Первое' }, 201);
     assert.deepEqual(JSON.parse((await event)[0]), { type: 'message', message: first });
     await request(path + '/messages', 'POST', visitor, { body: 'Второе' }, 201);
+    // Читает состояние проверяемого диалога перед очередным утверждением.
     const state = async () => (await request('/chats', 'GET', owner))[0];
     assert.equal((await state()).unread_count, 2);
     const read = { last_read_message_id: first.message_id };
@@ -122,9 +131,10 @@ test('Общий сокет чатов и частичное прочтение 
     assert.equal((await state()).unread_count, 0);
 });
 
+// Сверяет данные уведомления из сокета и ответа HTTP.
 test('Событие уведомления совпадает с HTTP-ответом', { timeout: 6000 }, async t => {
     const ws = new WebSocket(base.replace('http:', 'ws:') + '/notifications/ws', { headers: owner });
-    t.after(() => ws.terminate());
+    t.after(/* Закрывает тестовое соединение уведомлений. */ () => ws.terminate());
     await once(ws, 'open');
     const event = once(ws, 'message');
     await request('/pins/3/like', 'POST', visitor);

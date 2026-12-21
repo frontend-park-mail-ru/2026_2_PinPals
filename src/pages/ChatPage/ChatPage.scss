@@ -1,3 +1,4 @@
+// Панель диалогов, история переписки и форма отправки сообщения.
 body:has(.chat-page) {
     margin: 0;
 }
@@ -222,6 +223,7 @@ body:has(.chat-page) {
     white-space: nowrap;
 }
 
+// Редактор сообщения, ответ на предыдущую реплику и кнопка отправки.
 .chat-composer {
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
 }
@@ -391,6 +393,7 @@ body:has(.chat-page) {
 }
 
 /* Меню сообщения */
+// Контекстное меню сообщения внутри области переписки.
 .chat-message-menu {
     position: absolute;
     right: 8px;

@@ -1,3 +1,4 @@
+// Кнопка на основе общего шаблона с обработчиком и состоянием блокировки.
 import '../components.scss';
 import template from './Button.hbs';
 

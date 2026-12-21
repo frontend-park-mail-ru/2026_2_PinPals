@@ -1,16 +1,20 @@
+// Профили, подписки и настройки текущего пользователя.
 import { apiRequest } from './client';
 import { isApiError } from '../utils/errors';
 import type { User } from '../types/models';
 
+// Загружает профиль текущего пользователя.
 export async function fetchMyProfile(): Promise<User> {
     return apiRequest<User>('/api/v1/users/me');
 }
 
+// Получает очередную страницу подписок на авторов.
 export function fetchMySubscriptions(offset: number, limit: number, signal: AbortSignal) {
     const params = new URLSearchParams({ offset: String(offset), limit: String(limit) });
     return apiRequest<{ users: User[] }>(`/api/v1/users/me/subscriptions?${params}`, { signal });
 }
 
+// Создаёт или удаляет подписку на выбранного автора.
 export async function setUserSubscription(userId: string, subscribed: boolean): Promise<void> {
     try {
         await apiRequest(`/api/v1/users/${encodeURIComponent(userId)}/subscription`, {
@@ -24,10 +28,12 @@ export async function setUserSubscription(userId: string, subscribed: boolean): 
     }
 }
 
+// Запрашивает профиль пользователя по идентификатору.
 export function fetchUserProfile(userId: number): Promise<User> {
     return apiRequest<User>(`/api/v1/users/${userId}`);
 }
 
+// Обновляет поля профиля и при необходимости меняет аватар.
 export async function updateMyProfile(
     patch: Partial<Pick<User, 'name' | 'user_tag' | 'description' | 'avatar_url' | 'birth_date'>>,
     avatarFile?: File | null,
@@ -41,6 +47,7 @@ export async function updateMyProfile(
         });
     }
 
+    // Multipart позволяет вместе с полями профиля загрузить или удалить аватар.
     const formData = new FormData();
 
     if (textPatch.name !== undefined) {
@@ -71,6 +78,7 @@ export async function updateMyProfile(
     });
 }
 
+// Удаляет аккаунт текущего пользователя.
 export async function deleteMyProfile() {
     return apiRequest('/api/v1/users/me', {
         method: 'DELETE',

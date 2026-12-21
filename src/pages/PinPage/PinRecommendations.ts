@@ -1,3 +1,4 @@
+// Подгрузка и распределение рекомендаций рядом с пином и под ним.
 import { PAGE_SIZE } from '../../api/pageSize';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { RecommendationsFeed } from '../../data/recommendations';
@@ -9,10 +10,12 @@ export class PinRecommendations {
     private stopped = false;
     private feed: RecommendationsFeed;
 
+    // Создаёт общую очередь рекомендаций для открытого пина.
     constructor(private readonly element: DomRoot, pinId: string) {
         this.feed = new RecommendationsFeed(pinId);
     }
 
+    // Наполняет блоки рекомендаций и подключает подгрузку при прокрутке.
     async start(): Promise<void> {
         const sideBox = this.element.querySelector('#pinSideRecommendations');
         const bottomBox = this.element.querySelector('#pinBottomRecommendations');
@@ -34,6 +37,7 @@ export class PinRecommendations {
         this.observe(bottomBox, bottomSentinel);
     }
 
+    // Добавляет в указанный блок до одной страницы рекомендаций.
     private async appendBatch(container: HTMLElement): Promise<boolean> {
         let remaining = PAGE_SIZE;
         try {
@@ -50,14 +54,15 @@ export class PinRecommendations {
         }
     }
 
+    // Подгружаем следующую порцию, когда маркер приближается к видимой области.
     private observe(container: HTMLElement, sentinel: Element): void {
         let loading = false;
-        const observer = new IntersectionObserver(async (entries) => {
+        const observer = new IntersectionObserver(/* Следит за маркером и догружает порцию рекомендаций. */ async (entries) => {
             if (this.stopped || !sentinel.isConnected) {
                 observer.disconnect();
                 return;
             }
-            if (loading || !entries.some((entry) => entry.isIntersecting)) return;
+            if (loading || !entries.some(/* Проверяет приближение маркера рекомендаций к экрану. */ (entry) => entry.isIntersecting)) return;
             loading = true;
             const hasPins = await this.appendBatch(container);
             loading = false;
@@ -70,10 +75,11 @@ export class PinRecommendations {
         observer.observe(sentinel);
     }
 
+    // Останавливает наблюдение и очищает очередь рекомендаций.
     destroy(): void {
         this.stopped = true;
         this.feed.destroy();
         this.columns.disconnect();
-        this.observers.forEach((observer) => observer.disconnect());
+        this.observers.forEach(/* Отключает наблюдатель каждого блока рекомендаций. */ (observer) => observer.disconnect());
     }
 }

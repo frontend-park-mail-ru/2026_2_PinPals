@@ -1,3 +1,4 @@
+// Форма публикации пина и сохранения его на выбранную доску.
 import { isAuthenticated } from '../../data/session';
 import './CreatePinPage.scss';
 import { Header } from '../../components/Header/Header';
@@ -21,6 +22,7 @@ export class CreatePinPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
      */
+    // Сохраняет параметры навигации для страницы создания пина.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
         this.header = null;
@@ -54,6 +56,7 @@ export class CreatePinPage {
         const descriptionCounter = this.element.querySelector<HTMLElement>('#pinDescriptionCounter');
 
         // Ограничение описания: 500 символов и 15 строк
+        // Ограничивает размер описания при вводе и обновляет счётчик.
         descriptionInput.addEventListener('input', () => {
             let value = descriptionInput.value;
 
@@ -78,6 +81,7 @@ export class CreatePinPage {
             }
         });
 
+        // Запускает создание пина при отправке формы.
         this.element.querySelector<HTMLFormElement>('#createPinForm')
             .addEventListener('submit', (event: Event) => {
                 this.createPin(event);
@@ -151,7 +155,7 @@ export class CreatePinPage {
                 description: descriptionInput.value.trim(),
                 tags: (tagsInput?.value || '')
                     .split(',')
-                    .map((tag) => tag.trim())
+                    .map(/* Убирает пробелы вокруг каждого тега. */ (tag) => tag.trim())
                     .filter(Boolean),
                 fileObject: file,
             }, this.boardId);

@@ -1,3 +1,4 @@
+// Форма создания доски с начальным набором пинов.
 
 import './CreateBoardPage.scss';
 import { Header } from '../../components/Header/Header';
@@ -29,6 +30,7 @@ export class CreateBoardPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
      */
+    // Настраивает форму создания с учётом пина, переданного при переходе.
     constructor({ router, pinId }: { router?: Router; pinId?: string | null } = {}) {
         this.router = router;
         this.element = null;
@@ -55,7 +57,9 @@ export class CreateBoardPage {
         this.savedPinsPicker = new SavedPinsPicker({
             loadPins: loadMyPins,
             preserveSelectionAfterConfirm: true,
+            // Исключает из окна выбора пин, с которого открыли форму.
             excludePinIds: () => this.initialPinId ? [this.initialPinId] : [],
+            // Сохраняет выбор пинов в черновике и обновляет коллаж.
             onConfirm: (ids: string[], pins: Pin[]): void => {
                 this.selectedPinIds = new Set(this.initialPinId ? [this.initialPinId, ...ids] : ids);
                 this.renderSelectedPinsPreview(pins);
@@ -87,10 +91,12 @@ export class CreateBoardPage {
      */
     setupEvents() {
         // Отправка формы создания доски
+        // Запускает создание доски при отправке формы.
         this.element.querySelector('#createBoardForm')
             .addEventListener('submit', (e) => { this.submitBoard(e); });
 
         // Окно выбора пинов управляется общим компонентом.
+        // Открывает выбор пинов для новой доски.
         this.element.querySelector('#openSavedPins')
             .addEventListener('click', () => { this.savedPinsPicker?.open(); });
     }
@@ -101,6 +107,7 @@ export class CreateBoardPage {
         const pins = this.initialPin ? [this.initialPin, ...selectedPins] : selectedPins;
         const preview = this.element.querySelector('#createBoardPreviewImages');
         preview.replaceChildren();
+        // Добавляет изображения выбранных пинов в превью доски.
         pins.slice(0, 3).forEach((pin) => {
             const image = document.createElement('img');
             image.src = resolveImageUrl(pin.image_url);

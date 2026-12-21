@@ -1,3 +1,4 @@
+// Храним позицию загрузки в ленте главной страницы.
 import { fetchPins } from '../api/pins';
 import type { Pin, PinCursor } from '../types/models';
 
@@ -5,6 +6,7 @@ export class HomeFeed {
     private cursor: PinCursor | null = null;
     hasMore = true;
 
+    // Загружает текущую порцию ленты и продвигает курсор.
     async next(): Promise<Pin[]> {
         if (!this.hasMore) return [];
         try {

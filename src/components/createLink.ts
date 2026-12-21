@@ -1,3 +1,4 @@
+// Ссылка на создание пина или доски с нужным адресом перехода.
 export function createLink(kind: 'pin' | 'board', boardId?: string | number): HTMLAnchorElement {
     const link = document.createElement('a');
     link.className = 'empty-create-link';

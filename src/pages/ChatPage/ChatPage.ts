@@ -1,3 +1,4 @@
+// Управление списком диалогов, историей выбранного чата и отправкой сообщений.
 import { getUserId } from '../../data/session';
 import './ChatPage.scss';
 import template from './ChatPage.hbs';
@@ -47,6 +48,7 @@ export class ChatPage {
     private userId = Number(getUserId());
     isDestroyed = false;
 
+    // Сохраняет роутер и создаёт верхнюю панель чата.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
     }
@@ -60,12 +62,13 @@ export class ChatPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         const options = { signal: this.controller.signal };
+        // Принимает обновлённый список диалогов и сверяет выбранный чат.
         window.addEventListener('chat:list', (event: CustomEvent<Chat[]>) => {
             const chats = event.detail;
             const changed = JSON.stringify(this.chats) !== JSON.stringify(chats);
             this.chats = chats;
             if (!this.newChat && (changed || !chats.length)) this.renderList();
-            const current = chats.find(chat => chat.chat_id === this.selected?.chat_id);
+            const current = chats.find(/* Находит выбранный чат в обновлённом списке. */ chat => chat.chat_id === this.selected?.chat_id);
             if (!current) return;
             this.selected = current;
             const lastId = this.messages.at(-1)?.message_id || 0;
@@ -73,30 +76,36 @@ export class ChatPage {
                 void this.loadHistory();
             } else if (changed) this.readVisible();
         }, options);
+        // Применяет удаление сообщения, если открыт его диалог.
         window.addEventListener('chat:deleted', (event: CustomEvent<{chat_id: number; message_id: number}>) => {
             if (event.detail.chat_id === this.selected?.chat_id) this.markDeleted(event.detail.message_id);
         }, options);
         this.element.querySelector('#chatHistory').addEventListener('scroll', this.readVisible, options);
         document.addEventListener('visibilitychange', this.readVisible, options);
         window.addEventListener('resize', this.readVisible, options);
+        // Обрабатывает подсказку о сообщении, когда нужный чат уже открыт.
         document.addEventListener('click', (event) => {
             const toast = (event.target as Element).closest<HTMLAnchorElement>('.chat-toast');
             if (toast && toast.href === location.href) {
-                const chat = this.chats.find(item => item.chat_id === Number(toast.dataset.chat));
+                const chat = this.chats.find(/* Подбирает чат, указанный в подсказке. */ item => item.chat_id === Number(toast.dataset.chat));
                 if (chat) this.select(chat);
                 this.scrollToLatest();
             }
         }, options);
         this.element.addEventListener('click', this.onClick, options);
+        // Сбрасывает сообщение, выбранное для удаления.
         this.element.querySelector('#chatDeleteDialog').addEventListener('close', () => {
             this.pendingDeleteId = null;
         }, options);
         this.element.querySelector('#chatSearch').addEventListener('input', this.onSearch, options);
+        // Обновляет счётчик и кнопку отправки при вводе.
         this.element.querySelector('#chatText').addEventListener('input', () => this.view.updateComposer(this.sending), options);
+        // Передаёт отправку сообщения приложению.
         this.element.querySelector('#chatForm').addEventListener('submit', (event) => {
             event.preventDefault();
             this.send();
         }, options);
+        // Отправляет по Enter при обычном вводе, сохраняя Shift+Enter для переноса строки.
         this.element.querySelector('#chatText').addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
@@ -112,12 +121,13 @@ export class ChatPage {
         await this.refresh();
         if (this.isDestroyed || this.selected || this.opening) return;
         const params = new URLSearchParams(location.search);
-        const chat = this.chats.find(item => item.chat_id === Number(params.get('chat')));
+        const chat = this.chats.find(/* Открывает чат из параметра адреса. */ item => item.chat_id === Number(params.get('chat')));
         if (chat) return this.select(chat);
         const userId = Number(params.get('user'));
         if (userId) await this.openUser(userId);
     }
 
+    // Преобразует ошибку в текст для текущей области переписки.
     private showError(error: unknown = ''): void {
         if (this.isDestroyed) return;
         const text = typeof error === 'string' ? error : getErrorMessage(error);
@@ -141,13 +151,15 @@ export class ChatPage {
         }
     }
 
+    // Передаёт представлению актуальный список диалогов или найденных пользователей.
     private renderList(users?: User[]): void {
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim().toLocaleLowerCase();
-        const chats = this.chats.filter(({ participant }) =>
+        const chats = this.chats.filter(/* Оставляет чаты с совпадениями по имени или логину. */ ({ participant }) =>
             `${participant.name} ${participant.user_tag}`.toLocaleLowerCase().includes(query));
         this.view.renderList(chats, this.selected?.chat_id, this.newChat, this.deletedMessages, users);
     }
 
+    // Обрабатывает ввод поискового запроса с задержкой.
     private onSearch = (): void => {
         clearTimeout(this.searchTimer);
         const version = ++this.searchVersion;
@@ -158,15 +170,16 @@ export class ChatPage {
         if (!query) { this.renderList([]); return; }
         this.element.querySelector('#chatListStatus').textContent = 'Ищем пользователей…';
         // Ждём паузу во вводе, чтобы не отправлять запрос на каждый символ.
-        this.searchTimer = setTimeout(() => { this.searchUsers(query, version); }, 300);
+        this.searchTimer = setTimeout(/* Запускает поиск собеседников для текущей версии запроса. */ () => { this.searchUsers(query, version); }, 300);
     };
 
+    // Загружает подходящих собеседников и отбрасывает устаревший ответ.
     private async searchUsers(query: string, version: number): Promise<void> {
         try {
             const users = await searchChatUsers(query, this.controller.signal);
             // Результаты предыдущего поискового запроса уже неактуальны.
             if (this.isDestroyed || version !== this.searchVersion || !this.newChat) return;
-            this.renderList(users.filter((user) => user.user_id !== this.userId));
+            this.renderList(users.filter(/* Исключает текущего пользователя из результатов поиска. */ (user) => user.user_id !== this.userId));
         } catch (error: unknown) {
             if (!this.isDestroyed && version === this.searchVersion && this.newChat) {
                 this.element.querySelector('#chatListStatus').textContent = getErrorMessage(error);
@@ -174,6 +187,7 @@ export class ChatPage {
         }
     }
 
+    // Определяет по элементу, какое действие с диалогом или сообщением выбрано.
     private onClick = (event: MouseEvent): void => {
         const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null;
         if (!target) return;
@@ -182,7 +196,7 @@ export class ChatPage {
             return;
         }
         if (target.dataset.chat) {
-            const chat = this.chats.find((item) => item.chat_id === Number(target.dataset.chat));
+            const chat = this.chats.find(/* Ищет диалог, выбранный в списке. */ (item) => item.chat_id === Number(target.dataset.chat));
             if (chat) this.select(chat);
         } else if (target.dataset.user) this.openUser(Number(target.dataset.user));
         else if (target.dataset.reply) {
@@ -226,7 +240,7 @@ export class ChatPage {
         try {
             const chat = await createChat(userId, this.controller.signal);
             if (this.isDestroyed) return;
-            if (!this.chats.some((item) => item.chat_id === chat.chat_id)) this.chats.unshift(chat);
+            if (!this.chats.some(/* Проверяет, присутствует ли выбранный чат в списке. */ (item) => item.chat_id === chat.chat_id)) this.chats.unshift(chat);
             this.newChat = false;
             clearTimeout(this.searchTimer);
             this.searchVersion++;
@@ -261,7 +275,7 @@ export class ChatPage {
         if (!this.newChat) this.renderList();
         this.showError();
         this.connectSocket(chat.chat_id);
-        this.loadHistory(true).catch((error: unknown) => this.showError(error));
+        this.loadHistory(true).catch(/* Показывает ошибку начальной загрузки переписки. */ (error: unknown) => this.showError(error));
     }
 
     /** Синхронизирует историю, догружая сообщения, пропущенные между обновлениями. */
@@ -275,6 +289,7 @@ export class ChatPage {
         // После переподключения сверяем также старые страницы. Без сокета делаем это раз в минуту.
         const syncLoadedRange = openSocket !== this.historySocket || (!openSocket && Date.now() - this.lastFullSync >= 60_000);
         const oldestToCheck = syncLoadedRange ? this.messages[0]?.message_id ?? latestKnownId : latestKnownId;
+        // Проверяем, что ответ ещё относится к выбранному чату и текущей загрузке.
         const isCurrent = () => !this.isDestroyed && this.selected?.chat_id === chatId && version === this.historyVersion;
         let result: Awaited<ReturnType<typeof syncChatHistory>>;
         try {
@@ -300,6 +315,7 @@ export class ChatPage {
         const changed = JSON.stringify(this.messages) !== JSON.stringify(merged);
         this.messages = merged;
         if (changed || forceScroll || initial) this.renderMessages();
+        // При первом открытии с непрочитанными начинаем просмотр с разделителя.
         const divider = history.querySelector<HTMLElement>('.chat-unread-divider');
         if (initial && divider) {
             history.scrollTop = divider.getBoundingClientRect().top - history.getBoundingClientRect().top + history.scrollTop;
@@ -309,12 +325,14 @@ export class ChatPage {
         this.showError();
     }
 
+    // Прокручивает переписку до последней реплики и проверяет прочтение.
     private scrollToLatest(): void {
         const history = this.element.querySelector('#chatHistory');
         history.scrollTop = history.scrollHeight;
         this.readVisible();
     }
 
+    // Помечаем входящие сообщения по последнему видимому сообщению собеседника.
     private readVisible = (): void => {
         const last = this.messages.at(-1);
         if (document.hidden || !this.selected || !last || !this.historyLoaded) return;
@@ -333,10 +351,12 @@ export class ChatPage {
         }
     };
 
+    // Передаёт историю и границу непрочитанного представлению.
     private renderMessages(): void {
         this.view.renderMessages(this.messages, this.userId, this.hasOlder, this.loadingOlder, this.deletedMessages, this.unreadAfter);
     }
 
+    // Обновляет блок ответа на сообщение и убирает ссылку на удалённую реплику.
     private renderReply(): void {
         if (this.replyId !== null && this.deletedMessages.has(this.replyId)) this.replyId = null;
         this.view.renderReply(this.messages, this.replyId, this.deletedMessages);
@@ -404,6 +424,7 @@ export class ChatPage {
         }
     }
 
+    // Запоминает удаление и обновляет историю, ответ и список диалогов.
     private markDeleted(messageId: number, deletedAt = new Date().toISOString()): void {
         this.deletedMessages.set(messageId, deletedAt);
         this.messages = mergeChatMessages(this.messages, [], this.deletedMessages);
@@ -443,9 +464,12 @@ export class ChatPage {
         }
     }
 
+    // Новые сообщения подмешиваем в историю, а при подключении догружаем пропущенные.
     private connectSocket(chatId: number): void {
         this.socket.connect(chatId, {
-            onOpen: () => { this.loadHistory().catch((error: unknown) => this.showError(error)); },
+            // Восстанавливает историю после открытия сокета.
+            onOpen: () => { this.loadHistory().catch(/* Показывает ошибку догрузки после открытия сокета. */ (error: unknown) => this.showError(error)); },
+            // Вставляет входящее сообщение и обновляет список чатов.
             onMessage: (message) => {
                 const history = this.element.querySelector('#chatHistory');
                 const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
@@ -455,15 +479,19 @@ export class ChatPage {
                 if (atBottom) this.scrollToLatest();
                 this.refresh();
             },
+            // Применяет удаление из сокета к локальной истории.
             onDelete: (messageId, deletedAt) => {
                 if (!this.deletedMessages.has(messageId)) this.markDeleted(messageId, deletedAt);
                 this.refresh();
             },
+            // Показывает текст ошибки сокета в интерфейсе переписки.
             onError: (message) => this.showError(message),
+            // Обновляет данные при ошибке разбора события сокета.
             onInvalidMessage: () => { this.refresh(); },
         });
     }
 
+    // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader(): void { this.header?.refresh(); }
 
     /** Останавливает таймеры, закрывает соединение и отменяет запросы и обработчики. */

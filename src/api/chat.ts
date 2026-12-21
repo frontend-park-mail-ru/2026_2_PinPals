@@ -1,3 +1,4 @@
+// HTTP-запросы для списка чатов и истории сообщений.
 import { apiRequest } from './client';
 import { isApiError } from '../utils/errors';
 import type { Chat, ChatMessage, User } from '../types/models';
@@ -9,6 +10,7 @@ export function fetchChats(signal?: AbortSignal): Promise<Chat[]> {
     return apiRequest('/api/v1/chats', { signal });
 }
 
+// Передаём границу прочтения, чтобы обновить счётчик диалога.
 export function markMessagesRead(chatId: number, messageId: number) {
     return apiRequest<void>(`/api/v1/chats/${chatId}/read`, {
         method: 'PATCH',

@@ -1,3 +1,4 @@
+// Отрисовка диалогов, сообщений, ответов и превью ссылок в чате.
 import type { Chat, ChatMessage, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
 import { hasUnread } from '../../data/chatInbox';
@@ -6,6 +7,7 @@ import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
 import { fetchPinById } from '../../api/pins';
 import { fetchBoardById } from '../../api/boards';
 
+// Распознаёт ссылку на пин или доску в тексте сообщения.
 function sharedResource(body: string) {
     const text = body.trim();
     const path = text.startsWith(location.origin + '/') ? text.slice(location.origin.length) : text;
@@ -16,6 +18,7 @@ function sharedResource(body: string) {
 
 type ResourcePreview = { name?: string | null; image?: string | null };
 
+// Запрашивает название и изображение для карточки ссылки.
 async function fetchResourcePreview(resource: NonNullable<ReturnType<typeof sharedResource>>): Promise<ResourcePreview | null> {
     if (resource.isBoard) {
         const board = await fetchBoardById(resource.id);
@@ -29,6 +32,7 @@ async function fetchResourcePreview(resource: NonNullable<ReturnType<typeof shar
     return { name: pin.name, image: pin.image_url };
 }
 
+// Подбирает короткий текст сообщения для списка диалогов.
 function previewText(message: ChatMessage): string {
     const resource = sharedResource(message.body);
     if (!resource) return message.body;
@@ -36,10 +40,13 @@ function previewText(message: ChatMessage): string {
 }
 
 export class ChatView {
+    // Переиспользуем запросы превью для повторяющихся ссылок на одну публикацию.
     private resourcePreviews = new Map<string, Promise<ResourcePreview | null>>();
 
+    // Получает корневой элемент разметки чата.
     constructor(private readonly element: DomRoot) {}
 
+    // Показывает данные собеседника и переключает состояние области переписки.
     setConversation(participant: User | null): void {
         const selected = Boolean(participant);
         this.element.classList.toggle('chat-page--selected', selected);
@@ -55,13 +62,16 @@ export class ChatView {
         this.element.querySelector('#chatHistory').textContent = 'Загружаем сообщения…';
     }
 
+    // Открывает меню выбранного сообщения или закрывает его повторным нажатием.
     toggleMessageMenu(target: HTMLButtonElement): void {
         const menu = target.parentElement?.querySelector<HTMLElement>('.chat-message-menu-list');
         const shouldOpen = Boolean(menu?.hidden);
 
+        // Скрывает ранее открытые меню сообщений.
         this.element.querySelectorAll<HTMLElement>('.chat-message-menu-list').forEach((item) => {
             item.hidden = true;
         });
+        // Сбрасывает состояние кнопок меню сообщений.
         this.element.querySelectorAll<HTMLButtonElement>('.chat-message-menu-toggle').forEach((item) => {
             item.setAttribute('aria-expanded', 'false');
         });
@@ -72,6 +82,7 @@ export class ChatView {
         }
     }
 
+    // Переключает поле поиска между диалогами и новыми собеседниками.
     setSearchMode(newChat: boolean): void {
         this.element.querySelector('[data-action="new"]').textContent = newChat ? 'К диалогам' : 'Новый чат';
         const input = this.element.querySelector<HTMLInputElement>('#chatSearch');
@@ -79,6 +90,7 @@ export class ChatView {
         input.placeholder = newChat ? 'Имя или логин пользователя' : 'Поиск чатов';
     }
 
+    // Показывает ошибку в области списка или переписки.
     showError(text: string, conversationSelected: boolean): void {
         const error = this.element.querySelector('#chatError');
         error.textContent = text;
@@ -87,21 +99,25 @@ export class ChatView {
         if (text && !conversationSelected) this.element.querySelector('#chatListStatus').textContent = text;
     }
 
+    // Создаёт элемент аватара собеседника с запасным изображением.
     private avatar(user: User): HTMLImageElement {
         const image = document.createElement('img');
         image.className = 'chat-avatar';
         image.src = resolveAvatarUrl(user.avatar_url);
         image.alt = '';
+        // Подставляет стандартный аватар собеседника.
         image.addEventListener('error', () => { image.src = DEFAULT_AVATAR_URL; }, { once: true });
         return image;
     }
 
+    // В зависимости от режима отрисовываем список чатов или найденных собеседников.
     renderList(chats: Chat[], selectedChatId: number | undefined, newChat: boolean, deletedMessages: ReadonlyMap<number, string>, users?: User[]): void {
         const list = this.element.querySelector('#chatList');
         list.replaceChildren();
 
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim().toLocaleLowerCase();
-        const entries = users || chats.map((chat) => chat.participant);
+        const entries = users || chats.map(/* Достаёт собеседников для строк диалогов. */ (chat) => chat.participant);
+        // Создаёт строку диалога или найденного пользователя.
         entries.forEach((user, index) => {
             const chat = users ? undefined : chats[index];
             const button = document.createElement('button');
@@ -140,6 +156,7 @@ export class ChatView {
             : (query ? 'Чаты не найдены' : 'Начните разговор с кнопки «Новый чат»');
     }
 
+    // Собирает содержимое сообщения из обычного текста или ссылки с превью.
     private messageContent(message: ChatMessage): HTMLElement {
         const resource = sharedResource(message.body);
         if (!resource) {
@@ -158,13 +175,13 @@ export class ChatView {
 
         let preview = this.resourcePreviews.get(resource.href);
         if (!preview) {
-            preview = fetchResourcePreview(resource).catch((): null => {
+            preview = fetchResourcePreview(resource).catch(/* Очищает неудачное превью, чтобы разрешить повторную загрузку. */ (): null => {
                 this.resourcePreviews.delete(resource.href);
                 return null;
             });
             this.resourcePreviews.set(resource.href, preview);
         }
-        void preview.then(data => {
+        void preview.then(/* Обновляет ещё видимую карточку ссылки после загрузки превью. */ data => {
             if (!data || !link.isConnected) return;
             if (data.name) title.textContent = data.name;
             const src = resolveImageUrl(data.image);
@@ -174,6 +191,7 @@ export class ChatView {
             image.width = 56;
             image.height = 56;
             image.loading = 'lazy';
+            // Убирает пустое превью, если картинка недоступна.
             image.addEventListener('error', () => image.remove(), { once: true });
             image.src = src;
             link.prepend(image);
@@ -181,10 +199,12 @@ export class ChatView {
         return link;
     }
 
+    // Проверяет, удалено ли сообщение по данным сервера или локальной отметке.
     private isDeleted(message: ChatMessage, deletedMessages: ReadonlyMap<number, string>): boolean {
         return Boolean(message.deleted_at) || deletedMessages.has(message.message_id);
     }
 
+    // Отрисовывает историю, разделитель непрочитанного и кнопку подгрузки.
     renderMessages(messages: ChatMessage[], userId: number, hasOlder: boolean, loadingOlder: boolean, deletedMessages: ReadonlyMap<number, string>, unreadAfter?: number): void {
         const history = this.element.querySelector('#chatHistory');
         const scrollTop = history.scrollTop;
@@ -198,6 +218,7 @@ export class ChatView {
             history.append(older);
         }
         let previousDate = '';
+        // Готовит видимые реплики с учётом дат и ответов.
         messages.forEach((message) => {
             if (this.isDeleted(message, deletedMessages)) return;
             const date = new Date(message.created_at);
@@ -221,7 +242,7 @@ export class ChatView {
             article.className = `chat-message${own ? ' chat-message--own' : ''}`;
             article.setAttribute('aria-label', own ? 'Ваше сообщение' : 'Сообщение собеседника');
             if (message.related_to) {
-                const original = messages.find((item) => item.message_id === message.related_to);
+                const original = messages.find(/* Находит исходное сообщение для цитаты. */ (item) => item.message_id === message.related_to);
                 const quote = document.createElement('blockquote');
                 const deleted = deletedMessages.has(message.related_to) || (original && this.isDeleted(original, deletedMessages));
                 quote.textContent = deleted ? 'Сообщение удалено' : (original ? previewText(original) : 'Сообщение недоступно');
@@ -282,13 +303,15 @@ export class ChatView {
         history.scrollTop = scrollTop;
     }
 
+    // Показывает цитату сообщения, на которое пользователь отвечает.
     renderReply(messages: ChatMessage[], replyId: number | null, deletedMessages: ReadonlyMap<number, string>): void {
-        const message = messages.find((item) => item.message_id === replyId);
+        const message = messages.find(/* Ищет сообщение, на которое пользователь отвечает. */ (item) => item.message_id === replyId);
         const visible = message && !this.isDeleted(message, deletedMessages);
         this.element.querySelector('#chatReply').hidden = !visible;
         this.element.querySelector('#chatReplyText').textContent = visible ? `Ответ: ${previewText(message)}` : '';
     }
 
+    // Обновляет состояние поля, счётчика и кнопки отправки сообщения.
     updateComposer(sending: boolean): void {
         const input = this.element.querySelector<HTMLTextAreaElement>('#chatText');
         const length = getMessageLength(input.value);

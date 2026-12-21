@@ -1,11 +1,13 @@
+// Отрисовка карточек авторов с коллажами из их пинов.
 import { renderCollageCard } from '../../components/BoardCard/BoardCard';
 import { pinPages } from '../../data/pins';
 import type { User } from '../../types/models';
 import { resolveAvatarUrl } from '../../utils/images';
 
+// Добавляет карточки авторов и догружает изображения для их коллажей.
 export async function appendAuthorCards(container: HTMLElement, users: User[], signal: AbortSignal) {
     if (!users.length) return;
-    const pending = new Map(users.map(user => {
+    const pending = new Map(users.map(/* Собирает данные автора и создаёт его карточку. */ user => {
         const info = {
             href: `/profile/${user.user_id}`,
             title: user.name || user.user_tag,

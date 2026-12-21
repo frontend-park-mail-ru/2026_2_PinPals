@@ -1,3 +1,4 @@
+// Локальная раздача собранного фронтенда и проксирование запросов к API.
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -12,7 +13,9 @@ const PORT = Number(process.env.PORT) || 3000;
 
 // Локальный просмотр сборки. Для публикации используется Nginx.
 const target = resolveBackendTarget(process.env);
+// HTTP-запросы и подключения WebSocket направляем на общий адрес API.
 const proxy = createProxyMiddleware({ target, changeOrigin: true });
+// Передаёт запросы API и изображений прокси.
 app.use((req, res, next) => {
     if (req.path.startsWith('/api/') || req.path.startsWith('/images/')) {
         return proxy(req, res, next);
@@ -28,15 +31,17 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'dist')));
 
 // SPA fallback.
+// Отдаёт оболочку SPA для адреса клиентской страницы.
 app.get('*any', (req, res) => {
     res.sendFile(path.join(__dirname, 'dist/index.html'));
 });
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, /* Выводит адрес фронтенда и настроенный адрес API. */ () => {
     console.log(`Frontend server started on http://localhost:${PORT}`);
     console.log('Backend target:', target);
 });
 
+// Перенаправляет WebSocket чатов и уведомлений на сервер API.
 server.on('upgrade', (req, socket, head) => {
     if (/^\/api\/v1\/(?:chats(?:\/\d+)?|notifications)\/ws(?:\?|$)/.test(req.url || '')) {
         proxy.upgrade(req, socket, head);

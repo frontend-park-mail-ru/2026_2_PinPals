@@ -1,3 +1,4 @@
+// Структуры данных, которыми обмениваются API и интерфейс.
 
 export interface ChatMessage {
     message_id: number;
@@ -124,6 +125,7 @@ export interface LikeStatistics {
 }
 
 /** Ошибка, сформированная Go-бэкендом. message поддерживается dev-моком. */
+// Форматы ошибок основного API и прокси.
 export interface BackendErrorPayload {
     error: string;
     message?: string;

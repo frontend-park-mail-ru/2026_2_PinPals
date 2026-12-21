@@ -1,3 +1,4 @@
+{{! Просмотр пина, действия с ним, комментарии и рекомендации. }}
 <div class="pin-page">
     <a class="pin-back-button" href="{{backUrl}}" data-router-back="/home" aria-label="Назад">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -111,6 +112,7 @@
                             <p class="pin-description" id="pinDescription"></p>
                         </div>
 
+                        {{! На узком экране этот блок переносится в диалог комментариев. }}
                         <section class="pin-comments" aria-label="Комментарии">
                             <div class="pin-comments-heading">
                                 <h2 id="pinCommentsTitle">Комментарии</h2>
@@ -132,6 +134,7 @@
                     </section>
                 </section>
 
+                {{! Дополнительная лента загружается по мере прокрутки. }}
                 <section class="pin-bottom-recommendations" aria-label="Рекомендованные пины">
                     <div class="pin-recommendations-grid pin-recommendations-grid--bottom" id="pinBottomRecommendations"></div>
                     <div class="pin-recommendations-sentinel" id="pinBottomRecommendationsSentinel" aria-hidden="true"></div>
