@@ -2,7 +2,7 @@ import { createChat, fetchChats, searchChatUsers, sendChatMessage } from '../../
 import { getUserId } from '../../data/session';
 import type { User } from '../../types/models';
 
-export function setupShareToChat(dialog: HTMLDialogElement, pinId: number, status: HTMLElement) {
+export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, status: HTMLElement) {
     const toggle = dialog.querySelector<HTMLButtonElement>('[data-chat]');
     const form = dialog.querySelector<HTMLFormElement>('.share-chat');
     const search = form.querySelector<HTMLInputElement>('input[type="search"]');
@@ -112,10 +112,10 @@ export function setupShareToChat(dialog: HTMLDialogElement, pinId: number, statu
         try {
             const chatId = existingChats.get(userId) ?? (await createChat(userId)).chat_id;
             existingChats.set(userId, chatId);
-            await sendChatMessage(chatId, `${location.origin}/pin/${pinId}`, null);
+            await sendChatMessage(chatId, `${location.origin}${sharePath}`, null);
             dialog.close();
         } catch {
-            status.textContent = 'Не удалось отправить пин. Попробуйте ещё раз.';
+            status.textContent = 'Не удалось отправить в чат. Попробуйте ещё раз.';
         } finally {
             picker.inert = false;
             toggle.disabled = submit.disabled = false;

@@ -1,22 +1,42 @@
-import type { Chat, ChatMessage, Pin, User } from '../../types/models';
+import type { Chat, ChatMessage, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
 import { hasUnread } from '../../data/chatInbox';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl, resolveImageUrl } from '../../utils/images';
 import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
 import { fetchPinById } from '../../api/pins';
+import { fetchBoardById } from '../../api/boards';
 
-function sharedPinId(body: string): string | undefined {
+function sharedResource(body: string) {
     const text = body.trim();
     const path = text.startsWith(location.origin + '/') ? text.slice(location.origin.length) : text;
-    return /^\/pin\/([1-9]\d*)\/?$/.exec(path)?.[1];
+    const match = /^\/(pin|board)\/([1-9]\d*)\/?$/.exec(path);
+    if (!match) return;
+    return { isBoard: match[1] === 'board', id: match[2], href: `/${match[1]}/${match[2]}` };
+}
+
+type ResourcePreview = { name?: string | null; image?: string | null };
+
+async function fetchResourcePreview(resource: NonNullable<ReturnType<typeof sharedResource>>): Promise<ResourcePreview | null> {
+    if (resource.isBoard) {
+        const board = await fetchBoardById(resource.id);
+        if (board.entry_status !== 0) return null;
+        return {
+            name: board.name,
+            image: board.avatar_img_url || board.preview_images?.[0] || board.pins?.[0]?.image_url,
+        };
+    }
+    const pin = await fetchPinById(resource.id);
+    return { name: pin.name, image: pin.image_url };
 }
 
 function previewText(message: ChatMessage): string {
-    return sharedPinId(message.body) ? 'Пин' : message.body;
+    const resource = sharedResource(message.body);
+    if (!resource) return message.body;
+    return resource.isBoard ? 'Доска' : 'Пин';
 }
 
 export class ChatView {
-    private pinPreviews = new Map<string, Promise<Pin | null>>();
+    private resourcePreviews = new Map<string, Promise<ResourcePreview | null>>();
 
     constructor(private readonly element: DomRoot) {}
 
@@ -121,8 +141,8 @@ export class ChatView {
     }
 
     private messageContent(message: ChatMessage): HTMLElement {
-        const pinId = sharedPinId(message.body);
-        if (!pinId) {
+        const resource = sharedResource(message.body);
+        if (!resource) {
             const text = document.createElement('p');
             text.className = 'chat-message-text';
             text.textContent = message.body;
@@ -130,24 +150,24 @@ export class ChatView {
         }
 
         const link = document.createElement('a');
-        link.className = 'chat-pin-card';
-        link.href = `/pin/${pinId}`;
+        link.className = 'chat-share-card';
+        link.href = resource.href;
         const title = document.createElement('strong');
-        title.textContent = 'Открыть пин';
+        title.textContent = resource.isBoard ? 'Открыть доску' : 'Открыть пин';
         link.append(title);
 
-        let preview = this.pinPreviews.get(pinId);
+        let preview = this.resourcePreviews.get(resource.href);
         if (!preview) {
-            preview = fetchPinById(pinId).catch((): null => {
-                this.pinPreviews.delete(pinId);
+            preview = fetchResourcePreview(resource).catch((): null => {
+                this.resourcePreviews.delete(resource.href);
                 return null;
             });
-            this.pinPreviews.set(pinId, preview);
+            this.resourcePreviews.set(resource.href, preview);
         }
-        void preview.then(pin => {
-            if (!pin || !link.isConnected) return;
-            title.textContent = pin.name || 'Открыть пин';
-            const src = resolveImageUrl(pin.image_url);
+        void preview.then(data => {
+            if (!data || !link.isConnected) return;
+            if (data.name) title.textContent = data.name;
+            const src = resolveImageUrl(data.image);
             if (!src) return;
             const image = document.createElement('img');
             image.alt = '';

@@ -9,7 +9,7 @@ import type { DomRoot } from '../../types/dom';
 
 export function openShareDialog(root: DomRoot, type: Share['resource_type'], id: number, title: string) {
     const wrapper = document.createElement('div');
-    wrapper.innerHTML = template({ title, loggedIn: isAuthenticated(), shareInChat: type === 'pin' });
+    wrapper.innerHTML = template({ title, loggedIn: isAuthenticated() });
     const dialog = wrapper.firstElementChild as HTMLDialogElement;
     root.append(dialog);
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
@@ -21,7 +21,8 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
     const input = result.querySelector('input');
     const native = result.querySelector<HTMLButtonElement>('[data-share]');
     const status = dialog.querySelector<HTMLElement>('[role="status"]');
-    const setChatSharingVisible = type === 'pin' ? setupShareToChat(dialog, id, status) : undefined;
+    const sharePath = `/${type === 'pin' ? 'pin' : 'board'}/${id}`;
+    const setChatSharingVisible = setupShareToChat(dialog, sharePath, status);
     const details = dialog.querySelector<HTMLDetailsElement>(':scope > details');
     const list = details.querySelector<HTMLElement>('.share-list');
     const more = details.querySelector<HTMLButtonElement>('[data-more]');
@@ -50,7 +51,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         selected = share;
         details.hidden = true;
         originalTitle.hidden = true;
-        setChatSharingVisible?.(false);
+        setChatSharingVisible(false);
         back.hidden = false;
         back.focus();
         heading.textContent = 'О ссылке';
@@ -89,7 +90,7 @@ export function openShareDialog(root: DomRoot, type: Share['resource_type'], id:
         shareTitle = title;
         heading.textContent = 'Поделиться';
         originalTitle.hidden = false;
-        setChatSharingVisible?.(true);
+        setChatSharingVisible(true);
         info.hidden = true;
         back.hidden = true;
         details.hidden = false;
