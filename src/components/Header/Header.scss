@@ -1,3 +1,4 @@
+// Верхняя панель с логотипом, поиском и управлением аккаунтом.
 .home-header {
     position: fixed;
     top: 0;
@@ -231,6 +232,8 @@
     flex-shrink: 0;
 }
 
+.header-mobile-action, .user-name-edit { display: none; }
+
 @media (max-width: 1024px) {
     .home-header {
         padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
@@ -241,9 +244,36 @@
     .btn-register-header { display: none; }
 
     .header-left-group { gap: 4px; }
+    .header-right { gap: 4px; }
     .logo-img-small, .user-avatar { width: 44px; height: 44px; }
+    .user-avatar { min-width: 44px; min-height: 44px; }
     .logo-text-small { font-size: 32px; }
     .btn-login-header { height: 44px; padding-inline: 16px; }
+
+    .user-name { display: none; }
+    .user-name-edit { display: block; text-decoration: none; }
+    .user-name-edit:hover { text-decoration: underline; }
+    .header-mobile-action {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        color: var(--color-text);
+        cursor: pointer;
+        &:hover, &[aria-current="page"] { background: var(--color-search); }
+
+        svg {
+            width: 28px;
+            height: 28px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    }
 
     .search-page .header-left { display: none; }
     .search-page .header-center { display: flex; padding: 0 8px; }

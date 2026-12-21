@@ -1,3 +1,4 @@
+{{! Шапка профиля, действия пользователя и вкладки пинов и досок. }}
 <div class="profile-page">
     <main class="profile-main">
         <section class="profile-heading-row{{#if isOwnProfile}} profile-heading-row--own{{/if}}">
@@ -38,6 +39,7 @@
             <div class="profile-user-info">
                 {{#if isOwnProfile}}
                     <span class="profile-user-name">{{userName}}</span>
+                    <a class="profile-user-name profile-user-name-edit" href="/profile/edit">{{userName}}</a>
                 {{else}}
                     <h1 class="profile-title profile-author-title">
                         {{profileTitle}} <span data-author-name></span>

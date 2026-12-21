@@ -1,3 +1,4 @@
+// Выбор, предпросмотр и сброс аватара в форме профиля.
 import { validateImageFile } from '../../data/imageValidation';
 import type { DomRoot } from '../../types/dom';
 import { resolveAvatarUrl } from '../../utils/images';
@@ -7,10 +8,12 @@ export class AvatarUpload {
     cleared = false;
     private previewObjectUrl: string | null = null;
 
+    // Подключает выбор файла и управление предпросмотром аватара.
     constructor(private readonly element: DomRoot) {
         this.setup();
     }
 
+    // Сбрасывает черновые изменения и показывает сохранённый аватар.
     reset(avatarUrl: string): void {
         this.file = null;
         this.cleared = false;
@@ -28,12 +31,14 @@ export class AvatarUpload {
         const removeBtn = this.element.querySelector<HTMLButtonElement>('#profileAvatarRemoveBtn');
         const errorEl = this.element.querySelector('#profileAvatarError');
 
+        // Показывает ошибку загрузки рядом с полем аватара.
         const showError = (message: string): void => {
             if (!errorEl) return;
             errorEl.textContent = message;
             errorEl.hidden = !message;
         };
 
+        // Проверяет файл и обновляет предварительный просмотр аватара.
         const applyFile = (file: File): void => {
             const validation = validateImageFile(file);
             if (validation) {
@@ -47,19 +52,23 @@ export class AvatarUpload {
             this.renderLocalPreview(file);
         };
 
+        // Передаёт первый выбранный файл на проверку.
         fileInput.addEventListener('change', () => {
             const [file] = fileInput.files || [];
             if (file) applyFile(file);
         });
 
         // Файл можно перетащить на область аватара.
+        // Подсвечивает область загрузки при перетаскивании файла.
         dropzone.addEventListener('dragover', (event) => {
             event.preventDefault();
             dropzone.classList.add('is-dragging');
         });
+        // Снимает подсветку при выходе файла из зоны загрузки.
         dropzone.addEventListener('dragleave', () => {
             dropzone.classList.remove('is-dragging');
         });
+        // Проверяет первый файл, брошенный в область загрузки.
         dropzone.addEventListener('drop', (event: DragEvent) => {
             event.preventDefault();
             dropzone.classList.remove('is-dragging');
@@ -67,6 +76,7 @@ export class AvatarUpload {
             if (file) applyFile(file);
         });
 
+        // Отмечает удаление аватара и очищает его предпросмотр.
         removeBtn.addEventListener('click', () => {
             // Отменяем и локальный выбор, и текущее значение с сервера.
             this.destroy();
@@ -109,7 +119,7 @@ export class AvatarUpload {
             preview.src = isLocalPreview ? srcOrRawUrl : resolveAvatarUrl(srcOrRawUrl);
             preview.hidden = false;
             placeholder.hidden = true;
-            preview.onerror = () => {
+            preview.onerror = /* Возвращает заглушку, если аватар недоступен. */ () => {
                 preview.hidden = true;
                 placeholder.hidden = false;
             };
@@ -122,6 +132,7 @@ export class AvatarUpload {
         if (removeBtn) removeBtn.hidden = !hasValue;
     }
 
+    // Освобождает временный адрес изображения при уходе со страницы.
     destroy(): void {
         if (this.previewObjectUrl) {
             URL.revokeObjectURL(this.previewObjectUrl);

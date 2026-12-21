@@ -1,3 +1,4 @@
+// Поле формы с проверкой значения, выводом ошибки и переключением видимости пароля.
 
 import '../components.scss';
 import template from './Input.hbs';
@@ -67,10 +68,12 @@ export class Input {
         this.element = wrapper.firstElementChild as DomRoot;
         this.inputElement = this.element.querySelector<HTMLInputElement>('input');
 
+        // Проверяет обновлённое значение при вводе.
         this.inputElement.addEventListener('input', () => this.validate());
 
         const eyeButton = this.element.querySelector('.eye-icon-img');
         if (eyeButton) {
+            // Переключает отображение пароля и состояние кнопки.
             eyeButton.addEventListener('click', () => {
                 const makeVisible = this.inputElement.type === 'password';
                 this.inputElement.type = makeVisible ? 'text' : 'password';

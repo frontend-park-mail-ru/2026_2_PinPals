@@ -1,3 +1,4 @@
+// Строка поиска с задержкой ввода и отправкой формы.
 
 import './SearchBar.scss';
 import template from './SearchBar.hbs';
@@ -28,6 +29,7 @@ export class SearchBar {
      * @param {number} [options.debounceMs=300]
      * @param {(query: string) => void} [options.onSearch]
      */
+    // Сохраняет начальное значение, задержку и обработчик поиска.
     constructor({ placeholder = 'Поиск', initialQuery = '', debounceMs = 300, onSearch }: SearchBarOptions = {}) {
         this.placeholder = placeholder;
         this.initialQuery = initialQuery;
@@ -38,6 +40,7 @@ export class SearchBar {
         this.element = null;
     }
 
+    // Отрисовывает поле и ждёт паузы во вводе перед вызовом обработчика.
     render() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({
@@ -47,9 +50,10 @@ export class SearchBar {
         this.element = wrapper.firstElementChild as DomRoot;
 
         const input = this.element.querySelector<HTMLInputElement>('.search-input');
+        // Перезапускает задержку поиска при каждом изменении строки.
         input.addEventListener('input', () => {
             clearTimeout(this.timer);
-            this.timer = setTimeout(() => {
+            this.timer = setTimeout(/* Передаёт поисковый запрос после паузы во вводе. */ () => {
                 // Если страницу уже размонтировали — не дёргаем колбэк
                 if (!this.element?.isConnected) {
                     return;
@@ -61,6 +65,7 @@ export class SearchBar {
         return this.element;
     }
 
+    // При удалении строки поиска отменяем отложенный вызов обработчика.
     destroy(): void {
         clearTimeout(this.timer);
     }

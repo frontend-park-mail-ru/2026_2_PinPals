@@ -1,5 +1,7 @@
+{{! Панель диалогов, история переписки и форма отправки сообщения. }}
 <div class="chat-page">
     <main class="chat-layout">
+        {{! Поле поиска переключается между диалогами и новыми собеседниками. }}
         <aside class="chat-sidebar" aria-label="Диалоги">
             <div class="chat-sidebar-heading"><h1>Чаты</h1><button type="button" data-action="new">Новый чат</button></div>
             <label class="chat-search-label" for="chatSearch">Поиск по имени собеседника</label>
@@ -26,6 +28,7 @@
             </header>
             <div id="chatHistory" class="chat-history" aria-label="Сообщения" tabindex="0" hidden></div>
             <p id="chatError" class="chat-error" role="alert" hidden></p>
+            {{! Форма появляется после выбора собеседника. }}
             <form id="chatForm" class="chat-composer" hidden>
                 <div id="chatReply" class="chat-reply" hidden><span id="chatReplyText"></span><button type="button" class="profile-modal-close" data-action="cancel-reply" aria-label="Отменить ответ"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
                 <div class="chat-compose-row">
@@ -42,7 +45,7 @@
             <h2 id="chatDeleteTitle" class="profile-modal-title">Удалить сообщение?</h2>
             <button type="button" class="profile-modal-close" data-action="cancel-delete" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
-        <p>Сообщение будет удалено для обоих участников. Вместо текста останется «Сообщение удалено»</p>
+        <p>Сообщение будет удалено для обоих участников.</p>
         <div class="profile-modal-actions">
             <button type="button" class="btn btn-second" data-action="cancel-delete" autofocus>Отмена</button>
             <button type="button" class="btn btn-danger" data-action="confirm-delete">Удалить</button>

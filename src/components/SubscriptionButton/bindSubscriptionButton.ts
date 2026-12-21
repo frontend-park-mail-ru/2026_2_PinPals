@@ -1,3 +1,4 @@
+// Связываем состояние кнопки подписки с данными автора.
 import { changeSubscription, isSubscribed, syncSubscriptionStorage } from '../../data/subscriptions';
 import { getUserId, isAuthenticated } from '../../data/session';
 import { confirmAction } from '../Modal/confirmAction';
@@ -28,6 +29,7 @@ export function bindSubscriptionButton({
     // Если бэкенд прислал актуальный статус — обновляем хранилище до первой отрисовки
     syncSubscriptionStorage(authorId, initialSubscribed);
 
+    // Обновляет подпись и состояние кнопки по сохранённому статусу подписки.
     const refresh = () => {
         const viewerId = getUserId();
         const subscribed = Boolean(viewerId && isSubscribed(viewerId, authorId));
@@ -44,6 +46,7 @@ export function bindSubscriptionButton({
     window.addEventListener('storage', refresh, { signal });
     window.addEventListener('app:subscription-changed', refresh, { signal });
     window.addEventListener('app:auth-expired', refresh, { signal });
+    // Меняет подписку или направляет гостя на страницу входа.
     button.addEventListener('click', async () => {
         const viewerId = getUserId();
         if (!viewerId || !isAuthenticated()) {

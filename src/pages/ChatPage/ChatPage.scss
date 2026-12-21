@@ -1,3 +1,4 @@
+// Панель диалогов, история переписки и форма отправки сообщения.
 body:has(.chat-page) {
     margin: 0;
 }
@@ -152,6 +153,28 @@ body:has(.chat-page) {
     }
 }
 
+.chat-unread-divider {
+    color: var(--color-active);
+    background: var(--color-search);
+    font-size: 14px;
+    text-align: center;
+    padding: 4px;
+}
+
+.chat-list-item[data-unread]::after {
+    content: attr(data-unread);
+    min-width: 22px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 13px;
+    line-height: 22px;
+    color: white;
+    flex: none;
+    border-radius: 12px;
+    background: #608574;
+}
+
 .chat-list-time {
     font-size: 14px;
     flex-shrink: 0;
@@ -200,6 +223,7 @@ body:has(.chat-page) {
     white-space: nowrap;
 }
 
+// Редактор сообщения, ответ на предыдущую реплику и кнопка отправки.
 .chat-composer {
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
 }
@@ -321,9 +345,7 @@ body:has(.chat-page) {
     padding: 10px 14px 22px;
     border-radius: 20px;
     transition: left 0.3s ease, background-color 0.2s ease;
-    background: var(--overlay-menu);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--color-back);
     border: 2px solid var(--color-input);
     max-width: 80%;
     width: fit-content;
@@ -344,6 +366,23 @@ body:has(.chat-page) {
     overflow-wrap: anywhere;
 }
 
+.chat-share-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 12px;
+    background: var(--color-back);
+    color: var(--color-text);
+    text-decoration: none;
+
+    img { flex: none; border-radius: 8px; object-fit: cover; }
+    strong { overflow-wrap: anywhere; }
+    &:hover strong, &:focus-visible strong { text-decoration: underline; }
+}
+
 .chat-message-time {
     flex-shrink: 0;
     margin-left: auto;
@@ -354,6 +393,7 @@ body:has(.chat-page) {
 }
 
 /* Меню сообщения */
+// Контекстное меню сообщения внутри области переписки.
 .chat-message-menu {
     position: absolute;
     right: 8px;

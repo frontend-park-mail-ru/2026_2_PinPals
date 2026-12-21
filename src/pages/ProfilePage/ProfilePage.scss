@@ -1,3 +1,4 @@
+// Шапка профиля, действия пользователя и вкладки пинов и досок.
 .profile-page {
     min-height: 100vh;
     padding-top: var(--header-height);
@@ -98,6 +99,9 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     white-space: nowrap;
 }
 
+.profile-user-name-edit { display: none; text-decoration: none; }
+.profile-user-name-edit:hover { text-decoration: underline; }
+
 .profile-followers {
     color: var(--overlay-input);
     font-size: 12px;
@@ -131,6 +135,7 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     text-decoration: underline;
 }
 
+// Переключатель галерей и оформление выбранной вкладки.
 .profile-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -180,6 +185,7 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     width: 100%;
 }
 
+// Раскладка галерей профиля и число колонок на разных экранах.
 .profile-pins-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     column-gap: 12px;
@@ -226,9 +232,13 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     .profile-boards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+@media (max-width: 1024px) {
+    .profile-toolbar-actions, .profile-user-name { display: none; }
+    .profile-user-name-edit { display: block; }
+}
+
 @media (max-width: 650px) {
-    .profile-toolbar,
-    .profile-toolbar-actions { flex-wrap: wrap; }
+    .profile-toolbar { flex-wrap: wrap; }
 
     .profile-heading-row {
         flex-direction: column;
@@ -245,7 +255,6 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
     .profile-main { padding-right: 8px; padding-left: 8px; }
     .profile-toolbar { align-items: flex-start; }
     .profile-tab { font-size: 19px; }
-    .profile-create-button { min-height: 36px; padding: 0 11px; font-size: 14px; }
     .profile-pins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
     .profile-pins-grid > .pin-card { border-radius: 12px; }
     .profile-boards-grid { grid-template-columns: minmax(0, 1fr); }

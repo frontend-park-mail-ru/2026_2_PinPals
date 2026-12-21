@@ -1,3 +1,4 @@
+// Отрисовка карточек досок и общих карточек с коллажем.
 import './BoardCard.scss';
 import template from './BoardCard.hbs';
 import { formatCount } from '../../utils/formatCount';
@@ -29,6 +30,7 @@ export class BoardCard {
     /**
      * @param {Object} board - Объект доски, полученный от API.
      */
+    // Готовит данные доски и адреса изображений для коллажа.
     constructor(board: BoardCardData) {
         this.id = board.desk_id ?? board.board_id ?? board.id ?? '';
         this.title = board.name || board.title || 'Без названия';
@@ -37,23 +39,22 @@ export class BoardCard {
         const hasPinsCount = Array.isArray(board.pins)
             || board.pins_count != null
             || board.pinsCount != null;
-        this.pinsCount = Array.isArray(board.pins)
-            ? board.pins.length
-            : (Number(board.pins_count ?? board.pinsCount) || 0);
+        this.pinsCount = board.pins_count ?? board.pinsCount ?? board.pins?.length ?? 0;
         this.pinsLabel = hasPinsCount ? formatCount(this.pinsCount, ['пин', 'пина', 'пинов']) : '';
 
         let images = (board.preview_images || board.images || []).filter(Boolean);
         if (!images.length && Array.isArray(board.pins)) {
-            images = board.pins.map((pin: Pick<Pin, 'image_url'>) => pin.image_url).filter(Boolean);
+            images = board.pins.map(/* Извлекает изображения из данных пинов доски. */ (pin: Pick<Pin, 'image_url'>) => pin.image_url).filter(Boolean);
         }
-        if (!images.length && board.avatar_img_url) {
-            images = [board.avatar_img_url];
+        if (board.avatar_img_url) {
+            images = [board.avatar_img_url, ...images.filter(/* Исключает повтор изображения обложки. */ url => url !== board.avatar_img_url)];
         }
         this.images = images.slice(0, 3);
-        this.needsPreview = !this.images.length && !Array.isArray(board.pins);
+        this.needsPreview = !this.images.length && !board.preview_images && !Array.isArray(board.pins) && board.pins_count !== 0;
     }
 
     /** @returns {HTMLElement} */
+    // Отрисовывает карточку с текущим набором изображений.
     render(images = this.images): HTMLElement {
         return renderCollageCard({
             href: `/board/${encodeURIComponent(this.id)}`,
@@ -63,6 +64,7 @@ export class BoardCard {
     }
 }
 
+// Создаёт карточку с коллажем для доски или профиля автора.
 export function renderCollageCard(info: {
     href: string;
     title: string;

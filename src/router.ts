@@ -1,3 +1,4 @@
+// Клиентские переходы, история браузера и жизненный цикл страниц.
 import { isAuthenticated } from './data/session';
 import { routes } from './routes';
 import type { AppRoute, Router } from './routes';
@@ -18,11 +19,13 @@ type RenderedPage = {
     element: HTMLElement;
 };
 
+// Запускает клиентскую навигацию и подключает обработчики ссылок и истории.
 export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
     const currentStack: RenderedPage[] = [];
     let lastRenderedPathname = window.location.pathname;
     let lastRenderedSearch = window.location.search;
 
+    // Перенаправляет с заменой текущей записи в истории браузера.
     function redirectWithReplace(targetUrl: string): void {
         const target = new URL(targetUrl, window.location.href);
         window.history.replaceState(
@@ -43,6 +46,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
         /**
          * @param {string} url
          */
+        // Переходит на внутренний адрес и обновляет стек страниц.
         navigateTo(url) {
             const target = new URL(url, window.location.href);
             const currentLocation = `${window.location.pathname}${window.location.search}`;
@@ -58,10 +62,19 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             renderPage();
         },
 
+        // Меняет параметры запроса в адресной строке без новой записи в истории.
+        replaceSearch(search) {
+            const url = new URL(window.location.href);
+            url.search = search;
+            window.history.replaceState(window.history.state, '', url);
+            lastRenderedSearch = url.search;
+        },
+
         /**
          * @param {string} [fallback='/home']
          * @returns {string}
          */
+        // Возвращает предыдущий внутренний адрес или запасной путь.
         getBackUrl(fallback = '/home') {
             const candidate = window.history.state?.from;
             if (typeof candidate === 'string' && candidate.startsWith('/') && candidate !== window.location.pathname) {
@@ -70,6 +83,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             return fallback;
         },
 
+        // Возвращает на предыдущую страницу или заменяет запись запасным маршрутом.
         navigateBack(fallback = '/home') {
             const candidate = window.history.state?.from;
             if (typeof candidate === 'string' && candidate.startsWith('/') && candidate !== window.location.pathname) {
@@ -88,6 +102,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             renderPage();
         },
 
+        // Обновляет верхние панели всех открытых слоёв.
         refreshHeader() {
             for (const layer of currentStack) {
                 layer.instance.refreshHeader?.();
@@ -108,6 +123,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
      * @param {string} path
      * @returns {{ route: import('./routes').AppRoute, match: RegExpExecArray } | null}
      */
+    // Находит первое правило маршрута, совпавшее с путём.
     function findRoute(path: string): { route: AppRoute; match: RegExpExecArray } | null {
         for (const route of routes) {
             // Сбрасываем lastIndex, чтобы регулярки с флагом g не «залипали»
@@ -170,7 +186,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
             return;
         }
 
-        const nextPages = found.route.pages(found.match, { router });
+        const nextPages = found.route.pages(found.match, { router, notifications: sidebar.notifications });
 
         // Ищем первое расхождение ключей.
         let i = 0;
@@ -195,6 +211,7 @@ export function startRouter(root: HTMLElement | null, sidebar: Sidebar): void {
         }
     }
 
+    // Перехватываем обычные клики по внутренним ссылкам для перехода внутри SPA.
     window.addEventListener('click', (event) => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;

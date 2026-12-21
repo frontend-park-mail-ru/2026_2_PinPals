@@ -1,9 +1,10 @@
-import { Comment as CommentComponent } from '../../components/Comment/Comment';
+// Обновление разметки пина, лайков и диалогов мобильной версии.
 import type { DomRoot } from '../../types/dom';
-import type { Comment, LikeStatistics, Pin } from '../../types/models';
+import type { LikeStatistics, Pin } from '../../types/models';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl, resolveImageUrl } from '../../utils/images';
 
 export class PinView {
+    // Связывает разметку пина с настройкой мобильной версии.
     constructor(private readonly element: DomRoot, private readonly mobileLayout: MediaQueryList, private readonly pinId: string) {}
 
     /** Заполняет основной блок данными пина. */
@@ -11,7 +12,7 @@ export class PinView {
         const img = this.element.querySelector<HTMLImageElement>('#pinMainImage');
         img.src = resolveImageUrl(pin.image_url);
         img.alt = pin.name || 'Пин';
-        img.onerror = () => img.classList.add('pin-main-image--failed');
+        img.onerror = /* Применяет состояние ошибки к основному изображению пина. */ () => img.classList.add('pin-main-image--failed');
 
         const title = this.element.querySelector('#pinTitle');
         const name = pin.name || '';
@@ -58,6 +59,7 @@ export class PinView {
         const avatarImage = document.createElement('img');
         avatarImage.src = resolveAvatarUrl(avatarUrl);
         avatarImage.alt = '';
+        // Возвращает стандартную картинку при ошибке загрузки аватара.
         avatarImage.addEventListener('error', () => { avatarImage.src = DEFAULT_AVATAR_URL; }, { once: true });
         avatar.append(avatarImage);
         avatar.classList.add('pin-author-avatar--image');
@@ -67,6 +69,7 @@ export class PinView {
         this.element.querySelector('#pinLayout').hidden = false;
     }
 
+    // На узких экранах открываем действия и комментарии в диалогах.
     setupMobileDialogs(signal: AbortSignal) {
         const commentsDialog = this.element.querySelector<HTMLDialogElement>('#pinCommentsDialog');
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
@@ -87,9 +90,12 @@ export class PinView {
         updateLayout();
         this.mobileLayout.addEventListener('change', updateLayout, { signal: signal });
 
+        // Показывает обсуждение в мобильном диалоге.
         this.element.querySelector('[data-action="comments"]').addEventListener('click', () => commentsDialog.showModal());
+        // Показывает дополнительные действия мобильной версии.
         this.element.querySelector('[data-action="more"]').addEventListener('click', () => moreDialog.showModal());
         for (const dialog of [commentsDialog, moreDialog]) {
+            // Закрывает мобильный диалог при нажатии за его границами.
             dialog.addEventListener('click', event => {
                 if (event.target !== dialog) return;
                 const bounds = dialog.getBoundingClientRect();
@@ -100,6 +106,7 @@ export class PinView {
         }
     }
 
+    // Показывает сообщение о состоянии сохранения в окне редактирования.
     showEditMessage(message: string): void {
         const element = this.element?.querySelector('#pinEditMessage');
         if (!element) return;
@@ -114,51 +121,6 @@ export class PinView {
         button.classList.toggle('is-active', Boolean(interactions.is_liked));
         button.querySelector('[data-like-count]').textContent = String(interactions.likes_count || 0);
         button.setAttribute('aria-pressed', String(Boolean(interactions.is_liked)));
-    }
-
-    /** Отрисовывает комментарии, полученные с сервера. */
-    renderComments(comments: Comment[]): void {
-        const list = this.element?.querySelector('#pinCommentsList');
-        if (!list) return;
-        list.replaceChildren();
-
-        comments.forEach((comment) => {
-            list.append(new CommentComponent({
-                author: comment.author || 'Пользователь',
-                text: comment.text || '',
-            }).render());
-        });
-        if (!comments.length) this.renderCommentsMessage('Оставьте первый комментарий', 0);
-        this.element.querySelector('#pinCommentsCount').textContent = String(comments.length);
-    }
-
-    /** Показывает сообщение под заголовком комментариев. */
-    renderCommentsMessage(message: string, commentCount: number): void {
-        const list = this.element?.querySelector('#pinCommentsList');
-        if (!list) return;
-        list.replaceChildren();
-        const state = document.createElement('p');
-        state.className = 'pin-comments-empty';
-        state.textContent = message;
-        list.append(state);
-        const count = this.element.querySelector('#pinCommentsCount');
-        if (count) count.textContent = String(commentCount);
-    }
-
-    /** Отключает отправку комментариев, если соответствующего API нет. */
-    setCommentComposerEnabled(enabled: boolean): void {
-        const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
-        if (input) {
-            input.disabled = !enabled;
-            input.placeholder = enabled ? 'Добавьте комментарий' : 'Комментарии пока недоступны';
-        }
-        this.updateCommentButton();
-    }
-
-    updateCommentButton(): void {
-        const input = this.element?.querySelector<HTMLInputElement>('#pinCommentInput');
-        const button = this.element?.querySelector<HTMLButtonElement>('#pinCommentForm button[type="submit"]');
-        if (input && button) button.disabled = input.disabled || !input.value.trim();
     }
 
     /** Показывает сообщение о результате действия. */

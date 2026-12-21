@@ -1,3 +1,4 @@
+# Проверка правил оформления кода в GitHub Actions.
 name: Lint
 
 on:

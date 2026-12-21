@@ -1,3 +1,4 @@
+{{! Доска с галереей, состояниями загрузки и действиями владельца. }}
 <div class="board-page">
     <main class="board-main">
         <section class="board-heading">
@@ -12,6 +13,7 @@
             </div>
 
             <div class="board-actions">
+                <button class="btn btn-second" id="boardShare" type="button" hidden>Поделиться</button>
                 <button class="btn btn-first" id="boardAddPins" type="button" hidden>
                     Добавить пин
                 </button>
@@ -28,6 +30,7 @@
 
         <p class="board-message" id="boardMessage" role="status" hidden></p>
 
+        {{! Карточки в этот контейнер добавляет представление доски. }}
         <section class="board-pins-grid" id="boardPinsGrid" aria-label="Пины доски"></section>
     </main>
 

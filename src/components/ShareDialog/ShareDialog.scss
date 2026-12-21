@@ -1,0 +1,153 @@
+// Диалог с созданием ссылки, списком ссылок и отправкой в чат.
+.profile-modal-box.share-dialog {
+    overflow-wrap: anywhere;
+    overflow: hidden;
+
+    &[open] { display: flex; flex-direction: column; }
+    > :not(details, .share-info) { flex-shrink: 0; }
+    [hidden] { display: none; }
+    > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    details, .share-info {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-accent) transparent;
+    }
+    summary {
+        position: sticky;
+        top: 0;
+        background: var(--color-back);
+        padding: 4px;
+    }
+    [role="status"]:empty { margin: 6px 0; }
+
+    @media (max-height: 540px) {
+        padding: 10px 16px;
+        max-height: calc(100dvh - 8px);
+        .profile-modal-header, .profile-modal-actions, .share-create, [role="status"] { margin: 0; }
+        input, select { padding: 4px; margin: 4px 0; }
+        select { width: auto; }
+        .btn { height: 36px; font-size: 15px; }
+    }
+
+    input, select {
+        box-sizing: border-box;
+        margin: 8px 0;
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 12px;
+        font: inherit;
+        background: var(--color-input);
+        color: inherit;
+    }
+
+    .share-create { margin-top: 12px; }
+    .share-chat-button { align-self: flex-start; margin-top: 12px; }
+    .share-chat { margin-top: 8px; }
+    .share-recipient {
+        margin-bottom: 8px;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--color-input);
+
+        summary {
+            position: static;
+            padding: 8px;
+            border-radius: 8px;
+            background: transparent;
+        }
+
+        input { background: var(--color-back); }
+    }
+
+    .share-recipient-results {
+        display: grid;
+        max-height: min(144px, 22dvh);
+        overflow-y: auto;
+
+        button {
+            padding: 8px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+
+            &:hover, &:focus-visible { background: var(--color-search); }
+        }
+    }
+    .profile-modal-actions { margin-top: 8px; flex-wrap: wrap; }
+    a { color: inherit; }
+    summary { cursor: pointer; font-weight: bold; }
+    details p, [role="status"] { font-size: 14px; }
+
+    .share-list > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 0;
+        border-top: 1px solid var(--color-search);
+        font-size: 14px;
+    }
+
+    .share-list button {
+        border: 0;
+        border-radius: 12px;
+        padding: 5px 10px;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: var(--color-input);
+
+        &:hover { background: var(--color-search); }
+    }
+
+    .share-list .share-item {
+        flex: 1;
+        text-align: left;
+        background: transparent;
+        padding: 8px 4px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .share-info {
+        font-size: 15px;
+        line-height: 1.4;
+        padding-right: 4px;
+
+        p { white-space: pre-wrap; margin: 12px 0; }
+        dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 6px 12px;
+            border-top: 1px solid var(--color-search);
+            padding-top: 12px;
+            margin: 12px 0;
+        }
+        dd { text-align: right; margin: 0; }
+    }
+
+    .share-preview {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--color-input);
+        padding: 12px;
+        border-radius: 16px;
+        text-decoration: none;
+
+        img { width: 80px; height: 96px; object-fit: cover; border-radius: 10px; }
+        strong, span { display: block; }
+        strong { font-size: 18px; }
+        .share-open { margin-top: 6px; text-decoration: underline; }
+        &:hover { background: var(--color-search); }
+    }
+
+    .share-list:empty::before { content: 'Нет активных ссылок'; }
+}

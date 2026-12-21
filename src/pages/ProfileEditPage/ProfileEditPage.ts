@@ -1,3 +1,4 @@
+// Форма профиля, сохранение изменений и удаление аккаунта.
 import { clearSession, saveSession, updateSessionProfile } from '../../data/session';
 
 import './ProfileEditPage.scss';
@@ -24,6 +25,7 @@ export class ProfileEditPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
      */
+    // Сохраняет параметры навигации страницы настроек профиля.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
         this.element = null;
@@ -32,6 +34,7 @@ export class ProfileEditPage {
         this.isDestroyed = false;
     }
 
+    // Отрисовывает форму настроек и запускает загрузку данных профиля.
     render() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
@@ -81,17 +84,22 @@ export class ProfileEditPage {
         }
     }
 
+    // Подключает отправку формы и действия удаления аккаунта.
     setupEvents() {
+        // Запускает сохранение из формы профиля.
         this.element.querySelector('#profileEditForm')
             .addEventListener('submit', (event) => { this.submitForm(event); });
 
         const deleteModal = this.element.querySelector('#profileDeleteModal');
+        // Открывает окно подтверждения удаления аккаунта.
         this.element.querySelector('#profileDeleteButton').addEventListener('click', () => {
             deleteModal.hidden = false;
         });
+        // Закрывает окно подтверждения удаления аккаунта.
         const closeModal = () => { deleteModal.hidden = true; };
         this.element.querySelector('#profileDeleteClose').addEventListener('click', closeModal);
         this.element.querySelector('#profileDeleteCancel').addEventListener('click', closeModal);
+        // Удаляет аккаунт после подтверждения.
         this.element.querySelector('#profileDeleteConfirm').addEventListener('click', () => { this.deleteAccount(); });
     }
 
@@ -219,6 +227,7 @@ export class ProfileEditPage {
         this.router.navigateTo('/');
     }
 
+    // Показывает статус сохранения или ошибку в форме профиля.
     showMessage(message: string, isSuccess = false): void {
         const el = this.element?.querySelector('#profileEditMessage');
         if (!el) return;
@@ -233,10 +242,12 @@ export class ProfileEditPage {
         }
     }
 
+    // Обновляет верхнюю панель после смены состояния входа.
     refreshHeader() {
         this.header?.refresh();
     }
 
+    // Завершает работу формы, предпросмотра и верхней панели.
     destroy() {
         this.isDestroyed = true;
         this.avatarUpload?.destroy();

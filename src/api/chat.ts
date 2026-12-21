@@ -1,3 +1,4 @@
+// HTTP-запросы для списка чатов и истории сообщений.
 import { apiRequest } from './client';
 import { isApiError } from '../utils/errors';
 import type { Chat, ChatMessage, User } from '../types/models';
@@ -7,6 +8,14 @@ export const CHAT_PAGE_SIZE = 50;
 /** Возвращает список диалогов текущего пользователя. */
 export function fetchChats(signal?: AbortSignal): Promise<Chat[]> {
     return apiRequest('/api/v1/chats', { signal });
+}
+
+// Передаём границу прочтения, чтобы обновить счётчик диалога.
+export function markMessagesRead(chatId: number, messageId: number) {
+    return apiRequest<void>(`/api/v1/chats/${chatId}/read`, {
+        method: 'PATCH',
+        body: JSON.stringify({ last_read_message_id: messageId }),
+    });
 }
 
 /** Создаёт или возвращает существующий диалог с пользователем. */

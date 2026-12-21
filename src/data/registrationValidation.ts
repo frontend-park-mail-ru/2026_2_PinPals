@@ -1,3 +1,4 @@
+// Проверки полей регистрации и допустимых дат рождения.
 export const validateLogin = (val: string): string => {
     if (!val.trim()) {
         return 'Поле обязательно';
@@ -10,6 +11,7 @@ export const validateLogin = (val: string): string => {
     return '';
 };
 
+// Проверяет требования к паролю и возвращает сообщение для формы.
 export const validatePassword = (val: string): string => {
     if (val.length < 8) return 'Пароль минимум 8 символов';
     if (!/\p{L}/u.test(val)) return 'Пароль должен содержать хотя бы одну букву';
@@ -18,7 +20,9 @@ export const validatePassword = (val: string): string => {
 
 const MAX_AGE = 125;
 
+// Задаёт полю даты допустимый диапазон дат рождения.
 export function setBirthdateBounds(input: HTMLInputElement, today = new Date()): void {
+    // Вычисляет календарную дату, отстоящую от сегодняшней на заданное число лет.
     const cutoff = (years: number) => {
         const year = today.getFullYear() - years;
         const month = today.getMonth();
@@ -53,6 +57,7 @@ function calculateAge(birthDate: Date, today: Date): number {
     return age;
 }
 
+// Проверяет, что введённая дата существует и попадает в допустимый возраст.
 export const validateBirthdate = (val: string): string => {
     if (!val.trim()) return 'Поле обязательно';
 
@@ -92,7 +97,7 @@ export const validateBirthdate = (val: string): string => {
  * Валидатор совпадения паролей.
  * Принимает функцию-геттер значения основного пароля.
  */
-export const makePasswordMatchValidator = (getPassword: () => string) => (val: string): string => {
+export const makePasswordMatchValidator = (getPassword: () => string) => /* Сверяет повтор пароля с актуальным значением первого поля. */ (val: string): string => {
     if (!val.trim()) return 'Поле обязательно';
     return val === getPassword() ? '' : 'Пароли не совпадают';
 };

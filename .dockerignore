@@ -1,3 +1,4 @@
+# Файлы, которые исключаем из контекста сборки Docker.
 .git
 node_modules
 dist
@@ -8,7 +9,9 @@ dist
 *.test
 *.out
 .env
-server.dev.js
+certs/
+*.pem
+*.key
 Dockerfile
 .dockerignore
 uploads/

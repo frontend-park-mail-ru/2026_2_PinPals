@@ -1,10 +1,13 @@
+// Собираем пины по страницам ленты и сохраняем новые пины на доски.
 import { addPinToBoard } from '../api/boards';
 import { PAGE_SIZE } from '../api/pageSize';
 import { createPin, fetchPins } from '../api/pins';
 import { getUserId } from './session';
 import type { Pin, PinCursor } from '../types/models';
 
+// Выдаёт страницы пинов по очереди, пока API возвращает новые курсоры.
 export async function* pinPages(signal?: AbortSignal): AsyncGenerator<Pin[]> {
+    // Запоминаем полученные курсоры, чтобы остановиться, если сервер вернёт тот же курсор повторно.
     const seenCursors = new Set<string>();
     let cursor: PinCursor | null = null;
 
@@ -24,20 +27,23 @@ export async function* pinPages(signal?: AbortSignal): AsyncGenerator<Pin[]> {
 
 }
 
+// Выбираем пины автора из общей выдачи по идентификатору создателя.
 export async function loadUserPins(userId: string | number): Promise<Pin[]> {
     const result: Pin[] = [];
     for await (const page of pinPages()) {
-        result.push(...page.filter((pin) => String(pin.creator_id) === String(userId)));
+        result.push(...page.filter(/* Выбирает публикации нужного автора. */ (pin) => String(pin.creator_id) === String(userId)));
     }
     return result;
 }
 
+// Собирает пины вошедшего пользователя.
 export async function loadMyPins(): Promise<Pin[]> {
     const userId = getUserId();
     if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины');
     return loadUserPins(userId);
 }
 
+// Создаёт пин и при наличии доски пытается добавить его на неё.
 export async function createPinInBoard(draft: Parameters<typeof createPin>[0], boardId: string | null) {
     const pin = await createPin(draft);
     const pinId = pin?.pin_id ?? pin?.pin?.pin_id;

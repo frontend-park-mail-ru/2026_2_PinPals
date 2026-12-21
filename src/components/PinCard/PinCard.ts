@@ -1,3 +1,4 @@
+// Карточка пина для ленты, поиска и досок.
 import template from './PinCard.hbs';
 import { resolveImageUrl } from '../../utils/images';
 import type { Pin } from '../../types/models';
@@ -15,6 +16,7 @@ export class PinCard {
      * @param {string} [pin.name] - Название (идёт в alt).
      * @param {string} [pin.description] - Описание (идёт в title).
      */
+    // Извлекает адрес, изображение и подпись из данных пина.
     constructor(pin: Pin) {
         this.pin = pin;
         /** @type {HTMLElement|null} */
@@ -24,6 +26,7 @@ export class PinCard {
     /**
      * @returns {HTMLElement} Корневой DOM-элемент карточки.
      */
+    // Создаёт DOM-элемент карточки из шаблона.
     render(): HTMLElement {
         const pinId = this.pin.pin_id;
         const html = template({

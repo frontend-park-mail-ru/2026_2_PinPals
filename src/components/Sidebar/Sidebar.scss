@@ -1,4 +1,21 @@
+// Навигация по главным разделам и индикаторы сообщений и уведомлений.
 :root { --sidebar-width: 80px; }
+
+.chat-toast {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--bottom-nav-space) + 16px);
+    z-index: 1050;
+    max-width: min(320px, 80vw);
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: var(--color-text);
+    color: var(--color-back);
+    font: 500 16px/1.4 var(--font-main);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 16px rgba(70, 56, 44, .18);
+}
 
 .app-sidebar-root {
     display: contents;
@@ -44,11 +61,12 @@
 }
 
 .sidebar-item:hover,
+.sidebar-item[aria-expanded="true"],
 .sidebar-item[aria-current="page"] {
     background-color: var(--color-search);
 }
 
-.sidebar-item--search { display: none; }
+.sidebar-item--search, .sidebar-create { display: none; }
 
 
 .sidebar-icon {
@@ -84,7 +102,7 @@
     transition: opacity 0.2s ease;
 }
 
-.sidebar-item:hover .sidebar-label {
+.sidebar-item:hover:not([aria-expanded="true"]) .sidebar-label {
     opacity: 1;
 }
 
@@ -99,6 +117,11 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
     #root {
         margin-left: var(--sidebar-offset);
     }
+}
+
+@media (width > 1024px) and (max-height: 560px) {
+    .app-sidebar { padding-top: 8px; overflow-y: auto; }
+    .sidebar-nav { gap: 6px; }
 }
 
 @media (max-width: 1024px) {
@@ -130,5 +153,46 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
     .sidebar-icon { width: 32px; height: 32px; object-fit: contain; }
     .sidebar-item--search { display: flex; }
     .sidebar-item--chats { order: 0; }
-    .sidebar-item--boards, .sidebar-label { display: none; }
+    .sidebar-item--boards,
+    .sidebar-item--create,
+    .sidebar-item--notifications,
+    .sidebar-label { display: none; }
+
+    .sidebar-create {
+        display: block;
+        position: relative;
+
+        summary {
+            cursor: pointer;
+            list-style: none;
+
+            &::-webkit-details-marker { display: none; }
+        }
+
+        &[open] > summary { background: var(--color-search); }
+    }
+
+    .sidebar-create-menu {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        gap: 4px;
+        padding: 8px;
+        border-radius: 14px;
+        background: var(--color-back);
+        box-shadow: 0 4px 16px rgba(70, 56, 44, 0.18);
+        white-space: nowrap;
+
+        a {
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: var(--color-text);
+            font: 500 16px var(--font-main);
+            text-decoration: none;
+
+            &:hover, &:focus-visible { background: var(--color-search); }
+        }
+    }
 }

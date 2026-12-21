@@ -1,3 +1,4 @@
+// Окно регистрации, проверки полей и отправка данных нового аккаунта.
 
 import './SignUpPage.scss';
 import '../pages.scss';
@@ -25,6 +26,7 @@ export class SignUpPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router] - роутер для переходов.
      */
+    // Создаёт поля регистрации и связывает проверку повторного пароля с первым полем.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
 
@@ -50,7 +52,7 @@ export class SignUpPage {
             type: 'password',
             name: 'password_confirm',
             placeholder: 'Пароль еще раз',
-            validator: makePasswordMatchValidator(() => this.passInput.getValue()),
+            validator: makePasswordMatchValidator(/* Читает пароль из первого поля в момент повторной проверки. */ () => this.passInput.getValue()),
         });
 
         this.dateInput = new Input({
@@ -77,6 +79,7 @@ export class SignUpPage {
         const html = template({});
 
         const wrapper = document.createElement('dialog');
+        // При отмене закрывает регистрацию переходом к ленте.
         wrapper.addEventListener('cancel', (event) => {
             event.preventDefault();
             this.router.navigateTo('/home');
@@ -126,10 +129,12 @@ export class SignUpPage {
 
         // Крестик - закрыть модалку
         const closeBtn = wrapper.querySelector('.profile-modal-close');
+        // Закрывает регистрацию кнопкой в шапке окна.
         closeBtn.addEventListener('click', () => {
             this.router.navigateTo('/home');
         });
 
+        // Передаёт данные формы обработчику регистрации.
         wrapper.querySelector('form').addEventListener('submit', (e) => this.handleSubmit(e));
 
         this.element = wrapper;

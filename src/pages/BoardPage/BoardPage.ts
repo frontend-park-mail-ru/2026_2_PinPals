@@ -1,3 +1,5 @@
+// Загрузка доски и действия владельца с настройками и пинами.
+import { openShareDialog } from '../../components/ShareDialog/ShareDialog';
 import { getUserId } from '../../data/session';
 
 import './BoardPage.scss';
@@ -25,6 +27,7 @@ export class BoardPage {
     savedPinsPicker: SavedPinsPicker | null;
     notice: string | null;
 
+    // Сохраняет идентификатор открытой доски и параметры переходов.
     constructor(boardId: string | number, { router }: { router?: Router } = {}) {
         this.boardId = String(boardId);
         this.router = router;
@@ -38,6 +41,7 @@ export class BoardPage {
         this.notice = new URLSearchParams(window.location.search).get('notice');
     }
 
+    // Создаёт разметку доски и подключает окно выбора пинов.
     render() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
@@ -49,7 +53,9 @@ export class BoardPage {
         this.savedPinsPicker = new SavedPinsPicker({
             boardId: this.boardId,
             loadPins: loadMyPins,
-            excludePinIds: () => (this.board?.pins || []).map((pin) => pin.pin_id),
+            // Исключает из выбора пины, которые уже входят в доску.
+            excludePinIds: () => (this.board?.pins || []).map(/* Передаёт идентификаторы пинов для исключения из выбора. */ (pin) => pin.pin_id),
+            // Добавляет выбранные пины и заново загружает доску.
             onConfirm: async (ids) => {
                 await addPinsToBoard(this.boardId, ids);
                 await this.loadBoard();
@@ -63,6 +69,7 @@ export class BoardPage {
         return this.element;
     }
 
+    // Загружает доску, определяет права зрителя и передаёт данные представлению.
     async loadBoard() {
         try {
             const board = await loadBoard(this.boardId);
@@ -81,8 +88,14 @@ export class BoardPage {
         }
     }
 
+    // Подключает действия просмотра, редактирования и удаления доски.
     setupEvents() {
+        // Открывает диалог публикации для текущей доски.
+        this.element.querySelector('#boardShare').addEventListener('click', () => {
+            openShareDialog(this.element, 'desk', Number(this.boardId), this.board.name);
+        });
         // Удаление пина с доски (делегирование)
+        // Находит кнопку удаления пина в галерее и передаёт его идентификатор.
         this.element.querySelector('#boardPinsGrid').addEventListener('click', (event: MouseEvent) => {
             const target = event.target;
             if (!(target instanceof Element)) return;
@@ -94,32 +107,41 @@ export class BoardPage {
 
         // Удаление доски
         const deleteModal = this.element.querySelector('#deleteConfirmModal');
+        // Открывает подтверждение удаления доски.
         this.element.querySelector('#boardDelete').addEventListener('click', () => {
             deleteModal.hidden = false;
         });
+        // Скрывает окно подтверждения удаления доски.
         const closeDelete = () => { deleteModal.hidden = true; };
         this.element.querySelector('#closeDeleteModal').addEventListener('click', closeDelete);
         this.element.querySelector('#cancelDeleteBtn').addEventListener('click', closeDelete);
+        // Запускает удаление доски после подтверждения.
         this.element.querySelector('#confirmDeleteBtn').addEventListener('click', () => { this.removeBoard(); });
 
         // Редактирование доски
         const editModal = this.element.querySelector('#editBoardModal');
+        // Открывает форму текущих настроек доски.
         this.element.querySelector('#boardEdit').addEventListener('click', () => this.openEditModal());
+        // Закрывает окно изменения свойств доски.
         const closeEdit = () => { editModal.hidden = true; };
         this.element.querySelector('#editBoardClose').addEventListener('click', closeEdit);
         this.element.querySelector('#editBoardCancel').addEventListener('click', closeEdit);
+        // Сохраняет правки из окна редактирования.
         this.element.querySelector('#editBoardSave').addEventListener('click', () => { this.saveBoardEdit(); });
 
         // Добавление пинов
+        // Открывает выбор пинов для доски.
         this.element.querySelector('#boardAddPins').addEventListener('click', () => { this.savedPinsPicker?.open(); });
     }
 
+    // Заполняет форму редактирования текущими настройками доски.
     openEditModal() {
         const modal = this.element.querySelector('#editBoardModal');
         this.element.querySelector<HTMLInputElement>('#editBoardName').value = this.board?.name || '';
         this.element.querySelector<HTMLTextAreaElement>('#editBoardDescription').value = this.board?.description || '';
 
         const status = String(this.board?.entry_status ?? 0);
+        // Выбирает переключатель текущей видимости доски.
         this.element.querySelectorAll<HTMLInputElement>('input[name="editEntryStatus"]').forEach((radio) => {
             radio.checked = radio.value === status;
         });
@@ -128,6 +150,7 @@ export class BoardPage {
         modal.hidden = false;
     }
 
+    // Выводит состояние сохранения или сообщение об ошибке в форме доски.
     showEditMessage(message: string): void {
         const el = this.element?.querySelector('#editBoardMessage');
         if (!el) return;
@@ -192,6 +215,7 @@ export class BoardPage {
         }
     }
 
+    // Убирает пин из доски и обновляет содержимое страницы.
     async removePinFromBoard(pinId: string | number, button: HTMLButtonElement): Promise<void> {
         if (!this.isOwner) return;
         button.disabled = true;
@@ -205,6 +229,7 @@ export class BoardPage {
         }
     }
 
+    // Удаляет доску после подтверждения и выполняет переход при успехе.
     async removeBoard() {
         const button = this.element.querySelector<HTMLButtonElement>('#confirmDeleteBtn');
         button.disabled = true;
@@ -220,8 +245,10 @@ export class BoardPage {
         }
     }
 
+    // Обновляет верхнюю панель после смены состояния входа.
     refreshHeader() { this.header?.refresh(); }
 
+    // Освобождает представление, диалоги и верхнюю панель доски.
     destroy() {
         this.view?.destroy();
         this.view = null;

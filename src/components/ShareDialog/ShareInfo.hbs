@@ -1,0 +1,19 @@
+{{! Превью публикации, сведения о ссылке и кнопка отзыва. }}
+<a class="share-preview" href="{{href}}">
+    {{#if image}}<img src="{{image}}" alt="">{{/if}}
+    <span>
+        <small>{{kind}} №{{resource_id}}</small>
+        <strong>{{title}}</strong>
+        {{#if owner}}<span>{{owner}}</span>{{/if}}
+        <span class="share-open">Открыть {{action}} ↗</span>
+    </span>
+</a>
+{{#if description}}<p>{{description}}</p>{{/if}}
+<dl>
+    <dt>Создана</dt><dd>{{created}}</dd>
+    <dt>Действует до</dt><dd>{{expires}}</dd>
+</dl>
+<button class="btn btn-second" type="button" data-revoke>Отозвать</button>
+{{#unless url}}
+    <p>Адрес не сохранён в этом браузере. Можно создать новую ссылку на эту публикацию.</p>
+{{/unless}}

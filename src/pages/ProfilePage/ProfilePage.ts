@@ -1,3 +1,4 @@
+// Загрузка своего или чужого профиля и содержимого его вкладок.
 import { getUserId, getSessionProfile, saveSession } from '../../data/session';
 
 import './ProfilePage.scss';
@@ -34,6 +35,7 @@ export class ProfilePage {
      * @param {import('../../routes').Router} options.router
      * @param {'pins'|'boards'} [options.activeTab='pins']
      */
+    // Определяет владельца профиля, выбранную вкладку и параметры переходов.
     constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | number | null; pinId?: string | null } = {}) {
         this.router = router;
         const id = userId == null ? null : String(userId);
@@ -118,11 +120,13 @@ export class ProfilePage {
         }
     }
 
+    // Передаёт краткие данные пользователя представлению профиля.
     private renderProfileSummary(profile: User): void {
         if (this.userId) syncSubscriptionStorage(this.userId, profile.is_subscribed);
         this.view?.renderProfileSummary(profile);
     }
 
+    // Преобразует данные досок в карточки для вкладки профиля.
     private renderBoards(boards: Desk[]): void {
         const grid = this.element.querySelector<HTMLElement>('#profileBoardsGrid');
         grid.replaceChildren();
@@ -133,6 +137,7 @@ export class ProfilePage {
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
         if (this.userId) {
+            // Перезагружает доступное содержимое автора после смены подписки.
             window.addEventListener('app:subscription-changed', () => { this.loadAuthorContent(); }, {
                 signal: this.subscriptionEvents.signal,
             });
@@ -151,20 +156,24 @@ export class ProfilePage {
         const createPin = this.element.querySelector<HTMLButtonElement>('#createPinOption');
         const createBoard = this.element.querySelector<HTMLButtonElement>('#createBoardOption');
 
+        // Переключает меню создания пинов и досок.
         toggle.addEventListener('click', () => {
             const isOpen = !menu.hidden;
             menu.hidden = isOpen;
             toggle.setAttribute('aria-expanded', String(!isOpen));
         });
 
+        // Переходит к созданию пина из меню профиля.
         createPin.addEventListener('click', () => {
             this.router.navigateTo('/create-pin');
         });
 
+        // Переходит к созданию доски из меню профиля.
         createBoard.addEventListener('click', () => {
             this.router.navigateTo('/create-board');
         });
 
+        // Закрывает меню создания при нажатии вне него.
         document.addEventListener('click', (event) => {
             if (!this.element?.isConnected) return;
 
