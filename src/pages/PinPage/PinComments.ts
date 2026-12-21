@@ -12,12 +12,14 @@ export class PinComments {
     private total = 0;
     private replying?: Comment;
     private collapsed = new Set<number>();
+    private expandedText = new Set<number>();
+    private fullCommentText = new WeakMap<HTMLElement, string>();
     private admin = false;
     private editing?: number;
     private busy = false;
     private loadFailed = false;
     private list: HTMLElement;
-    private input: HTMLInputElement;
+    private input: HTMLTextAreaElement;
     private submit: HTMLButtonElement;
     private cancel: HTMLButtonElement;
     private error: HTMLElement;
@@ -29,6 +31,9 @@ export class PinComments {
         this.cancel = root.querySelector('#cancelCommentEdit');
         this.error = root.querySelector('#pinCommentError');
         this.list.addEventListener('click', event => this.handleClick(event));
+        const resize = new ResizeObserver(() => this.updateReadMore());
+        resize.observe(this.list);
+        signal.addEventListener('abort', () => resize.disconnect(), { once: true });
         this.input.addEventListener('input', () => this.updateForm());
         this.cancel.addEventListener('click', () => this.edit());
         root.querySelector('#pinCommentForm').addEventListener('submit', event => {
@@ -110,6 +115,7 @@ export class PinComments {
                     (this.beforeId && item.parent_id < this.beforeId ? 'Комментарий на другой странице' : 'Комментарий удалён'),
             });
             if (String(item.id) === target) row.classList.add('pin-comment--selected');
+            row.querySelector('.comment-body').classList.toggle('comment-body--expanded', this.expandedText.has(item.id));
             this.list.append(row);
             if (expanded) replies.forEach(append);
         };
@@ -125,8 +131,46 @@ export class PinComments {
             more.textContent = this.loadFailed ? 'Повторить' : 'Показать ещё';
             this.list.append(more);
         }
+        this.updateReadMore();
         this.list.scrollTop = scrollTop;
         this.root.querySelector('#pinCommentsCount').textContent = String(this.total);
+    }
+
+    private updateReadMore() {
+        for (const body of this.list.querySelectorAll<HTMLElement>('.comment-body')) {
+            this.updateCommentText(body);
+        }
+    }
+
+    private updateCommentText(body: HTMLElement) {
+        if (!body.clientWidth) return;
+        const text = body.querySelector('span');
+        const button = body.querySelector('button');
+        const fullText = this.fullCommentText.get(body) ?? text.textContent;
+        this.fullCommentText.set(body, fullText);
+        text.textContent = fullText;
+        button.hidden = true;
+
+        const maxHeight = Number.parseFloat(getComputedStyle(body).lineHeight) * 5 + 0.5;
+        if (body.getBoundingClientRect().height <= maxHeight) return;
+
+        const expanded = body.classList.contains('comment-body--expanded');
+        button.setAttribute('aria-expanded', String(expanded));
+        button.textContent = expanded ? 'Свернуть' : '…читать дальше';
+        button.hidden = false;
+        if (expanded) return;
+
+        // Ищем самый длинный фрагмент, который помещается в пять строк вместе с кнопкой.
+        const chars = Array.from(fullText);
+        let start = 0;
+        let end = chars.length;
+        while (start < end) {
+            const middle = Math.ceil((start + end) / 2);
+            text.textContent = chars.slice(0, middle).join('').trimEnd();
+            if (body.getBoundingClientRect().height <= maxHeight) start = middle;
+            else end = middle - 1;
+        }
+        text.textContent = chars.slice(0, start).join('').trimEnd();
     }
 
     private updateForm() {
@@ -159,7 +203,16 @@ export class PinComments {
 
     private async handleClick(event: Event) {
         const button = (event.target as Element).closest('button');
-        if (!button || this.busy) return;
+        if (!button) return;
+        if (button.dataset.action === 'read-more') {
+            const body = button.closest<HTMLElement>('.comment-body');
+            const id = Number(button.closest<HTMLElement>('[data-comment-id]').dataset.commentId);
+            if (body.classList.toggle('comment-body--expanded')) this.expandedText.add(id);
+            else this.expandedText.delete(id);
+            this.updateCommentText(body);
+            return;
+        }
+        if (this.busy) return;
         if (button.dataset.action === 'more') return this.load();
         const id = Number(button.closest<HTMLElement>('[data-comment-id]').dataset.commentId);
         const item = this.items.find(item => item.id === id);

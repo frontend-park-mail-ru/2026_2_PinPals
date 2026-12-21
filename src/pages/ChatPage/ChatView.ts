@@ -1,10 +1,23 @@
-import type { Chat, ChatMessage, User } from '../../types/models';
+import type { Chat, ChatMessage, Pin, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
 import { hasUnread } from '../../data/chatInbox';
-import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
+import { DEFAULT_AVATAR_URL, resolveAvatarUrl, resolveImageUrl } from '../../utils/images';
 import { CHAT_MESSAGE_LIMIT, getMessageLength } from '../../data/chatMessage';
+import { fetchPinById } from '../../api/pins';
+
+function sharedPinId(body: string): string | undefined {
+    const text = body.trim();
+    const path = text.startsWith(location.origin + '/') ? text.slice(location.origin.length) : text;
+    return /^\/pin\/([1-9]\d*)\/?$/.exec(path)?.[1];
+}
+
+function previewText(message: ChatMessage): string {
+    return sharedPinId(message.body) ? 'Пин' : message.body;
+}
 
 export class ChatView {
+    private pinPreviews = new Map<string, Promise<Pin | null>>();
+
     constructor(private readonly element: DomRoot) {}
 
     setConversation(participant: User | null): void {
@@ -90,7 +103,7 @@ export class ChatView {
             const preview = document.createElement('span');
             const lastMessage = chat?.last_message;
             const previewMessage = lastMessage && !this.isDeleted(lastMessage, deletedMessages) ? lastMessage : undefined;
-            preview.textContent = chat ? (previewMessage?.body ?? 'Начните переписку') : `@${user.user_tag}`;
+            preview.textContent = chat ? (previewMessage ? previewText(previewMessage) : 'Начните переписку') : `@${user.user_tag}`;
             copy.append(name, preview);
             button.append(this.avatar(user), copy);
             if (previewMessage) {
@@ -105,6 +118,47 @@ export class ChatView {
         this.element.querySelector('#chatListStatus').textContent = entries.length ? '' : newChat
             ? (query ? 'Пользователи не найдены' : 'Введите имя или логин пользователя')
             : (query ? 'Чаты не найдены' : 'Начните разговор с кнопки «Новый чат»');
+    }
+
+    private messageContent(message: ChatMessage): HTMLElement {
+        const pinId = sharedPinId(message.body);
+        if (!pinId) {
+            const text = document.createElement('p');
+            text.className = 'chat-message-text';
+            text.textContent = message.body;
+            return text;
+        }
+
+        const link = document.createElement('a');
+        link.className = 'chat-pin-card';
+        link.href = `/pin/${pinId}`;
+        const title = document.createElement('strong');
+        title.textContent = 'Открыть пин';
+        link.append(title);
+
+        let preview = this.pinPreviews.get(pinId);
+        if (!preview) {
+            preview = fetchPinById(pinId).catch((): null => {
+                this.pinPreviews.delete(pinId);
+                return null;
+            });
+            this.pinPreviews.set(pinId, preview);
+        }
+        void preview.then(pin => {
+            if (!pin || !link.isConnected) return;
+            title.textContent = pin.name || 'Открыть пин';
+            const src = resolveImageUrl(pin.image_url);
+            if (!src) return;
+            const image = document.createElement('img');
+            image.alt = '';
+            image.width = 56;
+            image.height = 56;
+            image.loading = 'lazy';
+            image.addEventListener('error', () => image.remove(), { once: true });
+            image.src = src;
+            link.prepend(image);
+        });
+        return link;
     }
 
     private isDeleted(message: ChatMessage, deletedMessages: ReadonlyMap<number, string>): boolean {
@@ -150,16 +204,12 @@ export class ChatView {
                 const original = messages.find((item) => item.message_id === message.related_to);
                 const quote = document.createElement('blockquote');
                 const deleted = deletedMessages.has(message.related_to) || (original && this.isDeleted(original, deletedMessages));
-                quote.textContent = deleted ? 'Сообщение удалено' : (original?.body ?? 'Сообщение недоступно');
+                quote.textContent = deleted ? 'Сообщение удалено' : (original ? previewText(original) : 'Сообщение недоступно');
                 article.append(quote);
             }
 
             const topLine = document.createElement('div');
             topLine.className = 'chat-message-topline';
-
-            const text = document.createElement('p');
-            text.className = 'chat-message-text';
-            text.textContent = message.body;
 
             const time = document.createElement('time');
             time.className = 'chat-message-time';
@@ -169,7 +219,7 @@ export class ChatView {
                 minute: '2-digit'
             });
 
-            topLine.append(text, time);
+            topLine.append(this.messageContent(message), time);
             article.append(topLine);
 
             if (!message.deleted_at) {
@@ -216,7 +266,7 @@ export class ChatView {
         const message = messages.find((item) => item.message_id === replyId);
         const visible = message && !this.isDeleted(message, deletedMessages);
         this.element.querySelector('#chatReply').hidden = !visible;
-        this.element.querySelector('#chatReplyText').textContent = visible ? `Ответ: ${message.body}` : '';
+        this.element.querySelector('#chatReplyText').textContent = visible ? `Ответ: ${previewText(message)}` : '';
     }
 
     updateComposer(sending: boolean): void {

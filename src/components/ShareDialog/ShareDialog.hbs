@@ -13,6 +13,17 @@
     <strong>{{title}}</strong>
     {{#if loggedIn}}
         <div class="share-info" hidden></div>
+        {{#if shareInChat}}
+            <button class="btn btn-second share-chat-button" type="button" data-chat aria-expanded="false">Отправить в чат</button>
+            <form class="share-chat" hidden>
+                <details class="share-recipient">
+                    <summary>Выберите получателя</summary>
+                    <input type="search" aria-label="Поиск получателя" placeholder="Имя или логин" autocomplete="off">
+                    <div class="share-recipient-results" aria-label="Получатели" role="group"></div>
+                </details>
+                <button class="btn btn-first" type="submit" disabled>Отправить</button>
+            </form>
+        {{/if}}
         <form class="share-create">
             <label>Срок действия
                 <select name="hours">

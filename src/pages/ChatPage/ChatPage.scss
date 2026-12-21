@@ -364,6 +364,23 @@ body:has(.chat-page) {
     overflow-wrap: anywhere;
 }
 
+.chat-pin-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 12px;
+    background: var(--color-back);
+    color: var(--color-text);
+    text-decoration: none;
+
+    img { flex: none; border-radius: 8px; object-fit: cover; }
+    strong { overflow-wrap: anywhere; }
+    &:hover strong, &:focus-visible strong { text-decoration: underline; }
+}
+
 .chat-message-time {
     flex-shrink: 0;
     margin-left: auto;

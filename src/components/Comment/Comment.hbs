@@ -17,7 +17,8 @@
         {{/if}}
     </div>
     {{#if parent_id}}<small class="comment-parent">Ответ · {{parentName}}</small>{{/if}}
-    <p>{{body}}</p>
+    <p class="comment-body" id="comment-body-{{id}}"><span>{{body}}</span><button class="comment-link comment-read-more"
+        type="button" data-action="read-more" aria-controls="comment-body-{{id}}" aria-expanded="false" hidden>…читать дальше</button></p>
     <div class="comment-actions">
         {{#if edited}}<small>Изменено</small>{{/if}}
         {{#if canReply}}<button class="comment-link" type="button" data-action="reply">Ответить</button>{{/if}}
