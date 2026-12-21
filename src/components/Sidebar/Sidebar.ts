@@ -1,41 +1,54 @@
+// Боковое меню, выбранный раздел и подключение индикаторов событий.
 import './Sidebar.scss';
+import { startChatInbox } from '../../data/chatInbox';
+import { Notifications } from '../Notifications/Notifications';
 import template from './Sidebar.hbs';
-
-const STORAGE_KEY = 'sidebarCollapsed';
 
 /**
  * Боковое меню. Создаётся один раз в app.ts и живёт поверх любых страниц.
  * Ссылки обрабатывает глобальный обработчик кликов роутера.
  */
 export class Sidebar {
+    notifications: Notifications;
     private element: HTMLElement | null = null;
 
+    // Создаёт меню и подключает к нему уведомления и сообщения.
     render(): HTMLElement {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
         this.element = wrapper.firstElementChild as HTMLElement;
 
-        const toggle = this.element.querySelector<HTMLButtonElement>('#sidebarToggle');
-        let collapsed = this.readInitialState();
-
-        const apply = () => {
-            document.body.classList.toggle('sidebar-collapsed', collapsed);
-            toggle?.setAttribute('aria-expanded', String(!collapsed));
-        };
-        apply();
-
-        toggle?.addEventListener('click', () => {
-            collapsed = !collapsed;
-            apply();
-            try { localStorage.setItem(STORAGE_KEY, String(collapsed)); } catch { /* ignore */ }
+        this.notifications = new Notifications(this.element.querySelector('.sidebar-item--notifications'));
+        startChatInbox(this.element.querySelector('.sidebar-item--chats'));
+        const createMenu = this.element.querySelector<HTMLDetailsElement>('.sidebar-create');
+        // Закрывает меню создания при выборе ссылки.
+        createMenu.addEventListener('click', event => {
+            if ((event.target as Element).closest('a')) createMenu.open = false;
         });
-
+        // Закрывает меню создания по Escape и возвращает фокус.
+        createMenu.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && createMenu.open) {
+                createMenu.open = false;
+                createMenu.querySelector('summary').focus();
+            }
+        });
+        // Закрывает меню создания при уходе фокуса.
+        createMenu.addEventListener('focusout', event => {
+            if (!createMenu.contains(event.relatedTarget as Node | null)) createMenu.open = false;
+        });
+        // Скрывает меню создания при нажатии снаружи.
+        document.addEventListener('pointerdown', event => {
+            if (!createMenu.contains(event.target as Node)) createMenu.open = false;
+        });
         return this.element;
     }
 
+    // Отмечает пункт меню, соответствующий текущему пути.
     setActivePath(pathname: string): void {
+        this.notifications.close();
+        this.notifications.syncSession();
         const path = pathname.replace(/\/$/, '') || '/home';
-        for (const link of this.element.querySelectorAll('.sidebar-item')) {
+        for (const link of this.element.querySelectorAll('a.sidebar-item:not(.sidebar-item--notifications)')) {
             if (link.getAttribute('href') === path) {
                 link.setAttribute('aria-current', 'page');
             } else {
@@ -44,11 +57,4 @@ export class Sidebar {
         }
     }
 
-    private readInitialState(): boolean {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved !== null) return saved === 'true';
-        } catch { /* localStorage недоступен */ }
-        return false;
-    }
 }

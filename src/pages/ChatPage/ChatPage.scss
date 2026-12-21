@@ -1,3 +1,4 @@
+// Панель диалогов, история переписки и форма отправки сообщения.
 body:has(.chat-page) {
     margin: 0;
 }
@@ -8,6 +9,12 @@ body:has(.chat-page) {
 }
 
 .chat-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 31%) minmax(0, 1fr);
+    height: calc(100dvh - var(--header-height) - var(--bottom-nav-space));
+    margin-top: var(--header-height);
+    background: var(--color-back);
+
     [hidden] {
         display: none !important;
     }
@@ -55,14 +62,6 @@ body:has(.chat-page) {
         color: inherit;
         text-decoration: none;
     }
-}
-
-.chat-layout {
-    display: grid;
-    grid-template-columns: minmax(250px, 31%) minmax(0, 1fr);
-    height: calc(100dvh - var(--header-height) - var(--bottom-nav-space));
-    margin-top: var(--header-height);
-    background: var(--color-back);
 }
 
 .chat-sidebar {
@@ -154,6 +153,28 @@ body:has(.chat-page) {
     }
 }
 
+.chat-unread-divider {
+    color: var(--color-active);
+    background: var(--color-search);
+    font-size: 14px;
+    text-align: center;
+    padding: 4px;
+}
+
+.chat-list-item[data-unread]::after {
+    content: attr(data-unread);
+    min-width: 22px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 13px;
+    line-height: 22px;
+    color: white;
+    flex: none;
+    border-radius: 12px;
+    background: #608574;
+}
+
 .chat-list-time {
     font-size: 14px;
     flex-shrink: 0;
@@ -178,36 +199,19 @@ body:has(.chat-page) {
     display: flex;
     align-items: center;
     gap: 12px;
+    background: var(--overlay-menu);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .chat-back {
     display: none;
 }
 
-
 .chat-date {
     text-align: center;
     font-size: 14px;
     margin: 12px 0;
-}
-
-.chat-message {
-    max-width: 80%;
-    width: fit-content;
-    margin: 12px 0;
-    padding: 10px 14px;
-    border-radius: 16px;
-    background: var(--color-input);
-}
-
-.chat-message--own {
-    margin-left: auto;
-    background: var(--color-back);
-}
-
-.chat-message-text {
-    margin: 0;
-    white-space: pre-wrap;
 }
 
 .chat-message blockquote {
@@ -219,20 +223,7 @@ body:has(.chat-page) {
     white-space: nowrap;
 }
 
-.chat-message-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    margin-top: 6px;
-}
-
-.chat-page .chat-message-footer button {
-    padding: 2px 6px;
-    background: transparent;
-}
-
+// Редактор сообщения, ответ на предыдущую реплику и кнопка отправки.
 .chat-composer {
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
 }
@@ -248,7 +239,6 @@ body:has(.chat-page) {
         resize: none;
         max-height: 160px;
     }
-
 }
 
 .chat-reply {
@@ -286,7 +276,6 @@ body:has(.chat-page) {
             outline: none;
         }
     }
-
 }
 
 .chat-error {
@@ -332,45 +321,6 @@ body:has(.chat-page) {
             display: flex;
         }
     }
-
-    .chat-back {
-        display: inline-block;
-        margin-left: auto;
-        flex-shrink: 0;
-    }
-
-    .chat-message {
-        max-width: 90%;
-    }
-}
-
-.chat-heading {
-    background: var(--overlay-menu);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-.chat-message-footer {
-    width:100%;
-    justify-content:flex-end;
-
-}
-.chat-message-footer time, .chat-message-time {
-    margin-left:auto;
-    text-align:right;
-}
-@media (max-width:700px) {
-    .chat-composer {
-        padding:6px 10px max(6px, env(safe-area-inset-bottom));
-    }
-    .chat-back {
-        margin-left:0;
-        font-size:0;
-        width:32px;
-        height:32px;
-        border:0;
-        background:transparent;
-    }
 }
 
 /* Область переписки */
@@ -382,13 +332,9 @@ body:has(.chat-page) {
     background-image: url('/img/chat-cats-pattern.svg');
     background-repeat: repeat;
     background-size: 160px 160;
-}
-
-/* Полупрозрачная шапка диалога */
-.chat-heading {
-    background: var(--overlay-menu);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
 }
 
 /* Сообщения */
@@ -399,10 +345,10 @@ body:has(.chat-page) {
     padding: 10px 14px 22px;
     border-radius: 20px;
     transition: left 0.3s ease, background-color 0.2s ease;
-    background: var(--overlay-menu);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: var(--color-back);
     border: 2px solid var(--color-input);
+    max-width: 80%;
+    width: fit-content;
 }
 
 /* Текст и время в одной строке */
@@ -420,15 +366,34 @@ body:has(.chat-page) {
     overflow-wrap: anywhere;
 }
 
+.chat-share-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 12px;
+    background: var(--color-back);
+    color: var(--color-text);
+    text-decoration: none;
+
+    img { flex: none; border-radius: 8px; object-fit: cover; }
+    strong { overflow-wrap: anywhere; }
+    &:hover strong, &:focus-visible strong { text-decoration: underline; }
+}
+
 .chat-message-time {
     flex-shrink: 0;
     margin-left: auto;
     font-size: 12px;
     white-space: nowrap;
     color: var(--overlay-input);
+    text-align: right;
 }
 
 /* Меню сообщения */
+// Контекстное меню сообщения внутри области переписки.
 .chat-message-menu {
     position: absolute;
     right: 8px;
@@ -507,6 +472,8 @@ body:has(.chat-page) {
         padding: 0 !important;
 
         background: transparent !important;
+        font-size: 0;
+        border: 0;
     }
 
     .chat-back .icon {
@@ -522,15 +489,10 @@ body:has(.chat-page) {
     .chat-composer {
         padding: 4px 10px max(4px, env(safe-area-inset-bottom));
     }
-}
 
-/* Расположение сообщений в чате */
-.chat-history {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    overflow-y: auto;
-    min-height: 0;
+    .chat-message {
+        max-width: 90%;
+    }
 }
 
 /* Заполняет свободное пространство сверху,

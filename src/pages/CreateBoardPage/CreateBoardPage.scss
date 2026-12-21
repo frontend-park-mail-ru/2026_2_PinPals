@@ -1,3 +1,4 @@
+// Форма параметров доски, коллаж и список выбранных пинов.
 .create-board-page {
     min-height: 100vh;
     box-sizing: border-box;
@@ -5,18 +6,6 @@
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-main), sans-serif;
-}
-
-.create-board-title-wrap {
-    padding: 10px 14px 12px;
-}
-
-.create-board-title-wrap h1 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.4;
 }
 
 .create-board-main {
@@ -99,7 +88,7 @@
     line-height: 1.45;
 }
 
-.create-board-field input {
+.create-board-field :is(input, textarea) {
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -114,13 +103,21 @@
     transition: background-color .2s ease, box-shadow .2s ease;
 }
 
-.create-board-field input::placeholder {
+.create-board-field :is(input, textarea)::placeholder {
     color: #a99d92;
 }
 
-.create-board-field input:focus {
+.create-board-field :is(input, textarea):focus {
     background: var(--color-input-focus);
     box-shadow: 0 0 0 1px var(--color-search);
+}
+
+.create-board-field textarea {
+    height: 84px;
+    padding-block: 12px;
+    line-height: 20px;
+    resize: none;
+    overflow-y: auto;
 }
 
 .create-board-visibility {
@@ -210,10 +207,6 @@
         height: 42vh;
         min-height: 260px;
     }
-
-    .create-board-title-wrap h1 {
-        font-size: 28px;
-    }
 }
 
 @media (max-width: 430px) {
@@ -226,14 +219,6 @@
     .create-board-preview {
         min-height: 220px;
     }
-}
-.create-board-visibility-unavailable {
-    opacity: 0.55;
-    cursor: not-allowed !important;
-}
-
-.create-board-visibility-unavailable i {
-    opacity: 0.55;
 }
 
 .create-board-heading {

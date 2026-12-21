@@ -1,3 +1,4 @@
+// Общие стили диалогов, их подложки, полей и кнопок.
 /* ===== Модальные окна ===== */
 .profile-modal-backdrop {
     position: fixed;
@@ -107,6 +108,14 @@ dialog.profile-modal-box::backdrop { background: var(--overlay-shadow); }
 /* ВАЖНО: окно должно действительно скрываться */
 #editBoardModal[hidden] {
     display: none !important;
+}
+
+#editBoardModal .profile-modal-box {
+    scrollbar-width: none;
+}
+
+#editBoardModal .profile-modal-box::-webkit-scrollbar {
+    display: none;
 }
 
 #editBoardModal .board-edit-header {

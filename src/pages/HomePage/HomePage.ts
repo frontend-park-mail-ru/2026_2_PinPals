@@ -1,10 +1,10 @@
-import { PAGE_SIZE } from '../../api/pageSize';
+// Главная лента с подгрузкой пинов по мере прокрутки.
+import { createLink } from '../../components/createLink';
 import './HomePage.scss';
-import { fetchPins } from '../../api/user';
+import { HomeFeed } from '../../data/homeFeed';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
-import type { PinCursor } from '../../types/models';
 import type { Router } from '../../routes';
 
 
@@ -14,12 +14,14 @@ export class HomePage {
     header: Header | null;
     observer: IntersectionObserver | null;
 
+    // Задаёт исходное состояние верхней панели и наблюдателя ленты.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
         this.header = null;
         this.observer = null;
     }
 
+    // Создаёт галерею и подключает подгрузку при прокрутке.
     render() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
@@ -33,53 +35,40 @@ export class HomePage {
         const grid = wrapper.querySelector<HTMLElement>('.pins-grid');
         const loadError = wrapper.querySelector<HTMLElement>('#pinsLoadError');
 
-        let nextCursor: PinCursor | null = null;
+        const feed = new HomeFeed();
         let isLoading = false;
-        let hasMore = true;
         let sentinel: HTMLElement | null = null;
 
+        // Запрашивает очередную порцию пинов и обновляет видимое состояние ленты.
         const loadPins = async () => {
-            if (!grid || isLoading || !hasMore) return;
+            if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
 
             try {
-                const data = await fetchPins(PAGE_SIZE, nextCursor);
-                const pins = data.pins || [];
-
-                if (!pins.length) {
-                    // Совсем пустая лента: больше не запрашиваем.
-                    if (nextCursor === null) {
-                        hasMore = false;
-                        return;
-                    }
-                    // Дошли до конца: следующий запрос начнёт ленту заново.
-                    nextCursor = null;
-                    return;
+                const pins = await feed.next();
+                if (grid.isConnected && pins.length) this.pinColumns.append(grid, pins);
+                if (!pins.length && !grid.querySelector('.pin-card')) {
+                    const empty = homePage.querySelector('#homeEmpty');
+                    empty.replaceChildren('Поделитесь первой идеей', createLink('pin'));
+                    empty.removeAttribute('hidden');
                 }
-
-                if (!grid.isConnected) return;
-                this.pinColumns.append(grid, pins);
-                // Если next_cursor пришёл пустым, курсор остаётся null,
-                // и следующая порция снова начнётся с самого начала. Лента бесконечная.
-                nextCursor = data.next_cursor ?? null;
             } catch {
-                hasMore = false;
                 if (loadError) {
-                    loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу.';
+                    loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу';
                     loadError.hidden = false;
                 }
             } finally {
                 isLoading = false;
                 // Если sentinel всё ещё на экране, observer сам не сработает,
                 // поэтому перезапускаем наблюдение, чтобы подгрузка продолжилась.
-                if (hasMore && sentinel && this.observer) {
+                if (feed.hasMore && sentinel && this.observer) {
                     this.observer.unobserve(sentinel);
                     this.observer.observe(sentinel);
                 }
             }
         };
 
-        void loadPins();
+        loadPins();
 
         if (grid && 'IntersectionObserver' in window) {
             sentinel = document.createElement('div');
@@ -88,9 +77,9 @@ export class HomePage {
             sentinel.dataset.loadMore = '';
             grid.append(sentinel);
 
-            this.observer = new IntersectionObserver((entries) => {
+            this.observer = new IntersectionObserver(/* Подгружает ленту при прокрутке к её маркеру. */ (entries) => {
                 if (!sentinel?.isConnected) { this.observer?.disconnect(); return; }
-                if (entries.some((entry) => entry.isIntersecting)) void loadPins();
+                if (entries.some(/* Проверяет появление маркера ленты в области наблюдения. */ (entry) => entry.isIntersecting)) loadPins();
             }, { rootMargin: '500px 0px' });
 
             this.observer.observe(sentinel);
@@ -99,8 +88,10 @@ export class HomePage {
         return wrapper;
     }
 
+    // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader() { this.header?.refresh(); }
 
+    // Отключает наблюдение за лентой, карточками и верхней панелью.
     destroy() {
         this.pinColumns.disconnect();
         this.header?.destroy();

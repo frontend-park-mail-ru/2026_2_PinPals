@@ -1,3 +1,4 @@
+// Запускаем Vite и при необходимости локальный сервер заглушек.
 import process from 'node:process';
 import console from 'node:console';
 import { spawn } from 'node:child_process';
@@ -18,6 +19,7 @@ const env = {
 const children = [];
 let isStopping = false;
 
+// Завершает запущенные дочерние процессы и передаёт код завершения.
 function stopAll(exitCode = 0) {
     if (isStopping) return;
     isStopping = true;
@@ -27,6 +29,7 @@ function stopAll(exitCode = 0) {
     }
 }
 
+// Запускает один процесс разработки с общей конфигурацией окружения.
 function start(label, script, nodeArgs = []) {
     const child = spawn(process.execPath, [...nodeArgs, script], {
         cwd: projectRoot,
@@ -34,10 +37,12 @@ function start(label, script, nodeArgs = []) {
         stdio: 'inherit',
     });
     children.push(child);
+    // Сообщает об ошибке запуска и завершает остальные процессы.
     child.on('error', (error) => {
         console.error(`[${label}] Не удалось запустить процесс:`, error.message);
         stopAll(1);
     });
+    // Завершает оставшиеся процессы, когда один из них остановился.
     child.on('exit', (code, signal) => {
         if (isStopping) return;
         const failed = code !== 0;
@@ -51,5 +56,5 @@ if (apiMode === 'mock') {
 }
 start('Vite', path.join('node_modules', 'vite', 'bin', 'vite.js'));
 
-process.once('SIGINT', () => stopAll(0));
-process.once('SIGTERM', () => stopAll(0));
+process.once('SIGINT', /* Останавливает процессы при прерывании из терминала. */ () => stopAll(0));
+process.once('SIGTERM', /* Останавливает процессы по запросу завершения. */ () => stopAll(0));

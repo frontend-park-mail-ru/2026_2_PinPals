@@ -1,14 +1,17 @@
+// Окно входа с проверкой логина и пароля и обработкой ответа сервера.
 
 import './LoginPage.scss';
 import '../pages.scss';
 import { Input } from '../../components/Input/Input';
 import { Button } from '../../components/Button/Button';
-import { loginUser } from '../../api/user';
+import { signIn } from '../../data/auth';
 import template from './LoginPage.hbs';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 
+// Проверяет, что пользователь заполнил обязательное поле.
 const validateRequired = (val: string): string => val.trim().length > 0 ? '' : 'Поле обязательно';
+// Проверяет минимальную длину пароля перед отправкой формы.
 const validatePassword = (val: string): string => val.length >= 8 ? '' : 'Пароль минимум 8 символов';
 
 /**
@@ -25,6 +28,7 @@ export class LoginPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router] - роутер для переходов.
      */
+    // Создаёт поля, кнопки и верхнеуровневое состояние окна входа.
     constructor({ router }: { router?: Router } = {}) {
         this.router = router;
 
@@ -49,6 +53,7 @@ export class LoginPage {
         const html = template({});
 
         const wrapper = document.createElement('dialog');
+        // При отмене диалога возвращает пользователя к ленте.
         wrapper.addEventListener('cancel', (event) => {
             event.preventDefault();
             this.router.navigateTo('/home');
@@ -72,15 +77,19 @@ export class LoginPage {
         buttonsContainer.append(this.registerBtn.render());
 
         // Крестик — закрыть модалку
+        // Закрывает окно входа переходом на главную.
         wrapper.querySelector('.profile-modal-close').addEventListener('click', () => {
             this.router.navigateTo('/home');
         });
 
+        // Передаёт данные формы обработчику входа.
         wrapper.querySelector('form').addEventListener('submit', (e) => this.handleSubmit(e));
+        // Открывает окно регистрации.
         this.registerBtn.element.addEventListener('click', () => this.router.navigateTo('/signup'));
 
         // Забыли пароль
         const forgotLink = wrapper.querySelector('.forgot-link');
+        // Показывает подсказку о недоступном восстановлении пароля.
         forgotLink.addEventListener('click', (e) => {
             e.preventDefault();
             alert('Функция восстановления пароля будет добавлена позже');
@@ -112,16 +121,11 @@ export class LoginPage {
         try {
             this.loginBtn.setDisabled(true);
 
-            const result = await loginUser(
+            await signIn(
                 this.loginInput.getValue(),
                 this.passInput.getValue()
             );
 
-            localStorage.setItem('isAuth', 'true');
-            localStorage.setItem('userName', result.user.name);
-            localStorage.setItem('userId', String(result.user.user_id));
-            localStorage.setItem('userTag', result.user.user_tag || '');
-            localStorage.setItem('userAvatarUrl', result.user.avatar_url || '');
 
             this.router.refreshHeader();
             this.router.navigateTo('/home');

@@ -1,6 +1,31 @@
 # PinPals
 Репозиторий команды "PinPals". Делаем Pinterest 🖼
 
+https://pic-king.ru/
+
+## Проверка кода
+
+После клонирования выполните `npm ci` и один раз запустите `npm run hooks:install`.
+Git будет запускать ESLint перед каждым коммитом.
+
+`npm run lint` также запускается в GitHub Actions при push и pull request и перед сборкой приложения в Docker.
+
+## Локальный запуск
+
+Нужен Node.js 22.12+ или 24. Скопируйте `.env.example` в `.env`, выполните `npm ci` и `npm run dev`. Сайт откроется на [localhost:3000](http://localhost:3000).
+
+- `API_MODE=mock` запускает тестовый API с данными в памяти. Вход для демо — `demo` / `DemoPass123`.
+- `API_MODE=backend` подключает Go-бэкенд. Укажите адрес его Nginx в `GATEWAY_API_TARGET`, например `http://127.0.0.1`.
+
+`npm test` проверяет API в режиме mock. `npm run build` собирает фронтенд и оптимизирует изображения. `npm start` запускает готовую сборку с уже работающим API.
+
+## Публикация через Nginx с HTTPS и HTTP/2
+
+1. На фронтенде выполните `npm ci` и `npm run build`.
+2. В `.env` бэкенда укажите HTTPS-адрес сайта в `APP_BASE_URL` и добавьте его в `CORS_ALLOWED_ORIGINS`.
+3. Укажите абсолютные пути в `FRONTEND_PATH` (репозиторий фронтенда) и `TLS_CERTS_PATH` (каталог с `fullchain.pem` и `privkey.pem`). Если это симлинки, их цели должны быть доступны в контейнере.
+4. Из каталога бэкенда запустите backend и frontend конфигурации Docker Compose вместе.
+
 ## Состав команды
 
 - [Шерстеникин Никита](https://github.com/Sherstanoi)

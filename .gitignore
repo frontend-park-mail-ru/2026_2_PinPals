@@ -1,3 +1,4 @@
+# Локальные настройки, зависимости и результаты сборки, которые не храним в Git.
 node_modules/
 dist/
 .vite/
@@ -8,3 +9,6 @@ dist/
 *.out
 .env
 uploads/
+certs/
+*.pem
+*.key

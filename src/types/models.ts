@@ -1,3 +1,4 @@
+// Структуры данных, которыми обмениваются API и интерфейс.
 
 export interface ChatMessage {
     message_id: number;
@@ -12,6 +13,8 @@ export interface ChatMessage {
 }
 
 export interface Chat {
+    unread_count: number;
+    last_read_message_id: number;
     chat_id: number;
     participant: User;
     name: string;
@@ -62,14 +65,57 @@ export interface Desk {
     entry_status: 0 | 1 | 2;
     pins?: Pin[];
     pins_count?: number;
+    preview_images?: string[];
     created_at?: string;
 }
 
 export interface Comment {
-    comment_id?: number | string;
-    author: string;
-    text: string;
-    created_at?: string;
+    parent_id?: number;
+    author_avatar_url?: string | null;
+    id: number;
+    pin_id: number;
+    author_id: number;
+    author_name: string;
+    author_tag: string;
+    body: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AppNotification {
+    id: number;
+    actor_avatar_url?: string | null;
+    type: 'new_pin' | 'pin_like' | 'pin_comment' | 'follow';
+    resource_type?: string;
+    resource_id?: number;
+    comment_id?: number;
+    actor_id?: number;
+    actor_name?: string;
+    actor_tag?: string;
+    created_at: string;
+    read_at?: string;
+}
+
+export interface Share {
+    id: number;
+    resource_type: 'pin' | 'desk';
+    resource_id: number;
+    created_at: string;
+    expires_at?: string;
+    revoked_at?: string;
+}
+
+export interface ShareView {
+    share_id: number;
+    resource_type: Share['resource_type'];
+    resource_id: number;
+    title: string;
+    description?: string;
+    image_url?: string;
+    owner_id: number;
+    owner_name: string;
+    owner_tag: string;
+    created_at: string;
 }
 
 export interface LikeStatistics {
@@ -79,6 +125,7 @@ export interface LikeStatistics {
 }
 
 /** Ошибка, сформированная Go-бэкендом. message поддерживается dev-моком. */
+// Форматы ошибок основного API и прокси.
 export interface BackendErrorPayload {
     error: string;
     message?: string;

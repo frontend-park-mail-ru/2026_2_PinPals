@@ -1,3 +1,4 @@
+{{! Форма параметров доски, коллаж и список выбранных пинов. }}
 <div class="create-board-page">
     <div class="create-board-heading">
         <a class="page-back-button" href="/profile/boards" data-router-back="/profile/boards" aria-label="Назад" title="Назад">
@@ -31,6 +32,12 @@
                         placeholder="Добавьте название"
                         required
                 >
+            </div>
+
+            <div class="create-board-field">
+                <label for="boardDescriptionInput">Описание</label>
+                <textarea id="boardDescriptionInput" rows="3" maxlength="300"
+                          placeholder="Расскажите, что вы хотите собрать на этой доске"></textarea>
             </div>
 
             <fieldset class="create-board-visibility">

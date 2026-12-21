@@ -1,3 +1,4 @@
+// Главная галерея пинов и сообщения для пустой ленты или ошибки загрузки.
 .home-page {
     background-color: var(--color-back);
     min-height: calc(100dvh - var(--bottom-nav-space));
@@ -7,6 +8,10 @@
     padding-top: var(--header-height);
 }
 .home-content { padding: 16px; width: 100%; box-sizing: border-box; }
+@media (width > 1024px) {
+    .home-content { padding-left: 8px; }
+}
+
 .pins-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));

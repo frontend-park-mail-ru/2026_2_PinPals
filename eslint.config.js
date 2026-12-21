@@ -1,3 +1,4 @@
+// Общие правила проверки JavaScript и TypeScript в проекте.
 import eslint from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -12,7 +13,7 @@ export default [
     eslint.configs.recommended,
     ...tseslint.configs.recommended,
     {
-        files: ['src/**/*.{js,ts}', 'server.js', 'server.dev.js', 'vite.config.js', 'eslint.config.js'],
+        files: ['src/**/*.{js,ts}', 'server.js', 'server.dev.js', 'proxy-routing.js', 'scripts/*.js', 'vite.config.js', 'eslint.config.js'],
         languageOptions: {
             ecmaVersion: 'latest',
             sourceType: 'module',

@@ -1,3 +1,4 @@
+{{! Верхняя панель с логотипом, поиском и управлением аккаунтом. }}
 <header class="home-header">
     <div class="header-left-group">
         <a class="header-left" href="/home">
@@ -14,12 +15,20 @@
 
     <div class="header-right">
         {{#if isAuth}}
+            <a class="header-mobile-action header-notifications" href="/notifications" title="Уведомления"
+               {{#if isNotificationsPage}}aria-current="page"{{/if}}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20.5h4"/>
+                </svg>
+                <span class="visually-hidden">Уведомления<span class="header-notifications-unread">, есть непрочитанные</span></span>
+            </a>
             <div class="user-menu-wrapper">
                 <button type="button" class="user-avatar" title="Профиль" aria-label="Меню профиля" aria-expanded="false">
                     <img src="{{userAvatarUrl}}" alt="">
                 </button>
                 <div class="user-dropdown">
                     <div class="user-name">{{userName}}</div>
+                    <a class="user-name user-name-edit" href="/profile/edit">{{userName}}</a>
                     <a class="btn-profile-menu" href="/profile">Профиль</a>
                     <button class="btn-logout" id="logoutBtn" type="button">Выйти</button>
                 </div>

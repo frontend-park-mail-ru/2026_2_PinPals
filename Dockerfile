@@ -1,19 +1,12 @@
-FROM node:22-alpine
-
+# Собираем фронтенд в Node.js и переносим результат в образ Nginx.
+FROM node:22-alpine AS build
 WORKDIR /app
-
 COPY package.json package-lock.json ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build && npm prune --omit=dev
+RUN npm run lint && npm run build
 
-ENV NODE_ENV=production
-ENV PORT=8080
-ENV AUTH_API_TARGET=http://auth_service:8000
-ENV PIN_API_TARGET=http://pin_service:8000
-ENV USER_API_TARGET=http://user_service:8000
-ENV CHAT_API_TARGET=http://chat_service:8000
-EXPOSE 8080
-
-USER node
-CMD ["node", "server.js"]
+FROM nginx:1.30-alpine
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/dist/ /usr/share/nginx/html/
+EXPOSE 80 443

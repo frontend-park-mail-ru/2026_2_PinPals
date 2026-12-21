@@ -1,7 +1,11 @@
+// Форма создания доски с начальным набором пинов.
 
 import './CreateBoardPage.scss';
 import { Header } from '../../components/Header/Header';
-import { addPinsToBoard, createBoard, fetchPinById, fetchUserSavedPins, resolveImageUrl } from '../../api/user';
+import { createBoardWithPins } from '../../data/boards';
+import { fetchPinById } from '../../api/pins';
+import { loadMyPins } from '../../data/pins';
+import { resolveImageUrl } from '../../utils/images';
 import { SavedPinsPicker } from '../../components/SavedPinsPicker/SavedPinsPicker';
 import template from './CreateBoardPage.hbs';
 import type { Pin } from '../../types/models';
@@ -26,6 +30,7 @@ export class CreateBoardPage {
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
      */
+    // Настраивает форму создания с учётом пина, переданного при переходе.
     constructor({ router, pinId }: { router?: Router; pinId?: string | null } = {}) {
         this.router = router;
         this.element = null;
@@ -50,13 +55,11 @@ export class CreateBoardPage {
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         this.savedPinsPicker = new SavedPinsPicker({
-            loadPins: async () => {
-                const userId = localStorage.getItem('userId');
-                if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины.');
-                return fetchUserSavedPins(userId);
-            },
+            loadPins: loadMyPins,
             preserveSelectionAfterConfirm: true,
+            // Исключает из окна выбора пин, с которого открыли форму.
             excludePinIds: () => this.initialPinId ? [this.initialPinId] : [],
+            // Сохраняет выбор пинов в черновике и обновляет коллаж.
             onConfirm: (ids: string[], pins: Pin[]): void => {
                 this.selectedPinIds = new Set(this.initialPinId ? [this.initialPinId, ...ids] : ids);
                 this.renderSelectedPinsPreview(pins);
@@ -67,7 +70,7 @@ export class CreateBoardPage {
         document.body.append(this.savedPinsPicker.render());
 
         this.setupEvents();
-        if (this.initialPinId) void this.loadInitialPin();
+        if (this.initialPinId) this.loadInitialPin();
         return this.element;
     }
 
@@ -88,12 +91,14 @@ export class CreateBoardPage {
      */
     setupEvents() {
         // Отправка формы создания доски
+        // Запускает создание доски при отправке формы.
         this.element.querySelector('#createBoardForm')
-            .addEventListener('submit', (e) => void this.submitBoard(e));
+            .addEventListener('submit', (e) => { this.submitBoard(e); });
 
         // Окно выбора пинов управляется общим компонентом.
+        // Открывает выбор пинов для новой доски.
         this.element.querySelector('#openSavedPins')
-            .addEventListener('click', () => void this.savedPinsPicker?.open());
+            .addEventListener('click', () => { this.savedPinsPicker?.open(); });
     }
 
     /** Отображает выбранные пины в превью создаваемой доски. */
@@ -102,6 +107,7 @@ export class CreateBoardPage {
         const pins = this.initialPin ? [this.initialPin, ...selectedPins] : selectedPins;
         const preview = this.element.querySelector('#createBoardPreviewImages');
         preview.replaceChildren();
+        // Добавляет изображения выбранных пинов в превью доски.
         pins.slice(0, 3).forEach((pin) => {
             const image = document.createElement('img');
             image.src = resolveImageUrl(pin.image_url);
@@ -122,10 +128,11 @@ export class CreateBoardPage {
         const submitButton = this.element.querySelector<HTMLButtonElement>('#createBoardSubmit');
 
         const title = titleInput.value.trim();
+        const description = this.element.querySelector<HTMLTextAreaElement>('#boardDescriptionInput').value.trim();
         errorContainer.hidden = true;
 
         if (!title) {
-            errorContainer.textContent = 'Введите название доски.';
+            errorContainer.textContent = 'Введите название доски';
             errorContainer.hidden = false;
             titleInput.focus();
             return;
@@ -136,28 +143,11 @@ export class CreateBoardPage {
 
         try {
             const visibility = this.element.querySelector<HTMLInputElement>('[name="visibility"]:checked').value;
-            const board = await createBoard({ title, visibility });
-
-            const boardId = board.desk_id ?? board.board_id ?? board.id;
-            if (!boardId) {
-                throw new Error('Сервер не вернул идентификатор созданной доски.');
-            }
-
-            // Если были выбраны пины, привязываем их к созданной доске
-            if (this.selectedPinIds.size) {
-                try {
-                    await addPinsToBoard(boardId, [...this.selectedPinIds]);
-                } catch {
-                    // Доска уже создана. Не оставляем пользователя на форме,
-                    // иначе повторная отправка создаст дубликат доски.
-                    this.router.navigateTo(`/board/${encodeURIComponent(boardId)}?notice=pins`);
-                    return;
-                }
-            }
-
-            this.router.navigateTo(`/board/${encodeURIComponent(boardId)}`);
+            const { boardId, pinsAdded } = await createBoardWithPins(title, visibility, [...this.selectedPinIds], description);
+            const notice = pinsAdded ? '' : '?notice=pins';
+            this.router.navigateTo(`/board/${encodeURIComponent(boardId)}${notice}`);
         } catch (err: unknown) {
-            errorContainer.textContent = getErrorMessage(err) || 'Не удалось создать доску.';
+            errorContainer.textContent = getErrorMessage(err) || 'Не удалось создать доску';
             errorContainer.hidden = false;
 
             submitButton.disabled = false;

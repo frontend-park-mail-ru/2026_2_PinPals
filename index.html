@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- Оболочка приложения, метаданные PWA и подключение точки входа. -->
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#FFFFFC">
     <meta name="description" content="PicKing — сохраняйте идеи, создавайте пины и собирайте их в тематические доски.">
@@ -11,7 +13,8 @@
     <title>PicKing</title>
 </head>
 <body>
-<div id="networkStatus" class="network-status" role="status" hidden>Нет подключения к интернету. Доступна сохранённая версия интерфейса.</div>
+<div id="networkStatus" class="network-status" role="status" hidden>Вы офлайн. Показываем сохранённую версию</div>
+<!-- Роутер монтирует страницы в этот контейнер. -->
 <div id="root"></div>
 <script type="module" src="/src/app.ts"></script>
 </body>
