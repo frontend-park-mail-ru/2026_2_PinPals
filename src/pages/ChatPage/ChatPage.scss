@@ -332,7 +332,7 @@ body:has(.chat-page) {
     min-height: 0;
     overflow-y: auto;
     background-color: var(--chat-background-color);
-    background-image: url('/img/chat-cats-pattern.png');
+    background-image: url('/img/chat-cats-pattern.svg');
     background-repeat: repeat;
     display: flex;
     flex-direction: column;
