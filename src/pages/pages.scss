@@ -93,7 +93,11 @@
     cursor: pointer;
     font-family: var(--font-main), sans-serif;}
 
-.forgot-link:hover ,.login-link:hover{
+.forgot-link[aria-disabled="true"] {
+    cursor: default;
+}
+
+.login-link:hover {
     color: var(--color-text);
 }
 

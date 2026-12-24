@@ -38,10 +38,11 @@ export class Notifications {
     private unreadCount = 0;
     private filter: HTMLDetailsElement;
     private filterValue = '';
-    private sound: HTMLInputElement;
+    private sound: HTMLButtonElement;
     private audio?: AudioContext;
     private toast = document.createElement('a');
     private toastTimer: number;
+    private activeTrigger: HTMLButtonElement | null = null;
     private disconnect?: () => void;
 
     // Выбирает фильтр и применяет его к списку.
@@ -57,7 +58,7 @@ export class Notifications {
     }
 
     // Создаёт панель уведомлений и связывает её с кнопкой в меню.
-    constructor(private bell: HTMLElement) {
+    constructor() {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({});
         this.panel = wrapper.firstElementChild as HTMLElement;
@@ -68,7 +69,7 @@ export class Notifications {
         this.readAll = this.panel.querySelector('.notifications-read');
         this.closeButton = this.panel.querySelector('.notifications-close');
         this.filter = this.panel.querySelector('.notification-filter');
-        this.sound = this.panel.querySelector('input[type="checkbox"]');
+        this.sound = this.panel.querySelector<HTMLButtonElement>('.notification-sound');
         // Применяет фильтр из выбранного пункта меню.
         this.filter.addEventListener('click', event => {
             const option = (event.target as Element).closest<HTMLButtonElement>('button[data-filter]');
@@ -81,10 +82,14 @@ export class Notifications {
         this.filter.addEventListener('focusout', event => {
             if (!this.filter.contains(event.relatedTarget as Node)) this.filter.open = false;
         });
-        // Сохраняет настройку звука и воспроизводит пробный сигнал.
-        this.sound.addEventListener('change', () => {
-            localStorage.setItem(`alerts-sound:${this.userId}`, String(this.sound.checked));
-            this.playSound();
+        // Переключает звук, обновляет SVG-состояние и сохраняет настройку.
+        this.sound.addEventListener('click', () => {
+            const enabled = this.sound.getAttribute('aria-pressed') !== 'true';
+            this.sound.setAttribute('aria-pressed', String(enabled));
+            this.sound.setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук');
+            this.sound.title = enabled ? 'Выключить звук уведомлений' : 'Включить звук уведомлений';
+            localStorage.setItem(`alerts-sound:${this.userId}`, String(enabled));
+            if (enabled) this.playSound();
         });
         // Воспроизводит сигнал о новом сообщении в чате.
         window.addEventListener('chat:incoming', () => this.playSound());
@@ -99,14 +104,24 @@ export class Notifications {
         document.body.append(this.panel, this.toast);
 
         // Переключает панель обычным нажатием на колокольчик.
-        bell.addEventListener('click', event => {
-            if (this.onPage || !isAuthenticated() || event.button !== 0 ||
-                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        document.addEventListener('click', event => {
+            const trigger = (event.target as Element).closest<HTMLButtonElement>(
+                '.header-notifications'
+            );
+
+            if (!trigger || !isAuthenticated() || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
             event.preventDefault();
+
             if (this.panel.hidden) {
-                this.open();
-                this.closeButton.focus();
-            } else this.close();
+                this.open(trigger);
+                this.closeButton.focus({ preventScroll: true });
+            } else {
+                this.close();
+            }
         });
         // Закрывает всплывающую панель кнопкой.
         this.closeButton.addEventListener('click', () => this.close());
@@ -128,7 +143,8 @@ export class Notifications {
         // Закрывает панель при нажатии вне неё и кнопки меню.
         document.addEventListener('click', event => {
             const target = event.target as Node;
-            if (!this.panel.hidden && !bell.contains(target) && !this.panel.contains(target)) this.close();
+            const trigger = (event.target as Element).closest('.header-notifications');
+            if (!this.panel.hidden && !trigger && !this.panel.contains(target)) this.close();
         });
         // Перенастраивает уведомления после смены сессии.
         window.addEventListener('app:session-changed', () => this.syncSession());
@@ -168,7 +184,10 @@ export class Notifications {
         this.disconnect?.();
         this.userId = userId;
         this.toast.hidden = true;
-        this.sound.checked = localStorage.getItem(`alerts-sound:${userId}`) === 'true';
+        const soundEnabled = localStorage.getItem(`alerts-sound:${userId}`) === 'true';
+        this.sound.setAttribute('aria-pressed', String(soundEnabled));
+        this.sound.setAttribute('aria-label', soundEnabled ? 'Выключить звук' : 'Включить звук');
+        this.sound.title = soundEnabled ? 'Выключить звук уведомлений' : 'Включить звук уведомлений';
         if (userId) {
             this.disconnect = watchEvents('/api/v1/notifications/ws', /* Сверяет счётчик после восстановления канала уведомлений. */ () => this.refreshCount(), /* Разбирает событие уведомления и обновляет локальную панель. */ event => {
                 try {
@@ -187,8 +206,7 @@ export class Notifications {
 
     // Обновляет визуальный индикатор и подпись кнопки уведомлений.
     private setUnread(unread: boolean) {
-        this.bell.toggleAttribute('data-unread', unread);
-        this.bell.setAttribute('aria-label', unread ? 'Уведомления, есть непрочитанные' : 'Уведомления');
+        document.body.toggleAttribute('data-unread-notifications', unread);
     }
 
     // Проверяет на сервере количество непрочитанных уведомлений.
@@ -211,9 +229,15 @@ export class Notifications {
     }
 
     // Открывает панель и начинает загрузку её списка.
-    private open() {
+    private open(trigger?: HTMLButtonElement) {
         this.version++;
-        if (!this.onPage) this.bell.setAttribute('aria-expanded', 'true');
+        this.activeTrigger = trigger || null;
+
+        if (!this.onPage) {
+            document.querySelectorAll<HTMLButtonElement>('.header-notifications')
+                .forEach(button => button.setAttribute('aria-expanded', 'true'));
+        }
+
         this.panel.hidden = false;
         this.selectFilter('');
         this.toast.hidden = true;
@@ -223,6 +247,7 @@ export class Notifications {
         this.readAll.disabled = false;
         this.more.hidden = true;
         this.beforeId = undefined;
+
         void this.load();
         void this.refreshCount();
     }
@@ -231,14 +256,18 @@ export class Notifications {
     close() {
         if (this.onPage || this.panel.hidden) return;
         this.hide();
-        this.bell.focus({ preventScroll: true });
+        if (this.activeTrigger?.isConnected) {
+            this.activeTrigger.focus({ preventScroll: true });
+        }
+        this.activeTrigger = null;
     }
 
     // Скрывает панель и сбрасывает её текущее состояние.
     private hide() {
         if (this.panel.hidden) return;
         this.version++;
-        this.bell.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll<HTMLButtonElement>('.header-notifications')
+            .forEach(button => button.setAttribute('aria-expanded', 'false'));
         this.panel.hidden = true;
         this.list.replaceChildren();
 
@@ -259,9 +288,15 @@ export class Notifications {
             heading.textContent = day;
             row.before(heading);
         }
-        if (!this.list.childElementCount) this.status.textContent = 'У вас пока нет уведомлений';
-        else if (!day) this.status.textContent = this.beforeId ? 'На загруженных страницах совпадений нет' : 'Таких уведомлений пока нет';
-        else this.status.textContent = unread ? '' : 'У вас пока нет непрочитанных уведомлений';
+        if (!this.list.childElementCount) {
+            this.status.textContent = 'У вас пока нет уведомлений';
+        } else if (!day) {
+            this.status.textContent = this.beforeId
+                ? 'На загруженных страницах совпадений нет'
+                : 'Таких уведомлений пока нет';
+        } else {
+            this.status.textContent = '';
+        }
     }
 
     // Загружает порцию уведомлений и обновляет элементы панели.
@@ -295,7 +330,7 @@ export class Notifications {
 
     // Воспроизводит сигнал, если звук включён и браузер поддерживает его.
     private playSound() {
-        if (!this.sound.checked || !window.AudioContext) return;
+        if (this.sound.getAttribute('aria-pressed') !== 'true' || !window.AudioContext) return;
         this.audio ??= new AudioContext();
         const tone = this.audio.createOscillator();
         const volume = this.audio.createGain();
@@ -338,6 +373,10 @@ export class Notifications {
             day: new Date(item.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }),
             ...item, url: destination(item), name: item.actor_name || item.actor_tag || 'Пользователь',
             message: messages[item.type], avatar: resolveAvatarUrl(item.actor_avatar_url),
+            time: new Date(item.created_at).toLocaleTimeString('ru-RU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            }),
         }));
 
         const row = first ? this.list.firstElementChild : this.list.lastElementChild;

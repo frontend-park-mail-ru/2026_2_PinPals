@@ -18,7 +18,7 @@ export class Sidebar {
         wrapper.innerHTML = template({});
         this.element = wrapper.firstElementChild as HTMLElement;
 
-        this.notifications = new Notifications(this.element.querySelector('.sidebar-item--notifications'));
+        this.notifications = new Notifications();
         startChatInbox(this.element.querySelector('.sidebar-item--chats'));
         const createMenu = this.element.querySelector<HTMLDetailsElement>('.sidebar-create');
         // Закрывает меню создания при выборе ссылки.

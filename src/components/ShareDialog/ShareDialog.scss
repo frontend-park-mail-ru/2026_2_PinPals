@@ -1,153 +1,188 @@
-// Диалог с созданием ссылки, списком ссылок и отправкой в чат.
 .profile-modal-box.share-dialog {
-    overflow-wrap: anywhere;
+    display: none;
+    flex-direction: column;
     overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--color-text);
+    font-family: var(--font-main), sans-serif;
 
-    &[open] { display: flex; flex-direction: column; }
-    > :not(details, .share-info) { flex-shrink: 0; }
-    [hidden] { display: none; }
-    > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    details, .share-info {
+    &[open] {
+        display: flex;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    h2,
+    h3,
+    p,
+    strong,
+    span,
+    label {
+        color: var(--color-text);
+        font-family: var(--font-main), sans-serif;
+    }
+
+    .share-section-title {
+        margin: 4px 0;
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    .share-contacts {
+        display: flex;
+        flex-direction: column;
         min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: var(--color-accent) transparent;
-    }
-    summary {
-        position: sticky;
-        top: 0;
-        background: var(--color-back);
-        padding: 4px;
-    }
-    [role="status"]:empty { margin: 6px 0; }
-
-    @media (max-height: 540px) {
-        padding: 10px 16px;
-        max-height: calc(100dvh - 8px);
-        .profile-modal-header, .profile-modal-actions, .share-create, [role="status"] { margin: 0; }
-        input, select { padding: 4px; margin: 4px 0; }
-        select { width: auto; }
-        .btn { height: 36px; font-size: 15px; }
     }
 
-    input, select {
+    .share-chat {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+    }
+
+    .share-search {
         box-sizing: border-box;
-        margin: 8px 0;
         width: 100%;
-        padding: 10px;
-        border: none;
+        height: 42px;
+        margin: 0;
+        padding: 9px 13px;
+        border: 1px solid var(--color-input);
         border-radius: 12px;
-        font: inherit;
+        outline: none;
         background: var(--color-input);
-        color: inherit;
-    }
+        color: var(--color-text);
+        font: 15px var(--font-main), sans-serif;
 
-    .share-create { margin-top: 12px; }
-    .share-chat-button { align-self: flex-start; margin-top: 12px; }
-    .share-chat { margin-top: 8px; }
-    .share-recipient {
-        margin-bottom: 8px;
-        padding: 4px;
-        border-radius: 12px;
-        background: var(--color-input);
-
-        summary {
-            position: static;
-            padding: 8px;
-            border-radius: 8px;
-            background: transparent;
+        &::placeholder {
+            color: var(--color-text);
+            opacity: 0.65;
         }
 
-        input { background: var(--color-back); }
+        &:focus {
+            border-color: var(--color-accent);
+        }
     }
 
     .share-recipient-results {
-        display: grid;
-        max-height: min(144px, 22dvh);
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        gap: 7px;
+        max-height: min(300px, 42dvh);
+        min-height: 65px;
         overflow-y: auto;
-
-        button {
-            padding: 8px;
-            border: 0;
-            border-radius: 8px;
-            background: transparent;
-            color: inherit;
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
-
-            &:hover, &:focus-visible { background: var(--color-search); }
-        }
+        padding: 2px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-accent) transparent;
     }
-    .profile-modal-actions { margin-top: 8px; flex-wrap: wrap; }
-    a { color: inherit; }
-    summary { cursor: pointer; font-weight: bold; }
-    details p, [role="status"] { font-size: 14px; }
 
-    .share-list > div {
+    .share-recipient-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
+        min-width: 0;
+        margin: 0;
+        padding: 9px 11px;
+        border-radius: 12px;
+        background: var(--color-input);
+    }
+
+    .share-recipient-info {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        gap: 2px;
+
+        strong {
+            overflow: hidden;
+            font-size: 15px;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        span {
+            overflow: hidden;
+            font-size: 13px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    // Все текстовые кнопки используют оформление входа в шапке.
+    .btn-header {
+        box-sizing: border-box;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .share-send-button {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 104px;
+        white-space: nowrap;
+    }
+
+    .share-empty {
+        margin: 8px 0;
+        color: var(--color-text);
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: pre-line;
+    }
+
+    .share-create {
+        margin: 0;
+        padding-top: 8px;
+        border-top: 3px solid var(--color-search);
+    }
+
+    .share-result {
+        min-width: 0;
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--color-input);
+            color: var(--color-text);
+            font: 14px var(--font-main), sans-serif;
+        }
+    }
+
+    .profile-modal-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
-        padding: 10px 0;
-        border-top: 1px solid var(--color-search);
+        margin-top: 8px;
+    }
+
+    .share-login-button {
+        text-decoration: none;
+    }
+
+    .share-status {
+        margin: 0;
+        color: var(--color-text);
         font-size: 14px;
     }
 
-    .share-list button {
-        border: 0;
-        border-radius: 12px;
-        padding: 5px 10px;
-        font: inherit;
-        color: inherit;
-        cursor: pointer;
-        background: var(--color-input);
-
-        &:hover { background: var(--color-search); }
-    }
-
-    .share-list .share-item {
-        flex: 1;
-        text-align: left;
-        background: transparent;
-        padding: 8px 4px;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-    }
-
-    .share-info {
-        font-size: 15px;
-        line-height: 1.4;
-        padding-right: 4px;
-
-        p { white-space: pre-wrap; margin: 12px 0; }
-        dl {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 6px 12px;
-            border-top: 1px solid var(--color-search);
-            padding-top: 12px;
-            margin: 12px 0;
+    @media (max-width: 420px) {
+        .share-recipient-row {
+            gap: 7px;
+            padding: 8px;
         }
-        dd { text-align: right; margin: 0; }
+
+        .share-send-button {
+            min-width: 88px;
+            padding-inline: 8px;
+        }
     }
-
-    .share-preview {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        background: var(--color-input);
-        padding: 12px;
-        border-radius: 16px;
-        text-decoration: none;
-
-        img { width: 80px; height: 96px; object-fit: cover; border-radius: 10px; }
-        strong, span { display: block; }
-        strong { font-size: 18px; }
-        .share-open { margin-top: 6px; text-decoration: underline; }
-        &:hover { background: var(--color-search); }
-    }
-
-    .share-list:empty::before { content: 'Нет активных ссылок'; }
 }

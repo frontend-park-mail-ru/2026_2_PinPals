@@ -47,7 +47,7 @@
 .header-right {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 10px;
     flex-shrink: 0;
 }
 
@@ -55,7 +55,7 @@
     display: flex;
     align-items: center;
     text-decoration: none;
-    font-family: 'Palanquin', sans-serif;
+    font-family: var(--font-main), sans-serif;
     font-size: 20px;
     font-weight: 500;
     padding: 0 10px;
@@ -184,7 +184,7 @@
 }
 
 .btn-profile-menu {
-    font-family: 'Palanquin', sans-serif;
+    font-family: var(--font-main), sans-serif;
 
     background-color: var(--color-search);
     color: var(--color-text);
@@ -209,7 +209,7 @@
 }
 
 .btn-logout {
-    font-family: 'Palanquin', sans-serif;
+    font-family: var(--font-main), sans-serif;
     background-color: #665140;
     color: #ffffff;
     border: none;
@@ -232,7 +232,39 @@
     flex-shrink: 0;
 }
 
-.header-mobile-action, .user-name-edit { display: none; }
+.header-mobile-action { display: none; }
+.user-name-edit { display: none; }
+
+.header-notifications {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-radius 0.2s ease;
+
+    svg {
+        width: 25px;
+        height: 25px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: var(--color-search);
+        border-radius: 50%;
+    }
+}
 
 @media (max-width: 1024px) {
     .home-header {

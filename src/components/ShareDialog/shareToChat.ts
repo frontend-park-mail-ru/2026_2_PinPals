@@ -1,141 +1,204 @@
-// Ищем получателя и отправляем ссылку на публикацию сообщением.
-import { createChat, fetchChats, searchChatUsers, sendChatMessage } from '../../api/chat';
+
+import {
+    createChat,
+    fetchChats,
+    searchChatUsers,
+    sendChatMessage,
+} from '../../api/chat';
+
 import { getUserId } from '../../data/session';
 import type { User } from '../../types/models';
 
-// Подключает отправку ссылки в чат к диалогу публикации.
-export function setupShareToChat(dialog: HTMLDialogElement, sharePath: string, status: HTMLElement) {
-    const toggle = dialog.querySelector<HTMLButtonElement>('[data-chat]');
-    const form = dialog.querySelector<HTMLFormElement>('.share-chat');
-    const search = form.querySelector<HTMLInputElement>('input[type="search"]');
-    const picker = form.querySelector('details');
-    const summary = picker.querySelector('summary');
-    const results = picker.querySelector('.share-recipient-results');
-    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const existingChats = new Map<number, number>();
-    let lookup: AbortController | undefined;
-    let searchTimer: number;
-    let selectedUserId: number | undefined;
+export function setupShareToChat(
+    dialog: HTMLDialogElement,
+    sharePath: string,
+    status: HTMLElement,
+): void {
+    const search = dialog.querySelector<HTMLInputElement>('.share-search');
+    const results = dialog.querySelector<HTMLElement>('.share-recipient-results');
 
-    // Открывает или скрывает форму отправки ссылки собеседнику.
-    function setOpen(open: boolean) {
-        form.hidden = !open;
-        toggle.setAttribute('aria-expanded', String(open));
-        if (!open) {
-            picker.open = false;
-            clearTimeout(searchTimer);
-            lookup?.abort();
+    const existingChats = new Map<number, number>();
+    const contacts = new Map<number, User>();
+
+    let lookup: AbortController | undefined;
+    let searchTimer = 0;
+
+    // Загружает существующие контакты.
+    async function loadContacts() {
+        try {
+            const chats = await fetchChats();
+
+            for (const chat of chats) {
+                existingChats.set(chat.participant.user_id, chat.chat_id);
+                contacts.set(chat.participant.user_id, chat.participant);
+            }
+
+            await renderRecipients();
+        } catch {
+            results.replaceChildren();
+
+            const error = document.createElement('p');
+            error.className = 'share-empty';
+            error.textContent = 'Не удалось загрузить контакты';
+
+            results.append(error);
         }
     }
 
-    // Загружает список подходящих получателей для текущего запроса.
-    async function loadRecipients() {
+    // Создаёт строку пользователя.
+    function createRecipient(user: User) {
+        const row = document.createElement('div');
+        row.className = 'share-recipient-row';
+        row.setAttribute('role', 'listitem');
+
+        const info = document.createElement('div');
+        info.className = 'share-recipient-info';
+
+        const name = document.createElement('strong');
+        name.textContent = user.name || `@${user.user_tag}`;
+
+        const tag = document.createElement('span');
+        tag.textContent = `@${user.user_tag}`;
+
+        info.append(name, tag);
+
+        const send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'btn-header btn-login-header share-send-button';
+        send.textContent = 'Отправить';
+
+        send.addEventListener('click', () => {
+            void sendToUser(user.user_id, send);
+        });
+
+        row.append(info, send);
+
+        return row;
+    }
+
+    // Отправляет ссылку в выбранный чат.
+    async function sendToUser(
+        userId: number,
+        button: HTMLButtonElement,
+    ) {
+        button.disabled = true;
+        button.textContent = 'Отправка…';
+        status.textContent = '';
+
+        try {
+            let chatId = existingChats.get(userId);
+
+            if (!chatId) {
+                const chat = await createChat(userId);
+                chatId = chat.chat_id;
+                existingChats.set(userId, chatId);
+            }
+
+            await sendChatMessage(
+                chatId,
+                `${location.origin}${sharePath}`,
+                null,
+            );
+
+            button.textContent = 'Отправлено';
+            status.textContent = 'Пин отправлен в чат';
+
+        } catch {
+            button.disabled = false;
+            button.textContent = 'Отправить';
+            status.textContent = 'Не удалось отправить пин \n Попробуйте ещё раз';
+        }
+    }
+
+    // Загружает контакты и результаты поиска.
+    async function renderRecipients() {
+        lookup?.abort();
+
         const controller = new AbortController();
         lookup = controller;
-        const { signal } = controller;
+
         const query = search.value.trim();
         let users: User[];
+
+        results.replaceChildren();
+
+        const loading = document.createElement('p');
+        loading.className = 'share-empty';
+        loading.textContent = 'Загружаем…';
+        results.append(loading);
+
         try {
-            if (query) {
-                users = await searchChatUsers(query, signal);
+            if (!query) {
+                // Без поиска показываем только существующие контакты.
+                users = [...contacts.values()];
             } else {
-                const chats = await fetchChats(signal);
-                if (signal.aborted) return;
-                for (const chat of chats) existingChats.set(chat.participant.user_id, chat.chat_id);
-                users = chats.map(/* Достаёт собеседника из каждого существующего чата. */ chat => chat.participant);
+                // Поиск по всем пользователям.
+                users = await searchChatUsers(query, controller.signal);
             }
-            if (signal.aborted) return;
-            const recipients = users.filter(/* Исключает свой профиль из списка получателей. */ user => String(user.user_id) !== String(getUserId()));
+
+            if (controller.signal.aborted) return;
+
+            // Исключаем текущего пользователя и убираем дубликаты.
+            const uniqueUsers = new Map<number, User>();
+
+            for (const user of users) {
+                if (String(user.user_id) === String(getUserId())) continue;
+                uniqueUsers.set(user.user_id, user);
+            }
+
+            // Сначала контакты, затем остальные найденные профили.
+            const sortedUsers = [...uniqueUsers.values()].sort((a, b) => {
+                const aContact = contacts.has(a.user_id);
+                const bContact = contacts.has(b.user_id);
+
+                return Number(bContact) - Number(aContact);
+            });
+
             results.replaceChildren();
-            for (const { user_id, name, user_tag } of recipients) {
-                const option = document.createElement('button');
-                option.type = 'button';
-                option.textContent = name ? `${name} · @${user_tag}` : `@${user_tag}`;
-                // Запоминает выбранного получателя и разрешает отправку.
-                option.addEventListener('click', () => {
-                    selectedUserId = user_id;
-                    summary.textContent = option.textContent;
-                    submit.disabled = false;
-                    picker.open = false;
-                    summary.focus();
-                });
-                results.append(option);
+
+            if (!sortedUsers.length) {
+                const empty = document.createElement('p');
+                empty.className = 'share-empty';
+                empty.textContent = query
+                    ? 'Пользователи не найдены'
+                    : 'Пока нет контактов\nНайдите пользователя через поиск';
+
+                results.append(empty);
+                return;
             }
-            status.textContent = recipients.length ? '' : query
-                ? 'Пользователи не найдены.'
-                : 'Диалогов пока нет. Найдите пользователя по имени или логину.';
+
+            for (const user of sortedUsers) {
+                results.append(createRecipient(user));
+            }
+
         } catch {
-            if (!signal.aborted) {
-                results.replaceChildren();
-                status.textContent = 'Не удалось загрузить получателей.';
-            }
+            if (controller.signal.aborted) return;
+
+            results.replaceChildren();
+
+            const error = document.createElement('p');
+            error.className = 'share-empty';
+            error.textContent = 'Не удалось выполнить поиск';
+
+            results.append(error);
         }
     }
 
-    // Сбрасывает выбор получателя и состояние поиска.
-    function resetRecipients() {
-        lookup?.abort();
-        clearTimeout(searchTimer);
-        results.textContent = 'Загружаем…';
-        status.textContent = '';
-    }
-
-    // Переключает форму отправки и подготавливает чистое поле поиска.
-    toggle.addEventListener('click', () => {
-        status.textContent = '';
-        if (!form.hidden) {
-            setOpen(false);
-            return;
-        }
-        search.value = '';
-        selectedUserId = undefined;
-        summary.textContent = 'Выберите получателя';
-        submit.disabled = true;
-        resetRecipients();
-        setOpen(true);
-        summary.focus();
-        void loadRecipients();
-    });
-    // Сбрасывает результаты и запускает поиск после паузы во вводе.
+    // Запускает поиск после небольшой паузы.
     search.addEventListener('input', () => {
-        resetRecipients();
-        searchTimer = window.setTimeout(/* Обновляет список получателей после паузы. */ (): void => { void loadRecipients(); }, 250);
-    });
-    // Переносит фокус на поиск при раскрытии списка.
-    picker.addEventListener('toggle', () => {
-        if (picker.open) search.focus();
-    });
-    // Предотвращает отправку формы по Enter в поле поиска.
-    search.addEventListener('keydown', event => {
-        if (event.key === 'Enter') event.preventDefault();
-    });
-    // Скрывает форму отправки при закрытии диалога.
-    dialog.addEventListener('close', () => setOpen(false), { once: true });
+        clearTimeout(searchTimer);
+        lookup?.abort();
 
-    // Находит или создаёт диалог с получателем и отправляет ссылку.
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (form.hidden || submit.disabled || !selectedUserId) return;
-        const userId = selectedUserId;
-        picker.open = false;
-        picker.inert = true;
-        toggle.disabled = submit.disabled = true;
-        status.textContent = '';
-        try {
-            const chatId = existingChats.get(userId) ?? (await createChat(userId)).chat_id;
-            existingChats.set(userId, chatId);
-            await sendChatMessage(chatId, `${location.origin}${sharePath}`, null);
-            dialog.close();
-        } catch {
-            status.textContent = 'Не удалось отправить в чат. Попробуйте ещё раз.';
-        } finally {
-            picker.inert = false;
-            toggle.disabled = submit.disabled = false;
-        }
+        searchTimer = window.setTimeout(() => {
+            void renderRecipients();
+        }, 250);
     });
 
-    return /* Переключает видимость отправки в чат и закрывает скрытую форму. */ (visible: boolean) => {
-        toggle.hidden = !visible;
-        if (!visible) setOpen(false);
-    };
+    // Отменяет незавершённый поиск при закрытии окна.
+    dialog.addEventListener('close', () => {
+        clearTimeout(searchTimer);
+        lookup?.abort();
+    });
+
+    void loadContacts();
 }
