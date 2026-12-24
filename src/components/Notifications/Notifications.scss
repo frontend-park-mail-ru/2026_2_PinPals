@@ -97,7 +97,7 @@
 
 .notification[data-unread] .notification-avatar::after,
 .sidebar-item[data-unread]::after,
-body:has(.sidebar-item--notifications[data-unread]) .header-notifications::after {
+body[data-unread-notifications] .header-notifications::after {
     content: '';
     position: absolute;
     width: 12px;
@@ -112,7 +112,7 @@ body:has(.sidebar-item--notifications[data-unread]) .header-notifications::after
 .sidebar-item[data-unread]::after { top: 14%; right: 16%; box-shadow: none; }
 
 .header-notifications-unread { display: none; }
-body:has(.sidebar-item--notifications[data-unread]) .header-notifications-unread { display: inline; }
+body[data-unread-notifications] .header-notifications-unread { display: inline; }
 
 .notifications-more, .notifications-read {
     display: block;
@@ -127,18 +127,6 @@ body:has(.sidebar-item--notifications[data-unread]) .header-notifications-unread
 
     &[hidden] { display: none; }
     &:hover { background: var(--color-search); }
-}
-
-@media (min-width: 1025px) {
-    body:has(.notifications:not([hidden]):not(.notifications--page)) {
-        .sidebar-item[aria-current="page"]:not(:hover) {
-            background: transparent;
-        }
-
-        .pins-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-    }
 }
 
 .notification-options {

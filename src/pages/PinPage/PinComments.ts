@@ -198,7 +198,6 @@ export class PinComments {
     // Переключает форму между входом, новым сообщением, ответом и правкой.
     private updateForm() {
         const guest = !isAuthenticated();
-        this.root.querySelector('#pinCommentForm').hidden = guest;
         this.root.querySelector('.comment-login').hidden = !guest;
         this.cancel.hidden = (!this.editing && !this.replying) || guest;
         this.cancel.textContent = this.replying

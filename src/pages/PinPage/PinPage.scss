@@ -517,7 +517,6 @@
 }
 
 .pin-comment--selected { background: var(--color-search); }
-.pin-comment-form[hidden] { display: none; }
 .comment-link {
     background: none;
     border: 0;
@@ -531,28 +530,10 @@
     }
 }
 
-.comment-login:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: fit-content;
-    max-width: 100%;
-    min-height: 48px;
-    height: auto;
-    box-sizing: border-box;
-    padding: 6px 14px;
-    margin: 12px auto;
-    border-radius: 16px;
-    font-family: var(--font-main), sans-serif;
-    font-size: 20px;
-    font-weight: 500;
-    text-align: center;
-    text-decoration: none;
-    white-space: normal;
-}
-
-.comment-login[hidden] {
-    display: none;
+.comment-login {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
 }
 
 .pin-comment strong {
@@ -593,6 +574,7 @@
 }
 
 .pin-comment-form {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;

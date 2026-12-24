@@ -118,7 +118,7 @@ export class Notifications {
 
             if (this.panel.hidden) {
                 this.open(trigger);
-                this.closeButton.focus();
+                this.closeButton.focus({ preventScroll: true });
             } else {
                 this.close();
             }
@@ -206,13 +206,7 @@ export class Notifications {
 
     // Обновляет визуальный индикатор и подпись кнопки уведомлений.
     private setUnread(unread: boolean) {
-        document.querySelectorAll<HTMLButtonElement>('.header-notifications').forEach(button => {
-            button.toggleAttribute('data-unread', unread);
-            button.setAttribute(
-                'aria-label',
-                unread ? 'Уведомления, есть непрочитанные' : 'Уведомления'
-            );
-        });
+        document.body.toggleAttribute('data-unread-notifications', unread);
     }
 
     // Проверяет на сервере количество непрочитанных уведомлений.

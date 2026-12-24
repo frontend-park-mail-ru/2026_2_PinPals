@@ -87,14 +87,6 @@ export class LoginPage {
         // Открывает окно регистрации.
         this.registerBtn.element.addEventListener('click', () => this.router.navigateTo('/signup'));
 
-        // Забыли пароль
-        const forgotLink = wrapper.querySelector('.forgot-link');
-        // Показывает подсказку о недоступном восстановлении пароля.
-        forgotLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            alert('Функция восстановления пароля будет добавлена позже');
-        });
-
         this.element = wrapper;
         return wrapper;
     }
