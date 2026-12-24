@@ -1,4 +1,4 @@
-// Запросы комментариев, уведомлений и ссылок для публикаций.
+    // Запросы комментариев, уведомлений и ссылок для публикаций.
 import { apiRequest } from './client';
 import type { AppNotification, Comment, Share, ShareView } from '../types/models';
 

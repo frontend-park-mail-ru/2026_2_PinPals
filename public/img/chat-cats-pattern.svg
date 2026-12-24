@@ -1,35 +1,9 @@
-<!-- Повторяющийся узор с котами для фона переписки. -->
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="160" height="160" viewBox="0 0 160 160">
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="62" viewBox="0 0 76 62">
+    <g fill="none" stroke="#eaf5ef" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 17 5 7l7 3a14 14 0 0 1 12 0l7-3-2 10c1 2 1 3 1 5 0 5-5 9-12 9S6 27 6 22c0-2 0-3 1-5Z"/>
+        <path d="M13 21h.5m9 0h.5m-7 4q2 2 4 0"/>
 
-    <g fill="none"
-       stroke="#B7D7C5"
-       stroke-width="2"
-       stroke-linecap="round"
-       stroke-linejoin="round"
-       opacity="0.55">
-
-        <path d="M27 48 22 29 40 37
-                 Q55 29 70 37
-                 L88 29 83 49
-                 Q90 60 83 72
-                 Q72 88 55 88
-                 Q38 88 27 72
-                 Q20 60 27 48Z"/>
-
-        <path d="M40 60h1M70 60h1"/>
-        <path d="M51 69q4 4 8 0"/>
-        <path d="M44 67l-13-3M44 72l-13 2
-                 M66 67l13-3M66 72l13 2"/>
-
-        <path d="M110 125 105 108 122 115
-                 Q135 108 148 115
-                 L157 108 153 126
-                 Q160 139 150 148
-                 Q138 158 123 153
-                 Q108 148 107 136Z"/>
-
-        <path d="M119 135h1M142 135h1"/>
-        <path d="M129 143q4 3 8 0"/>
+        <path d="M43 43 40 31l9 4a20 20 0 0 1 14 0l9-4-3 12c2 3 2 6 1 9-2 5-7 8-14 8s-12-3-14-8c-1-3-1-6 1-9Z"/>
+        <path d="M49 46h.5m13 0h.5m-9 5q2 2 4 0m-7 0-6-2m6 5-6 1m16-4 6-2m-6 5 6 1"/>
     </g>
 </svg>
