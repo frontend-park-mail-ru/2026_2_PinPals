@@ -111,7 +111,6 @@
                             <h1 class="pin-title" id="pinTitle" hidden></h1>
                             <p class="pin-description" id="pinDescription"></p>
                         </div>
-
                         {{! На узком экране этот блок переносится в диалог комментариев. }}
                         <section class="pin-comments" aria-label="Комментарии">
                             <div class="pin-comments-heading">
@@ -123,7 +122,9 @@
                             </div>
                             <div class="pin-comments-list" id="pinCommentsList">Загружаем комментарии…</div>
                             <button class="comment-link" id="cancelCommentEdit" type="button" hidden>Отменить редактирование</button>
-                            <a class="comment-login" href="/login" hidden>Войдите, чтобы оставить комментарий</a>
+                            <a class="btn-header btn-login-header comment-login" href="/login" hidden>
+                                Войдите, чтобы оставить комментарий
+                            </a>
                             <p id="pinCommentError" class="profile-modal-message" role="alert" hidden></p>
                             <form class="pin-comment-form" id="pinCommentForm">
                                 <label class="visually-hidden" for="pinCommentInput">Добавьте комментарий</label>

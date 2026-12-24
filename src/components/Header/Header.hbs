@@ -15,13 +15,16 @@
 
     <div class="header-right">
         {{#if isAuth}}
-            <a class="header-mobile-action header-notifications" href="/notifications" title="Уведомления"
-               {{#if isNotificationsPage}}aria-current="page"{{/if}}>
+            <button class="header-notifications" type="button"
+                title="Уведомления"
+                aria-label="Уведомления"
+                aria-controls="notifications"
+                aria-expanded="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20.5h4"/>
                 </svg>
                 <span class="visually-hidden">Уведомления<span class="header-notifications-unread">, есть непрочитанные</span></span>
-            </a>
+            </button>
             <div class="user-menu-wrapper">
                 <button type="button" class="user-avatar" title="Профиль" aria-label="Меню профиля" aria-expanded="false">
                     <img src="{{userAvatarUrl}}" alt="">

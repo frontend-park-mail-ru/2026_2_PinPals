@@ -1,55 +1,65 @@
-{{! Диалог с созданием ссылки, списком ссылок и отправкой в чат. }}
 <dialog class="profile-modal-box share-dialog" aria-labelledby="share-title">
     <div class="profile-modal-header">
-        <button class="profile-modal-close" data-back type="button" aria-label="К моим ссылкам" hidden>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
-        </button>
         <h2 class="profile-modal-title" id="share-title">Поделиться</h2>
+
         <form method="dialog">
             <button class="profile-modal-close" aria-label="Закрыть">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
             </button>
         </form>
     </div>
-    <strong>{{title}}</strong>
+
     {{#if loggedIn}}
-        <div class="share-info" hidden></div>
-        <button class="btn btn-second share-chat-button" type="button" data-chat aria-expanded="false">Отправить в чат</button>
-        {{! Форма поиска собеседника и отправки ссылки в чат. }}
-        <form class="share-chat" hidden>
-            <details class="share-recipient">
-                <summary>Выберите получателя</summary>
-                <input type="search" aria-label="Поиск получателя" placeholder="Имя или логин" autocomplete="off">
-                <div class="share-recipient-results" aria-label="Получатели" role="group"></div>
-            </details>
-            <button class="btn btn-first" type="submit" disabled>Отправить</button>
-        </form>
-        {{! Выбор срока действия и создание ссылки. }}
+        <section class="share-contacts">
+            <h3 class="share-section-title">Отправить в чат</h3>
+
+            <div class="share-chat">
+                <input
+                    class="share-search"
+                    type="search"
+                    aria-label="Поиск контактов"
+                    placeholder="Поиск по имени или логину"
+                    autocomplete="off"
+                >
+
+                <div
+                    class="share-recipient-results"
+                    role="list"
+                    aria-label="Контакты"
+                >
+                    <p class="share-empty">Загружаем контакты…</p>
+                </div>
+            </div>
+        </section>
+
         <form class="share-create">
-            <label>Срок действия
-                <select name="hours">
-                    <option value="0">Без ограничения</option>
-                    <option value="24">Сутки</option>
-                    <option value="168">Неделя</option>
-                    <option value="720">30 дней</option>
-                </select>
-            </label>
-            <button class="btn btn-first">Создать ссылку</button>
+            <button class="btn-header btn-login-header" type="submit">
+                Поделиться ссылкой
+            </button>
         </form>
+
         <div class="share-result" hidden>
             <input readonly aria-label="Ссылка для отправки">
+
             <div class="profile-modal-actions">
-                <button class="btn btn-second" type="button" data-copy>Копировать</button>
-                <button class="btn btn-first" type="button" data-share hidden>Отправить</button>
+                <button class="btn-header btn-login-header" type="button" data-copy>
+                    Копировать ссылку
+                </button>
+
+                <button class="btn-header btn-login-header" type="button" data-share hidden>
+                    Отправить
+                </button>
             </div>
         </div>
-        <p role="status"></p>
-        <details>
-            <summary>Мои ссылки</summary>
-            <div class="share-list"></div>
-            <button type="button" class="btn btn-second" data-more hidden>Показать ещё</button>
-        </details>
+
+        <p class="share-status" role="status"></p>
     {{else}}
-        <p><a href="/login">Войдите</a>, чтобы создать ссылку для отправки.</p>
+        <p>Войдите в аккаунт, чтобы поделиться публикацией</p>
+
+        <a class="btn-header btn-login-header share-login-button" href="/login">
+            Вход
+        </a>
     {{/if}}
 </dialog>

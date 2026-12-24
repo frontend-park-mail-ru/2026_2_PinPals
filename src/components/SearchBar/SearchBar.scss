@@ -38,7 +38,7 @@
         background-color: var(--color-input);
         color: var(--color-text);
         font-size: 20px;
-        font-family: 'Palanquin', sans-serif;
+        font-family: var(--font-main), sans-serif;
         font-weight: 500;
         outline: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -69,4 +69,3 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-
