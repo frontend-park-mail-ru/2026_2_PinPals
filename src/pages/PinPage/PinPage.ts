@@ -2,6 +2,7 @@
 import { getSessionProfile, getUserId, isAuthenticated } from '../../data/session';
 import './PinPage.scss';
 import { fetchPinById, fetchPinLikesStatistics, setPinLiked, updatePin, deletePin } from '../../api/pins';
+import { fetchPinFestivals } from '../../api/festivals';
 import { PinRecommendations } from './PinRecommendations';
 import { PinSaveDialog } from './PinSaveDialog';
 import { PinView } from './PinView';
@@ -14,6 +15,8 @@ import type { DomRoot } from '../../types/dom';
 import { getErrorMessage } from '../../utils/errors';
 import { PinComments } from './PinComments';
 import { openShareDialog } from '../../components/ShareDialog/ShareDialog';
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
+import { animateLike } from '../../utils/animateLike';
 
 /** Страница просмотра одного пина. */
 export class PinPage {
@@ -27,7 +30,6 @@ export class PinPage {
     pin: Pin | null;
     element: DomRoot | null;
     header: Header | null;
-    loadingTimer: ReturnType<typeof setTimeout> | null;
     isDestroyed: boolean;
     interactions: Pick<LikeStatistics, 'is_liked' | 'likes_count'>;
     /**
@@ -42,7 +44,6 @@ export class PinPage {
         this.pin = null;
         this.element = null;
         this.header = null;
-        this.loadingTimer = null;
         this.isDestroyed = false;
         this.interactions = { is_liked: false, likes_count: 0 };
     }
@@ -53,6 +54,7 @@ export class PinPage {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({ backUrl, createBoardUrl: `/create-board?pinId=${encodeURIComponent(this.pinId)}` });
         this.element = wrapper.firstElementChild as DomRoot;
+        this.element.querySelector('#pinLoading').append(createLoadingSkeleton('Загрузка пина', 'detail'));
         this.view = new PinView(this.element, this.mobileLayout, this.pinId);
         this.saveDialog = new PinSaveDialog(this.element, this.pinId);
         this.header = new Header({ router: this.router });
@@ -64,10 +66,6 @@ export class PinPage {
 
     /** Загружает данные пина с сервера. */
     async loadData() {
-        this.loadingTimer = setTimeout(/* Показывает состояние загрузки, если ответ задержался. */ () => {
-            this.element?.querySelector('#pinLoading')?.removeAttribute('hidden');
-        }, 600);
-
         try {
             this.pin = await fetchPinById(this.pinId);
             if (this.isDestroyed || !this.element?.isConnected) return;
@@ -90,6 +88,7 @@ export class PinPage {
             this.recommendations = new PinRecommendations(this.element, this.pinId);
             void this.recommendations.start();
             void this.loadLikes();
+            void this.loadFestivalBadge();
             const comments = new PinComments(this.element, this.pinId, String(authorId), this.pageEvents.signal);
             void comments.load();
         } catch (error: unknown) {
@@ -97,9 +96,20 @@ export class PinPage {
             this.element.querySelector('#pinLoading').hidden = true;
             this.element.querySelector('#pinError').hidden = false;
             this.element.querySelector('#pinErrorMessage').textContent = getErrorMessage(error) || 'Ошибка загрузки';
-        } finally {
-            clearTimeout(this.loadingTimer);
-            this.loadingTimer = null;
+        }
+    }
+
+    private async loadFestivalBadge() {
+        const { signal } = this.pageEvents;
+        try {
+            const membership = await fetchPinFestivals(this.pinId, signal);
+            const activeId = membership.active_ids?.[0];
+            if (signal.aborted || !activeId) return;
+            const badge = this.element.querySelector<HTMLAnchorElement>('#pinFestivalBadge');
+            badge.href = `/festivals/${activeId}`;
+            badge.hidden = false;
+        } catch {
+            // Плашка загружается независимо от данных пина.
         }
     }
 
@@ -273,6 +283,7 @@ export class PinPage {
             this.interactions.likes_count = result.likes_count;
             this.interactions.is_liked = result.liked_by_me;
             this.view?.updateLike(this.interactions);
+            if (this.interactions.is_liked) animateLike(button);
             this.view?.showActionMessage('');
         } catch (error: unknown) {
             this.view?.showActionMessage(getErrorMessage(error));
@@ -290,7 +301,6 @@ export class PinPage {
     destroy() {
         this.pageEvents.abort();
         this.isDestroyed = true;
-        clearTimeout(this.loadingTimer);
         this.recommendations?.destroy();
         this.saveDialog?.destroy();
         this.view = null;

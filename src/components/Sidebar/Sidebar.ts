@@ -49,7 +49,8 @@ export class Sidebar {
         this.notifications.syncSession();
         const path = pathname.replace(/\/$/, '') || '/home';
         for (const link of this.element.querySelectorAll('a.sidebar-item:not(.sidebar-item--notifications)')) {
-            if (link.getAttribute('href') === path) {
+            const href = link.getAttribute('href');
+            if (href === path || (href === '/festival' && path.startsWith('/festivals/'))) {
                 link.setAttribute('aria-current', 'page');
             } else {
                 link.removeAttribute('aria-current');

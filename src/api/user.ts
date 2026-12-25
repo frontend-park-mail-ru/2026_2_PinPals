@@ -1,5 +1,6 @@
 // Профили, подписки и настройки текущего пользователя.
 import { apiRequest } from './client';
+import { fetchFestivalProfile } from './festivals';
 import { isApiError } from '../utils/errors';
 import type { User } from '../types/models';
 
@@ -87,6 +88,6 @@ export async function deleteMyProfile() {
 
 // Единственный ответ gateway, в котором передаётся роль текущего пользователя.
 export async function canModerateComments() {
-    const profile = await apiRequest<{ is_admin: boolean }>('/api/v1/festivals/me');
+    const profile = await fetchFestivalProfile();
     return profile.is_admin;
 }

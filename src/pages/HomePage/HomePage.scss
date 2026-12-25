@@ -8,6 +8,7 @@
     padding-top: var(--header-height);
 }
 .home-content { padding: 16px; width: 100%; box-sizing: border-box; }
+.pins-load-more-sentinel { height: 1px; overflow-anchor: none; }
 @media (width > 1024px) {
     .home-content { padding-left: 8px; }
 }
@@ -32,4 +33,24 @@
     .home-content { padding: 8px; }
     .pins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pin-card { border-radius: 16px; }
+}
+
+.home-feed-sort {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    color: var(--color-text);
+
+    select {
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1px solid var(--color-input-focus);
+        border-radius: 12px;
+        background: var(--color-back);
+        color: var(--color-active);
+        font: inherit;
+    }
 }

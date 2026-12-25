@@ -104,12 +104,12 @@
         {{#if isPinsTab}}
             <section class="profile-content" aria-label="Сохранённые пины">
                 <div class="profile-pins-grid" id="profilePinsGrid"></div>
-                <p class="profile-content-state" id="profileContentState" role="status">Загружаем пины…</p>
+                <div class="profile-content-state" id="profileContentState" role="status"></div>
             </section>
         {{else}}
             <section class="profile-content" aria-label="Сохранённые доски">
                 <div class="profile-boards-grid" id="profileBoardsGrid"></div>
-                <p class="profile-content-state" id="profileContentState" role="status" hidden></p>
+                <div class="profile-content-state" id="profileContentState" role="status" hidden></div>
             </section>
         {{/if}}
     </main>

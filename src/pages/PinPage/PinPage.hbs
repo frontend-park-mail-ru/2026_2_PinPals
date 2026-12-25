@@ -6,7 +6,7 @@
         </svg>
     </a>
     <main class="pin-detail-main">
-        <p class="pin-loading" id="pinLoading" role="status" hidden>Загружаем пин…</p>
+        <div class="pin-loading" id="pinLoading"></div>
         <div class="pin-error" id="pinError" role="alert" hidden>
             <p id="pinErrorMessage">Не удалось загрузить пин</p>
             <a href="/home">Вернуться на главную</a>
@@ -108,7 +108,12 @@
                         </div>
 
                         <div class="pin-copy">
-                            <h1 class="pin-title" id="pinTitle" hidden></h1>
+                            <div class="pin-title-row">
+                                <h1 class="pin-title" id="pinTitle" hidden></h1>
+                                <a class="pin-festival-badge" id="pinFestivalBadge" aria-label="Участвует в фестивале" title="Участвует в фестивале" hidden>
+                                    <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+                                </a>
+                            </div>
                             <p class="pin-description" id="pinDescription"></p>
                         </div>
                         {{! На узком экране этот блок переносится в диалог комментариев. }}
@@ -120,7 +125,7 @@
                                     <button class="profile-modal-close" aria-label="Закрыть комментарии"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                                 </form>
                             </div>
-                            <div class="pin-comments-list" id="pinCommentsList">Загружаем комментарии…</div>
+                            <div class="pin-comments-list" id="pinCommentsList"></div>
                             <button class="comment-link" id="cancelCommentEdit" type="button" hidden>Отменить редактирование</button>
                             <p id="pinCommentError" class="profile-modal-message" role="alert" hidden></p>
                             <form class="pin-comment-form" id="pinCommentForm">

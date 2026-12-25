@@ -1,0 +1,123 @@
+<section class="festival-hero">
+    <div class="festival-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
+        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
+        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
+    </div>
+    <div class="festival-hero-heading">
+        {{#if festival}}
+        <p class="festival-dates">
+            <time datetime="{{festival.created_at}}">{{startDate}}</time> — <time datetime="{{endTime}}">{{endDate}}</time>
+        </p>
+        {{/if}}
+        <h1>{{#if festival}}{{festival.name}}{{else}}Прошедшие фестивали{{/if}}</h1>
+    </div>
+    {{#if festival}}
+        {{#if description}}<p class="festival-summary">{{description}}</p>{{/if}}
+        {{#if notice}}<p>Фестиваль завершился — итоги уже здесь</p>{{/if}}
+    {{else}}
+        {{#unless active}}<p>Пока новый фестиваль готовится, загляните в архив</p>{{/unless}}
+    {{/if}}
+
+    <div class="festival-actions">
+        {{#unless festival}}
+            {{#if active}}<a class="festival-button festival-button--secondary" href="/festival">Текущий фестиваль</a>{{/if}}
+        {{/unless}}
+        {{#if open}}
+            {{#if guest}}
+            <a class="festival-button" href="/login">Участвовать →</a>
+            {{else}}
+            <button class="festival-button" type="button" data-participate {{#unless quota.can_submit}}disabled{{/unless}}>Участвовать →</button>
+            {{/if}}
+        {{/if}}
+        {{#if canCreate}}<button class="festival-button" type="button" data-create>Создать фестиваль</button>{{/if}}
+        {{#if canClose}}<button class="festival-button festival-button--secondary" type="button" data-close>Завершить фестиваль</button>{{/if}}
+    </div>
+    {{#if participationHint}}<p>{{participationHint}}</p>{{/if}}
+    <p data-festival-error role="alert" hidden></p>
+</section>
+
+{{#if showStats}}
+<section class="festival-stats" aria-label="Ваши фестивальные достижения">
+    {{#if profile}}
+    <div>
+        <svg aria-hidden="true"><use href="/img/festival-icons.svg#coins"></use></svg>
+        <span>Фестивальные монеты</span><strong>{{profile.coins}}</strong>
+    </div>
+    <div>
+        <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
+        <span>Победы</span><strong>{{profile.wins}}</strong>
+    </div>
+    {{/if}}
+    {{#if quota}}
+        {{#if open}}
+        <div class="festival-progress">
+            <label for="festival-work-progress">Отправлено работ</label><strong>{{submitted}} из 5</strong>
+            <progress id="festival-work-progress" max="5" value="{{submitted}}"></progress>
+        </div>
+        {{else}}
+        <div>
+            <span>Ваш результат</span>
+            {{#if quota.place}}<strong>{{quota.place}} место · {{quota.reward}} монет</strong>
+            {{else}}<strong>Без места · 0 монет</strong>{{/if}}
+        </div>
+        {{/if}}
+    {{/if}}
+</section>
+{{/if}}
+{{#if profileError}}<p class="festival-status" role="status">{{profileError}}</p>{{/if}}
+
+<nav class="festival-tabs" aria-label="Информация о фестивале">
+    {{#if festival}}
+    <button type="button" data-section="works" aria-pressed="true">Работы участников</button>
+    <button type="button" data-section="leaderboard" aria-pressed="false">Лидерборд</button>
+    <div class="festival-tab-links">
+        <button type="button" data-section="rules" aria-pressed="false">Информация</button>
+        <a class="festival-archive-link" href="/festivals/archive?festival={{festival.id}}">Архив</a>
+    </div>
+    {{else}}
+        {{#if tabsUrl}}
+            <a class="festival-archive-link" href="{{tabsUrl}}?tab=works">Работы участников</a>
+            <a class="festival-archive-link" href="{{tabsUrl}}?tab=leaderboard">Лидерборд</a>
+            <div class="festival-tab-links">
+                <a class="festival-archive-link" href="{{tabsUrl}}?tab=rules">Информация</a>
+                <a class="festival-archive-link" href="/festivals/archive" aria-current="page">Архив</a>
+            </div>
+        {{else}}
+            <button type="button" disabled>Работы участников</button>
+            <button type="button" disabled>Лидерборд</button>
+            <div class="festival-tab-links">
+                <button type="button" disabled>Информация</button>
+                <a class="festival-archive-link" href="/festivals/archive" aria-current="page">Архив</a>
+            </div>
+        {{/if}}
+    {{/if}}
+</nav>
+{{#if festival}}
+<div class="festival-sort" data-sort-row>
+    {{#if announcement}}<p role="status" class="festival-announcement">{{announcement}}</p>{{/if}}
+    <label class="festival-visually-hidden" for="festival-sort">Сортировка</label>
+    <select id="festival-sort">
+        <option value="votes">По популярности</option>
+        <option value="date">Сначала новые</option>
+        <option value="oldest">Сначала старые</option>
+    </select>
+</div>
+<section class="festival-rules" data-rules hidden>
+    <h2>О фестивале</h2>
+    {{#if festival.description}}<p class="festival-description">{{festival.description}}</p>{{/if}}
+    <h3>Как участвовать</h3>
+    <ul>
+        <li>Выберите до 5 своих пинов и отправьте их на фестиваль</li>
+        <li>Присоединиться можно через 24 часа после регистрации</li>
+        <li>Голосуйте за работы, которые вам понравились — голоса за свои пины недоступны</li>
+        <li>Место в рейтинге зависит от суммы голосов за все ваши работы</li>
+        <li>За первое место — 25 монет, за второе — 24, за третье — 23, и так до 25-го места</li>
+    </ul>
+</section>
+{{/if}}
+<div data-results>
+    <div class="{{#if festival}}festival-grid{{else}}festival-archive{{/if}}" data-items></div>
+    <p class="festival-status" data-list-status role="status"></p>
+    <button type="button" class="festival-button festival-button--secondary" data-more hidden>Показать ещё</button>
+</div>

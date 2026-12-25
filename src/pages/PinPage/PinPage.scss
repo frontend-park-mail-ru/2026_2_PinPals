@@ -916,3 +916,27 @@ body:has(.pin-sheet--comments[open]) { overflow: hidden; }
         border-radius: 22px 22px 0 0;
     }
 }
+
+.pin-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    &:not(:has(> :not([hidden]))) { display: none; }
+}
+
+.pin-festival-badge {
+    display: inline-flex;
+    flex: 0 0 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: #f5d680;
+    color: var(--color-active);
+
+    svg { width: 23px; height: 23px; fill: currentColor; }
+    &:hover { background: #efc65e; }
+    &[hidden] { display: none; }
+}

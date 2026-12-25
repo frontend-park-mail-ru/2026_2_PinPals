@@ -68,7 +68,6 @@ export function registerSocial(app, { publish, pins, desks, usersById, requireAu
         }
     }
 
-    app.get('/api/v1/festivals/me', auth, /* Возвращает права модератора текущего пользователя. */ (req, res) => res.json({ is_admin: Boolean(req.user.is_admin) }));
     const notices = '/api/v1/notifications';
     app.get(notices, auth, /* Возвращает страницу доступных уведомлений. */ (req, res) => sendPage(req, res, inbox(req.user.user_id).filter(/* Исключает скрытые записи из ящика. */ n => !hidden.has(n.id))));
     // Подсчитывает непрочитанные уведомления для индикатора.

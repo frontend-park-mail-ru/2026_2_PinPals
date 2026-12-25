@@ -39,7 +39,7 @@ export class Notifications {
     private filter: HTMLDetailsElement;
     private filterValue = '';
     private sound: HTMLButtonElement;
-    private audio?: AudioContext;
+    private audio?: HTMLAudioElement;
     private toast = document.createElement('a');
     private toastTimer: number;
     private activeTrigger: HTMLButtonElement | null = null;
@@ -330,16 +330,13 @@ export class Notifications {
 
     // Воспроизводит сигнал, если звук включён и браузер поддерживает его.
     private playSound() {
-        if (this.sound.getAttribute('aria-pressed') !== 'true' || !window.AudioContext) return;
-        this.audio ??= new AudioContext();
-        const tone = this.audio.createOscillator();
-        const volume = this.audio.createGain();
-        tone.frequency.value = 660;
-        volume.gain.value = 0.06;
-        volume.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.22);
-        tone.connect(volume).connect(this.audio.destination);
-        tone.start();
-        tone.stop(this.audio.currentTime + 0.23);
+        if (this.sound.getAttribute('aria-pressed') !== 'true') return;
+        this.audio ??= new Audio('/sounds/notification-pop.wav');
+        this.audio.volume = 0.45;
+        this.audio.currentTime = 0;
+        void this.audio.play().catch(() => {
+            // Браузер может заблокировать звук до первого взаимодействия.
+        });
     }
 
     // Добавляет входящее уведомление, обновляет отметку и показывает подсказку.

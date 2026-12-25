@@ -1,0 +1,92 @@
+{{#with work}}
+<article class="pin-card festival-card">
+    <button type="button" class="festival-vote" data-vote="{{pin_id}}" aria-pressed="{{voted}}" aria-label="{{voteLabel}}" {{#if voteDisabled}}disabled{{/if}}>
+        <span class="festival-vote-count" data-votes aria-hidden="true">{{votes}}</span>
+        <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+    </button>
+</article>
+{{/with}}
+
+{{#if podium}}
+<section class="festival-podium" aria-label="Первые три места">
+    {{#each podium}}
+    <article class="festival-podium-card festival-podium-card--{{place}}">
+        <div class="festival-podium-medal">
+            <svg aria-hidden="true"><use href="/img/festival-icons.svg#{{#if winner}}crown{{else}}medal{{/if}}"></use></svg>
+            <strong>{{place}} место</strong>
+        </div>
+        {{#if best_pin}}
+        <a class="festival-podium-preview" href="/pin/{{best_pin.pin_id}}" aria-label="Лучшая работа · {{best_pin.name}}">
+            {{#if best_pin.image_url}}
+            <img src="{{best_pin.image_url}}" alt="" loading="lazy">
+            {{/if}}
+            <span>{{best_pin.name}}</span>
+        </a>
+        {{else}}
+        <div class="festival-podium-preview"><span>Превью недоступно</span></div>
+        {{/if}}
+        <div class="festival-podium-author">
+            <img class="festival-avatar" src="{{avatar_url}}" loading="lazy" alt="">
+            <strong>{{author}}</strong>
+        </div>
+        <div class="festival-podium-stats">
+            <span class="festival-rank-count" title="Фестивальные голоса">
+                <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+                <span class="festival-visually-hidden">Фестивальные голоса</span><strong>{{votes}}</strong>
+            </span>
+            <span class="festival-rank-count festival-rank-count--wins" title="Прошлые победы">
+                <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
+                <span class="festival-visually-hidden">Прошлые победы</span><strong>{{wins}}</strong>
+            </span>
+            <span class="festival-rank-count festival-podium-reward" title="{{rewardLabel}}">
+                <svg aria-hidden="true"><use href="/img/festival-icons.svg#coins"></use></svg>
+                <span class="festival-visually-hidden">{{rewardLabel}}</span><strong>{{reward}}</strong>
+            </span>
+        </div>
+    </article>
+    {{/each}}
+</section>
+{{/if}}
+
+{{#each ranks}}
+<article class="festival-rank">
+    <strong class="festival-place" aria-label="{{place}} место">{{place}}</strong>
+    <img class="festival-avatar" src="{{avatar_url}}" loading="lazy" alt="">
+    <div class="festival-rank-author">
+        <strong>{{author}}</strong>
+        {{#if best_pin}}<a href="/pin/{{best_pin.pin_id}}">Лучшая работа</a>{{/if}}
+    </div>
+    <div class="festival-rank-stats">
+        <span class="festival-rank-count" title="Фестивальные голоса">
+            <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+            <span class="festival-visually-hidden">Фестивальные голоса</span><strong>{{votes}}</strong>
+        </span>
+        <span class="festival-rank-count festival-rank-count--wins" title="Прошлые победы">
+            <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
+            <span class="festival-visually-hidden">Прошлые победы</span><strong>{{wins}}</strong>
+        </span>
+        {{#if reward}}
+        <span class="festival-rank-count" title="Монеты за место">
+            <svg aria-hidden="true"><use href="/img/festival-icons.svg#coins"></use></svg>
+            <span class="festival-visually-hidden">Монеты за место</span><strong>{{reward}}</strong>
+        </span>
+        {{/if}}
+    </div>
+</article>
+{{/each}}
+
+{{#each archive}}
+<a class="festival-archive-item" href="/festivals/{{id}}">
+    <span>{{startDate}} — {{endDate}}</span>
+    <strong>{{name}}</strong>
+    {{#if description}}<p class="festival-summary">{{description}}</p>{{/if}}
+    <span>Работы и итоги →</span>
+</a>
+{{/each}}
+
+{{#each picker}}
+<button type="button" class="festival-pin-option" data-submit-pin="{{pin_id}}">
+    {{#if image_url}}<img src="{{image_url}}" loading="lazy" alt="">{{/if}}
+    <span>{{name}}</span>
+</button>
+{{/each}}

@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Управление списком диалогов, историей выбранного чата и отправкой сообщений.
 import { getUserId } from '../../data/session';
 import './ChatPage.scss';
@@ -59,6 +60,7 @@ export class ChatPage {
         wrapper.innerHTML = template({});
         this.element = wrapper.firstElementChild as HTMLElement;
         this.view = new ChatView(this.element);
+        this.element.querySelector('#chatListStatus').append(createLoadingSkeleton('Загрузка чатов', 'rows'));
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
         const options = { signal: this.controller.signal };
@@ -168,7 +170,7 @@ export class ChatPage {
         const query = this.element.querySelector<HTMLInputElement>('#chatSearch').value.trim();
         this.element.querySelector('#chatList').replaceChildren();
         if (!query) { this.renderList([]); return; }
-        this.element.querySelector('#chatListStatus').textContent = 'Ищем пользователей…';
+        this.element.querySelector('#chatListStatus').replaceChildren(createLoadingSkeleton('Поиск пользователей', 'rows'));
         // Ждём паузу во вводе, чтобы не отправлять запрос на каждый символ.
         this.searchTimer = setTimeout(/* Запускает поиск собеседников для текущей версии запроса. */ () => { this.searchUsers(query, version); }, 300);
     };

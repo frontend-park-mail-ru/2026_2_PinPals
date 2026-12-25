@@ -1,0 +1,32 @@
+<div class="festival-page">
+    <main class="festival-main">
+        <div class="festival-content" aria-busy="true"></div>
+
+        <dialog class="profile-modal-box festival-dialog" data-dialog="participate" aria-labelledby="festival-participate-title">
+            <div class="profile-modal-header">
+                <h2 class="profile-modal-title" id="festival-participate-title">Участвовать в фестивале</h2>
+                <form method="dialog"><button class="profile-modal-close" aria-label="Закрыть">×</button></form>
+            </div>
+            <div class="festival-actions">
+                <button type="button" class="festival-button festival-button--secondary" data-choose-pin>Выбрать из своих пинов</button>
+                <a class="festival-button" data-new-pin>Создать новый</a>
+            </div>
+            <p data-picker-status role="status" hidden></p>
+            <div class="festival-picker" data-picker></div>
+        </dialog>
+
+        <dialog class="profile-modal-box festival-dialog" data-dialog="create" aria-labelledby="festival-create-title">
+            <div class="profile-modal-header">
+                <h2 class="profile-modal-title" id="festival-create-title">Создать фестиваль</h2>
+                <form method="dialog"><button class="profile-modal-close" aria-label="Закрыть">×</button></form>
+            </div>
+            <form class="festival-create-form" data-create-form>
+                <label>Название<input name="name" maxlength="120" required></label>
+                <label>Описание<textarea name="description" maxlength="2000" rows="4"></textarea></label>
+                <label>Дата и время окончания<input name="ends_at" type="datetime-local" required></label>
+                <p data-create-error role="alert" hidden></p>
+                <button class="festival-button" type="submit">Создать фестиваль</button>
+            </form>
+        </dialog>
+    </main>
+</div>

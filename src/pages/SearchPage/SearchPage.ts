@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Поиск по разделам и отдельный режим списка подписок.
 import { isAuthenticated } from '../../data/session';
 import { fetchMySubscriptions } from '../../api/user';
@@ -53,7 +54,7 @@ export class SearchPage {
         // Получает страницы результатов и добавляет подходящие карточки.
         const load = async () => {
             retry.hidden = true;
-            status.textContent = subscriptions ? 'Загружаем подписки…' : 'Ищем…';
+            status.replaceChildren(createLoadingSkeleton(subscriptions ? 'Загрузка подписок' : 'Поиск', 'rows'));
             try {
                 do {
                     const data = subscriptions

@@ -1,7 +1,8 @@
 // Главная лента с подгрузкой пинов по мере прокрутки.
 import { createLink } from '../../components/createLink';
 import './HomePage.scss';
-import { HomeFeed } from '../../data/homeFeed';
+import { HomeFeed, type HomeSort } from '../../data/homeFeed';
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
@@ -10,6 +11,7 @@ import type { Router } from '../../routes';
 
 export class HomePage {
     private pinColumns = new PinColumns();
+    private request = new AbortController();
     router?: Router;
     header: Header | null;
     observer: IntersectionObserver | null;
@@ -35,35 +37,42 @@ export class HomePage {
         const grid = wrapper.querySelector<HTMLElement>('.pins-grid');
         const loadError = wrapper.querySelector<HTMLElement>('#pinsLoadError');
 
-        const feed = new HomeFeed();
+        let feed = new HomeFeed('newest', this.request.signal);
         let isLoading = false;
         let sentinel: HTMLElement | null = null;
+        const empty = homePage.querySelector<HTMLElement>('#homeEmpty');
+        const loading = wrapper.querySelector('[data-feed-loading]');
 
         // Запрашивает очередную порцию пинов и обновляет видимое состояние ленты.
         const loadPins = async () => {
             if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
+            const { signal } = this.request;
+            const skeleton = createLoadingSkeleton('Загрузка ленты');
+            loading.append(skeleton);
 
             try {
                 const pins = await feed.next();
+                if (signal.aborted) return;
                 if (grid.isConnected && pins.length) this.pinColumns.append(grid, pins);
                 if (!pins.length && !grid.querySelector('.pin-card')) {
-                    const empty = homePage.querySelector('#homeEmpty');
                     empty.replaceChildren('Поделитесь первой идеей', createLink('pin'));
                     empty.removeAttribute('hidden');
                 }
             } catch {
-                if (loadError) {
+                if (!signal.aborted && loadError) {
                     loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу';
                     loadError.hidden = false;
                 }
             } finally {
-                isLoading = false;
-                // Если sentinel всё ещё на экране, observer сам не сработает,
-                // поэтому перезапускаем наблюдение, чтобы подгрузка продолжилась.
-                if (feed.hasMore && sentinel && this.observer) {
-                    this.observer.unobserve(sentinel);
-                    this.observer.observe(sentinel);
+                skeleton.remove();
+                if (!signal.aborted) {
+                    isLoading = false;
+                    // Переподключаем наблюдение, если маркер всё ещё виден.
+                    if (sentinel && this.observer) {
+                        this.observer.unobserve(sentinel);
+                        if (feed.hasMore) this.observer.observe(sentinel);
+                    }
                 }
             }
         };
@@ -74,8 +83,7 @@ export class HomePage {
             sentinel = document.createElement('div');
             sentinel.className = 'pins-load-more-sentinel';
             sentinel.setAttribute('aria-hidden', 'true');
-            sentinel.dataset.loadMore = '';
-            grid.append(sentinel);
+            grid.after(sentinel);
 
             this.observer = new IntersectionObserver(/* Подгружает ленту при прокрутке к её маркеру. */ (entries) => {
                 if (!sentinel?.isConnected) { this.observer?.disconnect(); return; }
@@ -85,6 +93,20 @@ export class HomePage {
             this.observer.observe(sentinel);
         }
 
+        const sort = wrapper.querySelector<HTMLSelectElement>('#home-sort');
+        sort.addEventListener('change', () => {
+            this.request.abort();
+            this.request = new AbortController();
+            feed = new HomeFeed(sort.value as HomeSort, this.request.signal);
+            isLoading = false;
+            this.pinColumns.disconnect();
+            grid.replaceChildren();
+            loading.replaceChildren();
+            loadError.hidden = true;
+            empty.hidden = true;
+            void loadPins();
+        });
+
         return wrapper;
     }
 
@@ -93,6 +115,7 @@ export class HomePage {
 
     // Отключает наблюдение за лентой, карточками и верхней панелью.
     destroy() {
+        this.request.abort();
         this.pinColumns.disconnect();
         this.header?.destroy();
         this.header = null;

@@ -13,6 +13,7 @@ import { EditPinPage } from './pages/EditPinPage/EditPinPage';
 import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
 import { ChatPage } from './pages/ChatPage/ChatPage';
 import { NotificationsPage } from './pages/NotificationsPage/NotificationsPage';
+import { FestivalPage } from './pages/FestivalPage/FestivalPage';
 import type { Notifications } from './components/Notifications/Notifications';
 
 
@@ -41,6 +42,20 @@ export type AppRoute = {
 
 // Роутер перебирает правила сверху вниз и использует первое совпадение.
 export const routes: AppRoute[] = [
+    {
+        pattern: /^\/festival\/?$/,
+        pages: (_, { router }) => [{ key: 'festival', instance: new FestivalPage(router) }],
+    },
+    {
+        pattern: /^\/festivals\/archive\/?$/,
+        pages: (_, { router }) => [{ key: 'festival-archive', instance: new FestivalPage(router, undefined, true) }],
+    },
+    {
+        pattern: /^\/festivals\/(\d+)\/?$/,
+        pages: (match, { router }) => [
+            { key: `festival:${match[1]}`, instance: new FestivalPage(router, Number(match[1])) },
+        ],
+    },
     {
         pattern: /^\/share\/([a-zA-Z0-9_-]+)\/?$/,
         // Открывает страницу общей ссылки по токену из адреса.

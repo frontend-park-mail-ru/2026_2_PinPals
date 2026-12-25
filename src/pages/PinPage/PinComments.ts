@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Загрузка, показ и редактирование комментариев и ответов к пину.
 import { canModerateComments } from '../../api/user';
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/social';
@@ -29,6 +30,7 @@ export class PinComments {
     // Находит элементы формы и подключает обработчики комментариев.
     constructor(private root: DomRoot, private pinId: string, private owner: string, private signal: AbortSignal) {
         this.list = root.querySelector('#pinCommentsList');
+        this.list.append(createLoadingSkeleton('Загрузка комментариев', 'rows'));
         this.input = root.querySelector('#pinCommentInput');
         this.submit = root.querySelector('#pinCommentForm button');
         this.cancel = root.querySelector('#cancelCommentEdit');

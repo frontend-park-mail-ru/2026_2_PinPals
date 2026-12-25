@@ -117,6 +117,7 @@ body:has(.profile-modal-backdrop:not([hidden]), .saved-pins-modal:not([hidden]))
     #root {
         margin-left: var(--sidebar-offset);
     }
+
 }
 
 @media (width > 1024px) and (max-height: 560px) {

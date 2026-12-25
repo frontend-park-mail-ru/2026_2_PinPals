@@ -1,9 +1,8 @@
 // Собираем очередную порцию карточек перед вставкой в галерею.
 import { PAGE_SIZE } from '../api/pageSize';
-import type { Pin } from '../types/models';
 
 // Вставляет большой список пинов порциями, распределяя работу по кадрам.
-export function renderPinBatches(grid: HTMLElement, pins: Pin[], renderCard: (pin: Pin) => HTMLElement) {
+export function renderPinBatches<T>(grid: HTMLElement, pins: T[], renderCard: (pin: T) => HTMLElement) {
     let offset = 0;
     // Рисует очередную порцию карточек и при необходимости планирует следующую.
     function appendBatch() {

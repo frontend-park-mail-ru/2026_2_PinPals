@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Загрузка своего или чужого профиля и содержимого его вкладок.
 import { getUserId, getSessionProfile, saveSession } from '../../data/session';
 
@@ -56,6 +57,9 @@ export class ProfilePage {
     render() {
         this.view = new ProfileView(this.userId, this.activeTab, this.pinId, getSessionProfile());
         this.element = this.view.element;
+        const state = this.element.querySelector('#profileContentState');
+        state.hidden = false;
+        state.append(createLoadingSkeleton('Загрузка профиля', this.activeTab === 'pins' ? 'gallery' : 'rows'));
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
 

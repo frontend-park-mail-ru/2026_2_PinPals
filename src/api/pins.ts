@@ -64,6 +64,6 @@ export async function setPinLiked(pinId: string | number, liked: boolean): Promi
 }
 
 // Загружает счётчик лайков и состояние лайка текущего пользователя.
-export async function fetchPinLikesStatistics(pinId: string | number): Promise<LikeStatistics> {
-    return apiRequest<LikeStatistics>(`/api/v1/pins/${encodeURIComponent(pinId)}/likes`);
+export async function fetchPinLikesStatistics(pinId: string | number, signal?: AbortSignal): Promise<LikeStatistics> {
+    return apiRequest<LikeStatistics>(`/api/v1/pins/${encodeURIComponent(pinId)}/likes`, { signal });
 }
