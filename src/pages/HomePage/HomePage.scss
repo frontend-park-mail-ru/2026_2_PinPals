@@ -42,58 +42,42 @@
     margin-bottom: 14px;
 }
 
-.home-feed-sort {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-left: auto;
-    flex: 0 1 auto;
-    min-width: 0;
-    color: var(--color-text);
 
-    select {
-        max-width: 100%;
-        min-height: 44px;
-        padding: 6px 12px;
-        border: 1px solid var(--color-input-focus);
-        border-radius: 12px;
-        background: var(--color-back);
-        color: var(--color-active);
-        font: inherit;
-    }
-}
 
 .home-festival-banner {
-    display: flex;
+    --home-festival-paper: #fff0d9;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     box-sizing: border-box;
     flex: 1;
     min-width: 0;
-    padding: 12px 16px;
-    border: 1px solid #dee8df;
+    min-height: 94px;
+    padding: 12px 42% 12px 16px;
     border-radius: 18px;
-    background: linear-gradient(110deg, #f6f4e8, #d5e9d9);
-    color: #29483a;
+    background:
+        linear-gradient(90deg, var(--home-festival-paper), transparent 42%) right / 45% 100% no-repeat,
+        url('/img/festival-winter.webp') right 69% / 45% auto no-repeat,
+        var(--home-festival-paper);
+    color: #593524;
     text-decoration: none;
 
     &[hidden] { display: none; }
-    &:hover .home-festival-cta, &:focus-visible .home-festival-cta { background: #19382a; }
-    > svg { flex: 0 0 30px; width: 30px; height: 30px; fill: currentColor; }
-    > span:first-of-type { display: grid; min-width: 0; }
-    small { line-height: 1.25; }
+    &:hover .home-festival-cta, &:focus-visible .home-festival-cta { background: #ecc5b3; }
+    > svg { width: 26px; height: 26px; fill: #9c5129; }
+    .home-festival-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; min-width: 0; }
+    small { flex-basis: 100%; line-height: 1.25; }
     strong { overflow-wrap: anywhere; font-size: clamp(17px, 2vw, 23px); line-height: 1.2; }
 }
 
 .home-festival-cta {
-    flex: none;
-    margin-left: auto;
+    justify-self: start;
+    white-space: nowrap;
     padding: 8px 12px;
     border-radius: 12px;
-    background: #29483a;
-    color: var(--color-back);
+    background: #f3d6c6;
+    color: #593524;
     font-weight: 700;
     transition: background-color .2s ease;
 }
@@ -127,13 +111,22 @@
     .home-page [data-feed-loading] { display: none; }
 }
 
+@media (max-width: 600px) {
+    .home-festival-banner {
+
+        gap: 4px 8px;
+        padding: 10px 42% 10px 10px;
+    }
+    .home-festival-banner > svg { width: 20px; height: 20px; }
+    .home-festival-cta { padding: 4px 8px; font-size: 13px; }
+}
+
 @media (max-width: 480px) {
-    .home-festival-banner { gap: 8px; padding: 9px; }
-    .home-festival-banner > svg { flex-basis: 20px; width: 20px; height: 20px; }
-    .home-festival-cta { padding: 6px 8px; font-size: 13px; }
-    .home-festival-cta-label { display: none; }
-    .home-feed-sort { max-width: 44%; }
-    .home-feed-sort select { font-size: 13px; }
+    .home-feed-toolbar:has(.home-festival-banner:not([hidden])) { flex-direction: column; align-items: stretch; }
+    .home-festival-banner {
+        min-height: 76px;
+        background-size: max(46%, 130px) 100%, max(46%, 130px) auto;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

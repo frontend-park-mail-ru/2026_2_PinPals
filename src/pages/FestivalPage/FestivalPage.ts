@@ -110,10 +110,19 @@ export class FestivalPage {
             }
         }, { signal });
 
-        this.content.addEventListener('change', event => {
-            const select = event.target as HTMLSelectElement;
-            if (select.id !== 'festival-sort') return;
-            this.sort = select.value as FestivalSort;
+        this.content.addEventListener('focusout', event => {
+            const menu = (event.target as Element).closest<HTMLDetailsElement>('.feed-sort');
+            if (menu && !menu.contains(event.relatedTarget as Node)) menu.open = false;
+        }, { signal });
+
+        this.content.addEventListener('click', event => {
+            const option = (event.target as Element).closest<HTMLButtonElement>('.feed-sort button[data-sort]');
+            if (!option) return;
+            const menu = option.closest<HTMLDetailsElement>('.feed-sort');
+            menu.querySelector('summary').focus();
+            menu.open = false;
+            if (option.dataset.sort === this.sort) return;
+            this.sort = option.dataset.sort as FestivalSort;
             this.showSection('works');
         }, { signal });
 
@@ -266,10 +275,12 @@ export class FestivalPage {
         }
         const rules = this.content.querySelector('[data-rules]');
         if (rules) rules.hidden = section !== 'rules';
-        const sort = this.content.querySelector<HTMLSelectElement>('#festival-sort');
+        const sort = this.content.querySelector<HTMLElement>('[data-sort-row]');
         if (sort) {
-            sort.value = this.sort;
-            sort.parentElement.hidden = section !== 'works';
+            sort.hidden = section !== 'works';
+            for (const option of sort.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
+                option.setAttribute('aria-pressed', String(option.dataset.sort === this.sort));
+            }
         }
 
         this.content.querySelector('[data-results]').hidden = section === 'rules';

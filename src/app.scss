@@ -219,45 +219,34 @@ body {
     to { opacity: 1; translate: 0 0; }
 }
 
-.home-feed-sort select,
-.festival-sort select {
-    padding-inline: 13px 10px;
-    cursor: pointer;
+.feed-sort.search-filter-dropdown {
+    flex: none;
+    margin: 0 0 0 auto;
+
+    .search-filter-menu {
+        top: calc(100% + 5px);
+        right: 0;
+        left: auto;
+        min-width: max-content;
+    }
+
+    button {
+        display: block;
+        width: 100%;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--color-text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--color-search); }
+    }
 }
 
-@supports (appearance: base-select) {
-    :is(#home-sort, #festival-sort),
-    :is(#home-sort, #festival-sort)::picker(select) {
-        appearance: base-select;
-    }
-
-    :is(#home-sort, #festival-sort) {
-        align-items: center;
-        gap: 10px;
-
-        &::picker-icon { color: var(--color-text); }
-        &:open::picker-icon { rotate: .5turn; }
-    }
-
-    :is(#home-sort, #festival-sort)::picker(select) {
-        margin-top: 5px;
-        padding: 5px;
-        border: 1px solid var(--color-input-focus);
-        border-radius: 16px;
-        background: var(--color-back);
-        color: var(--color-text);
-        box-shadow: 0 8px 24px rgba(70, 56, 44, .14);
-    }
-
-    :is(#home-sort, #festival-sort) option {
-        padding: 8px 10px;
-        border-radius: 10px;
-
-        &:is(:hover, :focus-visible, :checked) { background: var(--color-search); }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :is(#home-sort, #festival-sort)::picker-icon { transition: rotate .2s ease; }
-        :is(#home-sort, #festival-sort):open::picker(select) { animation: menu-appear .2s ease-out both; }
-    }
+.feed-sort > .search-filter-menu[class] {
+    padding: 4px;
+    gap: 2px;
 }

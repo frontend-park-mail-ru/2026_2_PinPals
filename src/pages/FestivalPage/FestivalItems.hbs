@@ -57,7 +57,7 @@
         {{#if best_pin}}
         <a class="festival-rank-best" href="/pin/{{best_pin.pin_id}}" title="Лучшая работа · {{best_pin.voteLabel}}">
             {{#if best_pin.image_url}}<img src="{{best_pin.image_url}}" alt="" loading="lazy">{{/if}}
-            <span>{{best_pin.name}}</span>
+            <span class="festival-rank-best-title">{{best_pin.name}}</span>
             <small class="festival-rank-best-votes" aria-label="{{best_pin.voteLabel}}">
                 <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
                 <span>{{best_pin.votes}}</span>
@@ -70,7 +70,7 @@
             <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
             <strong>{{votes}}</strong>
         </span>
-        <span class="festival-rank-count festival-rank-count--wins" title="Прошлые победы">
+        <span class="festival-rank-count festival-rank-count--wins{{#unless wins}} festival-rank-count--zero{{/unless}}" title="Прошлые победы">
             <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
             <span class="festival-visually-hidden">Прошлые победы</span><strong>{{wins}}</strong>
         </span>

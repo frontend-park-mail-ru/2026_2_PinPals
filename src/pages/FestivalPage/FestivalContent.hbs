@@ -1,9 +1,4 @@
 <section class="festival-hero">
-    <div class="festival-hero-art" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
-        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
-        <svg viewBox="0 0 24 24"><use href="/img/festival-icons.svg#star"></use></svg>
-    </div>
     <div class="festival-hero-heading">
         {{#if festival}}
         <p class="festival-dates">
@@ -28,9 +23,9 @@
         {{/unless}}
         {{#if open}}
             {{#if guest}}
-            <a class="festival-button" href="/login">Участвовать →</a>
+            <a class="festival-button" href="/login">Добавить публикацию</a>
             {{else}}
-            <button class="festival-button" type="button" data-participate {{#unless quota.can_submit}}disabled{{/unless}}>Участвовать →</button>
+            <button class="festival-button" type="button" data-participate {{#unless quota.can_submit}}disabled{{/unless}}>Добавить публикацию</button>
             {{/if}}
         {{/if}}
         {{#if canCreate}}<button class="festival-button" type="button" data-create>Создать фестиваль</button>{{/if}}
@@ -99,12 +94,21 @@
 {{#if festival}}
 <div class="festival-sort" data-sort-row>
     {{#if announcement}}<p role="status" class="festival-announcement">{{announcement}}</p>{{/if}}
-    <label class="festival-visually-hidden" for="festival-sort">Сортировка</label>
-    <select id="festival-sort">
-        <option value="votes">По популярности</option>
-        <option value="date">Сначала новые</option>
-        <option value="oldest">Сначала старые</option>
-    </select>
+    <details class="feed-sort search-filter-dropdown">
+                <summary aria-label="Сортировка работ">
+                <svg class="search-filter-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16"/>
+                    <circle cx="9" cy="6" r="2"/>
+                    <circle cx="15" cy="12" r="2"/>
+                    <circle cx="8" cy="18" r="2"/>
+                </svg>
+                </summary>
+                <div class="search-filter-menu">
+                    <button type="button" data-sort="date" aria-pressed="false">Сначала новые</button>
+                    <button type="button" data-sort="oldest" aria-pressed="false">Сначала старые</button>
+                    <button type="button" data-sort="votes" aria-pressed="true">По популярности</button>
+                </div>
+            </details>
 </div>
 <section class="festival-rules" data-rules hidden>
     <h2>О фестивале</h2>

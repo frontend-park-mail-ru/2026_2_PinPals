@@ -26,6 +26,10 @@
 
     .share-section-title {
         margin: 4px 0;
+    }
+
+    .share-section-title,
+    .share-send-button {
         font-size: 17px;
         font-weight: 600;
     }
@@ -126,10 +130,11 @@
         width: auto;
         min-width: 104px;
         white-space: nowrap;
-        background-color: color-mix(in srgb, var(--color-accent) 75%, black);
+        background-color: var(--color-search);
+        color: var(--color-active);
 
         &:hover:enabled {
-            background-color: color-mix(in srgb, var(--color-accent) 65%, black);
+            background-color: var(--color-accent);
         }
     }
 

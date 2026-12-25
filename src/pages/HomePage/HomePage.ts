@@ -96,11 +96,21 @@ export class HomePage {
             this.observer.observe(sentinel);
         }
 
-        const sort = wrapper.querySelector<HTMLSelectElement>('#home-sort');
-        sort.addEventListener('change', () => {
+        const sort = wrapper.querySelector<HTMLDetailsElement>('.home-feed-sort');
+        sort.addEventListener('focusout', event => {
+            if (!sort.contains(event.relatedTarget as Node)) sort.open = false;
+        });
+        sort.addEventListener('click', event => {
+            const option = (event.target as Element).closest<HTMLButtonElement>('button[data-sort]');
+            if (!option) return;
+            sort.querySelector('summary').focus();
+            sort.open = false;
+            if (option.getAttribute('aria-pressed') === 'true') return;
+            sort.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+            option.setAttribute('aria-pressed', 'true');
             this.request.abort();
             this.request = new AbortController();
-            feed = new HomeFeed(sort.value as HomeSort, this.request.signal);
+            feed = new HomeFeed(option.dataset.sort as HomeSort, this.request.signal);
             isLoading = false;
             this.pinColumns.disconnect();
             grid.replaceChildren();
