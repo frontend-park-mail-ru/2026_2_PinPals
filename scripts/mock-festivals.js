@@ -218,13 +218,25 @@ export function registerFestivals(app, {
         if (!pins.has(pinId)) return error(res, 404, 'Пин не найден');
         const active = [];
         const closed = [];
+        const viewer = getRequestUser(req);
         for (const { festival, entries } of [...festivals.values()].reverse()) {
             if ((!filterId || festival.id === filterId) && entries.has(pinId)) {
                 (festival.closed ? closed : active).push(festival.id);
             }
         }
-        return res.json({ participating: Boolean(active.length || closed.length), active_ids: active, closed_ids: closed });
+        const withdrawable = viewer?.user_id === pins.get(pinId).creator_id ? active : [];
+        return res.json({ participating: Boolean(active.length || closed.length), active_ids: active, closed_ids: closed, withdrawable_ids: withdrawable });
     });
+
+    app.delete(item + '/pins/:pinID', write, withFestival((req, res, record) => {
+        if (record.festival.closed) return error(res, 409, 'Фестиваль завершён');
+        const pinId = validId(req.params.pinID);
+        const entry = record.entries.get(pinId);
+        if (!entry) return error(res, 404, 'Работа не найдена');
+        if (entry.authorId !== req.user.user_id) return error(res, 403, 'Убрать работу может её автор');
+        record.entries.delete(pinId);
+        return res.status(204).end();
+    }));
 
     app.post(item + '/pins', write, withFestival((req, res, record) => {
         if (record.festival.closed) return error(res, 409, 'Фестиваль завершён');

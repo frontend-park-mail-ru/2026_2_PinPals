@@ -1,7 +1,7 @@
 // Обновление шапки профиля, аватара и галерей.
 import { createLink } from '../../components/createLink';
 import { PinColumns } from '../../components/PinCard/pinColumns';
-import type { Pin, User } from '../../types/models';
+import type { FestivalProfile, Pin, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
 import { formatCount } from '../../utils/formatCount';
@@ -30,7 +30,6 @@ export class ProfileView {
             || session.tag
             || 'Пользователь';
         const userAvatarUrl = resolveAvatarUrl(this.userId ? '' : session.avatarUrl);
-        const followersLabel = 'Подписчики: —';
         const profileUrl = this.userId ? `/profile/${encodeURIComponent(this.userId)}` : '/profile';
         const sourcePin = pinId ? `?pinId=${encodeURIComponent(pinId)}` : '';
 
@@ -53,7 +52,6 @@ export class ProfileView {
             }),
             userAvatarUrl,
             userInitial: userName.trim().charAt(0).toUpperCase() || 'П',
-            followersLabel,
             isBoardsTab: activeTab === 'boards',
             isSubscriptionsTab: activeTab === 'subscriptions',
             contentLabel: tabLabels[activeTab],
@@ -82,11 +80,8 @@ export class ProfileView {
             element.textContent = name;
         }
 
-        const followersElement = this.element.querySelector('.profile-followers');
-        if (followersElement) {
-            followersElement.textContent = Number.isFinite(profile.followers_count)
-                ? formatCount(Number(profile.followers_count), ['подписчик', 'подписчика', 'подписчиков'])
-                : 'Подписчики: —';
+        if (Number.isFinite(profile.followers_count)) {
+            this.setStat('followers', profile.followers_count, ['подписчик', 'подписчика', 'подписчиков']);
         }
 
         const avatar = this.element.querySelector<HTMLImageElement>('.profile-avatar');
@@ -94,6 +89,21 @@ export class ProfileView {
             avatar.src = resolveAvatarUrl(profile.avatar_url);
             this.attachAvatarFallback(avatar);
         }
+    }
+
+    renderFestivalStats(profile: FestivalProfile): void {
+        this.setStat('coins', profile.coins, ['фестивальная монета', 'фестивальные монеты', 'фестивальных монет']);
+        this.setStat('wins', profile.wins, ['победа на фестивале', 'победы на фестивалях', 'побед на фестивалях']);
+    }
+
+    private setStat(key: 'followers' | 'coins' | 'wins', value: number, words: [string, string, string]): void {
+        const stat = this.element.querySelector<HTMLElement>(`[data-profile-${key}]`);
+        if (!stat || !Number.isFinite(value)) return;
+        const label = formatCount(value, words);
+        stat.querySelector('span').textContent = String(value);
+        stat.setAttribute('aria-label', label);
+        stat.title = label;
+        stat.hidden = false;
     }
 
     // Подставляет стандартный аватар при ошибке загрузки изображения.

@@ -4,6 +4,7 @@ import { getUserId, getSessionProfile, saveSession } from '../../data/session';
 
 import './ProfilePage.scss';
 import { fetchMyProfile, fetchMySubscriptions } from '../../api/user';
+import { fetchFestivalProfile } from '../../api/festivals';
 import { PAGE_SIZE } from '../../api/pageSize';
 import { loadAuthorSummary } from '../../data/profile';
 import { fetchUserPublicDesks, fetchMyDesks } from '../../api/boards';
@@ -70,6 +71,12 @@ export class ProfilePage {
 
         this.setupEvents();
         this.loadContent();
+        if (!this.userId) {
+            const { signal } = this.subscriptionEvents;
+            void fetchFestivalProfile(signal).then(profile => {
+                if (!signal.aborted) this.view?.renderFestivalStats(profile);
+            }).catch(() => { /* Остальной профиль доступен независимо от статистики фестивалей. */ });
+        }
         return this.element;
     }
 

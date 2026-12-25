@@ -51,7 +51,11 @@ export function closeFestival(id: number) {
 
 export function fetchPinFestivals(pinId: number | string, signal: AbortSignal, festivalId?: number) {
     const query = festivalId === undefined ? '' : `?festival_id=${festivalId}`;
-    return apiRequest<{ participating: boolean; active_ids: number[] | null; closed_ids: number[] | null }>(
+    return apiRequest<{ participating: boolean; active_ids: number[] | null; closed_ids: number[] | null; withdrawable_ids?: number[] }>(
         `/api/v1/pins/${encodeURIComponent(pinId)}/festivals${query}`, { signal },
     );
+}
+
+export function withdrawFestivalPin(festivalId: number, pinId: string, signal: AbortSignal) {
+    return apiRequest<void>(`${festivalsUrl}/${festivalId}/pins/${encodeURIComponent(pinId)}`, { method: 'DELETE', signal });
 }

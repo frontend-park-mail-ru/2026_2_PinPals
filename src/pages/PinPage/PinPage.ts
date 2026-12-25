@@ -2,7 +2,8 @@
 import { getSessionProfile, getUserId, isAuthenticated } from '../../data/session';
 import './PinPage.scss';
 import { fetchPinById, fetchPinLikesStatistics, setPinLiked, updatePin, deletePin } from '../../api/pins';
-import { fetchFestivalProfile, fetchPinFestivals } from '../../api/festivals';
+import { fetchFestivalProfile, fetchPinFestivals, withdrawFestivalPin } from '../../api/festivals';
+import { confirmAction } from '../../components/Modal/confirmAction';
 import { rememberViewedPin } from '../../data/profilePinActivity';
 import { PinRecommendations } from './PinRecommendations';
 import { PinSaveDialog } from './PinSaveDialog';
@@ -27,6 +28,7 @@ export class PinPage {
     private mobileLayout = window.matchMedia('(max-width: 1024px)');
     private pageEvents = new AbortController();
     private adminDeleteUser: string | null = null;
+    private withdrawFestivalId?: number;
     router?: Router;
     pinId: string;
     pin: Pin | null;
@@ -109,12 +111,38 @@ export class PinPage {
         try {
             const membership = await fetchPinFestivals(this.pinId, signal);
             const activeId = membership.active_ids?.[0];
-            if (signal.aborted || !activeId) return;
+            if (signal.aborted) return;
             const badge = this.element.querySelector<HTMLAnchorElement>('#pinFestivalBadge');
-            badge.href = `/festivals/${activeId}`;
-            badge.hidden = false;
+            if (activeId) badge.href = `/festivals/${activeId}`;
+            badge.hidden = !activeId;
+            this.withdrawFestivalId = membership.withdrawable_ids?.find(id => membership.active_ids?.includes(id));
+            this.element.querySelector('[data-action="withdraw-festival-pin"]').hidden = !this.withdrawFestivalId;
         } catch {
             // Плашка загружается независимо от данных пина.
+        }
+    }
+
+    private async withdrawFromFestival(button: HTMLButtonElement) {
+        const festivalId = this.withdrawFestivalId;
+        if (!festivalId) return;
+        const { signal } = this.pageEvents;
+        button.disabled = true;
+        try {
+            const confirmed = await confirmAction('Убрать работу и её голоса из фестиваля?', 'Убрать', signal);
+            if (!confirmed || signal.aborted) return;
+            await withdrawFestivalPin(festivalId, this.pinId, signal);
+            if (signal.aborted) return;
+            this.withdrawFestivalId = undefined;
+            button.hidden = true;
+            this.element.querySelector('#pinFestivalBadge').hidden = true;
+            this.view?.showActionMessage('Работа убрана из фестиваля');
+            await this.loadFestivalBadge();
+        } catch (error: unknown) {
+            if (signal.aborted) return;
+            this.view?.showActionMessage(getErrorMessage(error));
+            await this.loadFestivalBadge();
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -208,6 +236,11 @@ export class PinPage {
         // Скрывает подтверждение при отмене удаления.
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
+        const withdraw = this.element.querySelector<HTMLButtonElement>('[data-action="withdraw-festival-pin"]');
+        withdraw.addEventListener('click', () => {
+            moreDialog.close();
+            void this.withdrawFromFestival(withdraw);
+        });
         const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
         const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
 

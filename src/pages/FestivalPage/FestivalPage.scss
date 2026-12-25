@@ -31,9 +31,9 @@
     h1 {
         margin: 0;
         max-width: 19ch;
-        font-size: clamp(34px, 5.4vw, 74px);
-        line-height: .99;
-        letter-spacing: -.045em;
+        font-size: clamp(32px, 4.6vw, 56px);
+        line-height: 1.08;
+        letter-spacing: -.025em;
         text-wrap: balance;
     }
 
@@ -94,7 +94,7 @@
     max-width: 72ch;
 }
 
-.festival-hero .festival-summary { max-width: min(58ch, 66%); font-size: clamp(16px, 1.6vw, 19px); }
+.festival-hero .festival-summary { max-width: min(58ch, 66%); }
 
 .festival-countdown {
     display: flex;
@@ -183,7 +183,7 @@
         stroke: currentColor;
         stroke-width: 1.5;
     }
-    strong { font-size: clamp(21px, 2.5vw, 30px); line-height: 1.2; }
+    strong { font-size: 22px; line-height: 1.25; }
     progress { width: 100%; height: 10px; margin-top: 8px; accent-color: #42765e; }
 }
 
@@ -193,10 +193,10 @@
     flex-wrap: wrap;
     margin: 24px 0 14px;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--color-input);
+    border-bottom: 3px solid var(--color-search);
 
-    button, a { background: transparent; }
-    :is(button[aria-pressed="true"], a[aria-current="page"]) { background: var(--color-search); color: var(--festival-ink); }
+    button, a { background: transparent; color: var(--color-text); }
+    :is(button[aria-pressed="true"], a[aria-current="page"]) { background: var(--color-search); }
 }
 
 .festival-tab-links { display: flex; gap: 8px; }
@@ -353,7 +353,7 @@
     color: inherit;
     text-decoration: none;
 
-    strong { font-size: 24px; line-height: 1.15; color: var(--festival-ink); }
+    strong { font-size: 22px; line-height: 1.25; color: var(--festival-ink); }
     > span:first-child { font-size: 14px; }
     p { margin: 0; }
     &:hover { background: #eaf3e9; }
@@ -393,7 +393,7 @@
     gap: 5px 14px;
     min-width: 0;
 
-    strong { color: var(--festival-ink); font-size: 18px; }
+    strong { color: var(--festival-ink); }
     a { width: fit-content; color: inherit; text-decoration-color: var(--color-accent); text-underline-offset: 3px; }
 }
 
@@ -512,7 +512,7 @@
     padding: 4px 10px;
     border-radius: 999px;
     background: var(--podium-tint);
-    font-size: clamp(12px, 1.7vw, 17px);
+    font-size: 14px;
     white-space: nowrap;
 
     svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -550,7 +550,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         text-align: center;
-        font-size: clamp(11px, 1.4vw, 15px);
+        font-size: 14px;
     }
 }
 
@@ -587,6 +587,7 @@ a.festival-podium-preview:hover span { text-decoration: underline; }
     .festival-podium-stats .festival-rank-count { padding: 3px 4px; font-size: 11px; }
     .festival-podium-stats svg { width: 12px; height: 12px; }
     .festival-podium-medal { padding-inline: 5px; }
+    .festival-podium-medal, .festival-podium-preview span { font-size: 12px; }
     .festival-podium-medal svg { width: 16px; height: 16px; }
 }
 

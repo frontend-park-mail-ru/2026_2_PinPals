@@ -51,8 +51,8 @@ export class HomePage {
             if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
             const { signal } = this.request;
-            const skeleton = this.createFeedSkeleton();
-            loading.append(skeleton);
+            const skeleton = grid.childElementCount === 0 ? this.createFeedSkeleton() : null;
+            if (skeleton) loading.append(skeleton);
 
             try {
                 const pins = await feed.next();
@@ -68,7 +68,7 @@ export class HomePage {
                     loadError.hidden = false;
                 }
             } finally {
-                skeleton.remove();
+                skeleton?.remove();
                 if (!signal.aborted) {
                     isLoading = false;
                     // Переподключаем наблюдение, если маркер всё ещё виден.
