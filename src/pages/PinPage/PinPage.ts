@@ -2,7 +2,8 @@
 import { getSessionProfile, getUserId, isAuthenticated } from '../../data/session';
 import './PinPage.scss';
 import { fetchPinById, fetchPinLikesStatistics, setPinLiked, updatePin, deletePin } from '../../api/pins';
-import { fetchPinFestivals } from '../../api/festivals';
+import { fetchFestivalProfile, fetchPinFestivals } from '../../api/festivals';
+import { rememberViewedPin } from '../../data/profilePinActivity';
 import { PinRecommendations } from './PinRecommendations';
 import { PinSaveDialog } from './PinSaveDialog';
 import { PinView } from './PinView';
@@ -25,6 +26,7 @@ export class PinPage {
     private saveDialog: PinSaveDialog | null = null;
     private mobileLayout = window.matchMedia('(max-width: 1024px)');
     private pageEvents = new AbortController();
+    private adminDeleteUser: string | null = null;
     router?: Router;
     pinId: string;
     pin: Pin | null;
@@ -66,10 +68,13 @@ export class PinPage {
 
     /** Загружает данные пина с сервера. */
     async loadData() {
+        const viewerId = isAuthenticated() ? getUserId() : null;
         try {
-            this.pin = await fetchPinById(this.pinId);
+            this.pin = await fetchPinById(this.pinId, this.pageEvents.signal);
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.renderPin();
+            if (viewerId && viewerId === getUserId() && isAuthenticated()) rememberViewedPin(viewerId, this.pin.pin_id);
+            void this.loadDeletePermission();
             const authorId = this.pin.author?.user_id || this.pin.creator_id;
             const subscribeButton = this.element.querySelector<HTMLButtonElement>(
                 '[data-action="subscribe"]'
@@ -130,11 +135,38 @@ export class PinPage {
         const authorId = this.pin.author?.user_id || this.pin.creator_id;
         const { name, avatarUrl } = getSessionProfile();
         this.view?.renderPin(this.pin, String(authorId) === getUserId(), name, avatarUrl);
+        this.view?.setDeletePermission(this.canDeletePin());
         this.view?.updateLike(this.interactions);
+    }
+
+    private canDeletePin(): boolean {
+        const userId = getUserId();
+        const creatorId = this.pin?.author?.user_id ?? this.pin?.creator_id;
+        return Boolean(this.pin && isAuthenticated() && userId &&
+            (userId === String(creatorId) || userId === this.adminDeleteUser));
+    }
+
+    private async loadDeletePermission() {
+        const userId = isAuthenticated() ? getUserId() : null;
+        this.view?.setDeletePermission(this.canDeletePin());
+        if (!this.pin || !userId || this.canDeletePin()) return;
+        const { signal } = this.pageEvents;
+        try {
+            const profile = await fetchFestivalProfile(signal);
+            if (signal.aborted || userId !== getUserId() || !isAuthenticated()) return;
+            this.adminDeleteUser = profile.is_admin ? userId : null;
+            this.view?.setDeletePermission(this.canDeletePin());
+        } catch {
+            // При ошибке остаётся только действие владельца.
+        }
     }
 
     /** Подключает кнопки лайка, поделиться и комментариев. */
     setupEvents() {
+        window.addEventListener('app:session-changed', () => {
+            this.adminDeleteUser = null;
+            void this.loadDeletePermission();
+        }, { signal: this.pageEvents.signal });
         // Переключает лайк при нажатии на кнопку.
         this.element.querySelector<HTMLButtonElement>('[data-action="like"]').addEventListener('click', () => {
             this.changeLike();
@@ -187,6 +219,11 @@ export class PinPage {
 
         // Открывает подтверждение удаления из мобильного меню.
         deletePinAction?.addEventListener('click', () => {
+            if (!this.canDeletePin()) return;
+            const creatorId = this.pin.author?.user_id ?? this.pin.creator_id;
+            this.element.querySelector('#pinDeleteDescription').textContent = String(creatorId) === getUserId()
+                ? 'Пин будет удалён из ваших досок и больше не будет доступен'
+                : 'Вы удаляете чужой пин как администратор. Он больше не будет доступен пользователям';
             moreDialog?.close();
             deleteModal.hidden = false;
         });
@@ -253,14 +290,14 @@ export class PinPage {
         }
     }
 
-    // Удаляет пин владельца и обрабатывает результат подтверждения.
+    // Удаляет пин после подтверждения владельцем или администратором.
     async deleteCurrentPin() {
-        if (!this.pin || String(this.pin.creator_id) !== getUserId()) return;
+        if (!this.canDeletePin()) return;
         const button = this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm');
         button.disabled = true;
         try {
             await deletePin(this.pinId);
-            this.router?.navigateBack('/home');
+            if (!this.isDestroyed) this.router?.navigateBack('/home');
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
             button.disabled = false;

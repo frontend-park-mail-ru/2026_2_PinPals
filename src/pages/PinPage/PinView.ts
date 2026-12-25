@@ -34,15 +34,10 @@ export class PinView {
             if (authorId) link.href = `/chats?user=${encodeURIComponent(authorId)}`;
         }
         const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
-        const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
-
         if (editPinAction) editPinAction.hidden = !isMyPin;
-        if (deletePinAction) deletePinAction.hidden = !isMyPin;
         const sheetEdit = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-edit"]');
-        const sheetDelete = this.element.querySelector<HTMLButtonElement>('[data-action="sheet-delete"]');
 
         if (sheetEdit) sheetEdit.hidden = !isMyPin;
-        if (sheetDelete) sheetDelete.hidden = !isMyPin;
         const authorName = author?.name?.trim() || author?.user_tag?.trim()
             || (isMyPin ? (viewerName || 'Вы') : 'Автор пина');
         this.element.querySelector('#pinAuthorName').textContent = authorName;
@@ -67,6 +62,12 @@ export class PinView {
 
         this.element.querySelector('#pinLoading').hidden = true;
         this.element.querySelector('#pinLayout').hidden = false;
+    }
+
+    setDeletePermission(allowed: boolean): void {
+        for (const action of this.element.querySelectorAll<HTMLButtonElement>('[data-action="delete-pin"], [data-action="sheet-delete"]')) {
+            action.hidden = !allowed;
+        }
     }
 
     // На узких экранах открываем действия и комментарии в диалогах.

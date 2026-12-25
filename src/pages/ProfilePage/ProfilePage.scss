@@ -120,8 +120,17 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
 
 .profile-toolbar-actions {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 12px;
+}
+
+.profile-subscriptions-more {
+    width: auto;
+    padding-inline: 16px;
+    margin: 12px auto 0;
+
+    &[hidden] { display: none; }
 }
 
 .profile-edit-link {

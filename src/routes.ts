@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage/LoginPage';
 import { HomePage } from './pages/HomePage/HomePage';
 import { PinPage } from './pages/PinPage/PinPage';
 import { ProfilePage } from './pages/ProfilePage/ProfilePage';
+import type { ProfileTab } from './pages/ProfilePage/ProfileView';
 import { ProfileEditPage } from './pages/ProfileEditPage/ProfileEditPage';
 import { BoardPage } from './pages/BoardPage/BoardPage';
 import { CreatePinPage } from './pages/CreatePinPage/CreatePinPage';
@@ -14,6 +15,7 @@ import { CreateBoardPage } from './pages/CreateBoardPage/CreateBoardPage';
 import { ChatPage } from './pages/ChatPage/ChatPage';
 import { NotificationsPage } from './pages/NotificationsPage/NotificationsPage';
 import { FestivalPage } from './pages/FestivalPage/FestivalPage';
+import { AdminPage } from './pages/AdminPage/AdminPage';
 import type { Notifications } from './components/Notifications/Notifications';
 
 
@@ -42,6 +44,11 @@ export type AppRoute = {
 
 // Роутер перебирает правила сверху вниз и использует первое совпадение.
 export const routes: AppRoute[] = [
+    {
+        pattern: /^\/admin\/moderation\/?$/,
+        requiresAuth: true,
+        pages: (_, { router }) => [{ key: 'admin-moderation', instance: new AdminPage(router) }],
+    },
     {
         pattern: /^\/festival\/?$/,
         pages: (_, { router }) => [{ key: 'festival', instance: new FestivalPage(router) }],
@@ -83,10 +90,11 @@ export const routes: AppRoute[] = [
         ],
     },
     {
-        pattern: /^\/profile\/subscriptions\/?$/,
+        pattern: /^\/profile\/(subscriptions|liked|history)\/?$/,
         requiresAuth: true,
-        // Открывает поисковую страницу в режиме подписок.
-        pages: (_, { router }) => [{ key: 'subscriptions', instance: new SearchPage(router, 'subscriptions') }],
+        pages: (match, { router }) => [
+            { key: `profile-${match[1]}`, instance: new ProfilePage({ router, activeTab: match[1] as ProfileTab }) },
+        ],
     },
     {
         pattern: /^\/profile\/edit\/?$/,

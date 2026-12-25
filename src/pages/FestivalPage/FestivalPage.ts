@@ -10,6 +10,7 @@ import { PinColumns } from '../../components/PinCard/pinColumns';
 import { PinCard } from '../../components/PinCard/PinCard';
 import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 import { animateLike } from '../../utils/animateLike';
+import { formatCount } from '../../utils/formatCount';
 import { loadMyPins } from '../../data/pins';
 import { getUserId, isAuthenticated } from '../../data/session';
 import type { Router } from '../../routes';
@@ -185,6 +186,7 @@ export class FestivalPage {
                 description: festival?.description,
                 notice: this.details?.notice,
                 quota,
+                rewardText: quota && formatCount(quota.reward, ['монета', 'монеты', 'монет']),
                 profile: this.profile,
                 profileError,
                 showStats: Boolean(quota || this.profile),

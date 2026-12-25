@@ -13,8 +13,8 @@ export async function fetchPins(limit = PAGE_SIZE, cursor: PinCursor | null = nu
 }
 
 // Загружает данные одного пина.
-export async function fetchPinById(pinId: string | number): Promise<Pin> {
-    return apiRequest<Pin>(`/api/v1/pins/${encodeURIComponent(pinId)}`);
+export async function fetchPinById(pinId: string | number, signal?: AbortSignal): Promise<Pin> {
+    return apiRequest<Pin>(`/api/v1/pins/${encodeURIComponent(pinId)}`, { signal });
 }
 
 // Отправляет изменения названия или описания пина.

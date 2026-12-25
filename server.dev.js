@@ -1102,8 +1102,8 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
     if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина' });
     const pin = pins.get(pinId);
     if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
-    if (Number(pin.creator_id) !== Number(req.user.user_id)) {
-        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может только его автор' });
+    if (Number(pin.creator_id) !== Number(req.user.user_id) && !req.user.is_admin) {
+        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может его автор или администратор' });
     }
 
     pins.delete(pinId);

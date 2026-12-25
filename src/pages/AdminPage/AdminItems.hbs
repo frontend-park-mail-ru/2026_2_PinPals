@@ -1,0 +1,9 @@
+{{#each pins}}
+<article class="admin-row" data-pin="{{pin_id}}">
+    <a class="admin-details" href="/pin/{{pin_id}}">
+        {{#if image_url}}<img src="{{image_url}}" loading="lazy" alt="">{{/if}}
+        <strong>{{#if name}}{{name}}{{else}}Пин №{{pin_id}}{{/if}}</strong>
+    </a>
+    <button type="button" class="btn btn-second admin-delete" data-delete-pin>Удалить</button>
+</article>
+{{/each}}

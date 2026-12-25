@@ -67,21 +67,7 @@
         {{/if}}
 
         <section class="profile-toolbar">
-            <nav class="profile-tabs" aria-label="Разделы профиля">
-                <a
-                        class="profile-tab {{#if isPinsTab}}is-active{{/if}}"
-                        href="{{pinsUrl}}"
-                        {{#if isPinsTab}}aria-current="page"{{/if}}
-                >Пины</a>
-                <a
-                        class="profile-tab {{#if isBoardsTab}}is-active{{/if}}"
-                        href="{{boardsUrl}}"
-                        {{#if isBoardsTab}}aria-current="page"{{/if}}
-                >Доски</a>
-                {{#if isOwnProfile}}
-                    <a class="profile-tab" href="/profile/subscriptions">Мои подписки</a>
-                {{/if}}
-            </nav>
+            {{{profileTabs}}}
 
         <div class="profile-toolbar-actions">
             {{#if isOwnProfile}}
@@ -101,16 +87,18 @@
         </div>
         </section>
 
-        {{#if isPinsTab}}
-            <section class="profile-content" aria-label="Сохранённые пины">
-                <div class="profile-pins-grid" id="profilePinsGrid"></div>
-                <div class="profile-content-state" id="profileContentState" role="status"></div>
-            </section>
-        {{else}}
-            <section class="profile-content" aria-label="Сохранённые доски">
+        <section class="profile-content" aria-label="{{contentLabel}}">
+            {{#if isBoardsTab}}
                 <div class="profile-boards-grid" id="profileBoardsGrid"></div>
-                <div class="profile-content-state" id="profileContentState" role="status" hidden></div>
-            </section>
-        {{/if}}
+            {{else if isSubscriptionsTab}}
+                <div class="profile-boards-grid" id="profileSubscriptionsGrid"></div>
+            {{else}}
+                <div class="profile-pins-grid" id="profilePinsGrid"></div>
+            {{/if}}
+            <div class="profile-content-state" id="profileContentState" role="status"></div>
+            {{#if isSubscriptionsTab}}
+                <button class="btn btn-second profile-subscriptions-more" type="button" hidden>Показать ещё</button>
+            {{/if}}
+        </section>
     </main>
 </div>

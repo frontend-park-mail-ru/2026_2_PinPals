@@ -6,6 +6,14 @@ import type { DomRoot } from '../../types/dom';
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from '../../utils/images';
 import { formatCount } from '../../utils/formatCount';
 import template from './ProfilePage.hbs';
+import tabsTemplate from './ProfileTabs.hbs';
+
+export type ProfileTab = 'pins' | 'boards' | 'subscriptions' | 'liked' | 'history';
+
+const tabLabels: Record<ProfileTab, string> = {
+    pins: 'Пины', boards: 'Доски', subscriptions: 'Мои подписки',
+    liked: 'Мне понравилось', history: 'История просмотров',
+};
 
 export class ProfileView {
     private pinColumns = new PinColumns();
@@ -14,7 +22,7 @@ export class ProfileView {
     // Сохраняет ссылки на разметку и контекст профиля.
     constructor(
         private readonly userId: string | null,
-        activeTab: 'pins' | 'boards',
+        activeTab: ProfileTab,
         pinId: string | null,
         session: { name: string | null; tag: string | null; avatarUrl: string | null },
     ) {
@@ -33,13 +41,22 @@ export class ProfileView {
             showSubscription: Boolean(this.userId),
             chatUrl: `/chats?user=${this.userId}`,
             profileTitle: this.userId ? '' : 'Ваши сохраненные идеи',
-            pinsUrl: `${profileUrl}/pins${sourcePin}`,
-            boardsUrl: `${profileUrl}/boards${sourcePin}`,
+            profileTabs: tabsTemplate({
+                isOwnProfile: !this.userId,
+                pinsUrl: `${profileUrl}/pins${sourcePin}`,
+                boardsUrl: `${profileUrl}/boards${sourcePin}`,
+                isPinsTab: activeTab === 'pins',
+                isBoardsTab: activeTab === 'boards',
+                isSubscriptionsTab: activeTab === 'subscriptions',
+                isLikedTab: activeTab === 'liked',
+                isHistoryTab: activeTab === 'history',
+            }),
             userAvatarUrl,
             userInitial: userName.trim().charAt(0).toUpperCase() || 'П',
             followersLabel,
-            isPinsTab: activeTab === 'pins',
             isBoardsTab: activeTab === 'boards',
+            isSubscriptionsTab: activeTab === 'subscriptions',
+            contentLabel: tabLabels[activeTab],
         });
 
         this.element = wrapper.firstElementChild as DomRoot;
@@ -97,8 +114,12 @@ export class ProfileView {
         grid.replaceChildren();
 
         this.pinColumns.disconnect();
-        this.pinColumns.append(grid, pins);
+        this.appendPins(pins);
         this.showContentMessage(pins.length ? '' : (this.userId ? 'Автор пока не добавил пины' : 'Поделитесь первой идеей'), 'pin');
+    }
+
+    appendPins(pins: Pin[]): void {
+        this.pinColumns.append(this.element.querySelector<HTMLElement>('#profilePinsGrid'), pins);
     }
 
     // Переключает галерею досок и подсказку для пустого списка.
