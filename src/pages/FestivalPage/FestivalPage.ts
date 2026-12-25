@@ -52,6 +52,7 @@ export class FestivalPage {
     private listRequest?: AbortController;
     private pickerRequest?: AbortController;
     private deadlineTimer?: ReturnType<typeof setTimeout>;
+    private countdownTimer?: ReturnType<typeof setTimeout>;
     private details: FestivalDetails | null = null;
     private profile: FestivalProfile | null = null;
     private active = false;
@@ -86,6 +87,7 @@ export class FestivalPage {
         this.pickerRequest?.abort();
         this.pinColumns.disconnect();
         clearTimeout(this.deadlineTimer);
+        clearTimeout(this.countdownTimer);
         this.header?.destroy();
     }
 
@@ -145,6 +147,7 @@ export class FestivalPage {
     private async load(announcement = '') {
         const { signal } = this.events;
         clearTimeout(this.deadlineTimer);
+        clearTimeout(this.countdownTimer);
         this.listRequest?.abort();
         this.pickerRequest?.abort();
         this.pickerDialog.close();
@@ -183,6 +186,7 @@ export class FestivalPage {
                 festival,
                 tabsUrl,
                 ...(festival && festivalDates(festival)),
+                endClock: festival && timeFormat.format(new Date(festival.closed_at || festival.ends_at)),
                 description: festival?.description,
                 notice: this.details?.notice,
                 quota,
@@ -202,6 +206,7 @@ export class FestivalPage {
             const tab = new URLSearchParams(window.location.search).get('tab');
             const selected = tab === 'leaderboard' || tab === 'rules' || tab === 'works' ? tab : null;
             this.showSection(festival ? selected ?? (festival.closed ? 'leaderboard' : 'works') : 'archive');
+            if (this.open) this.startCountdown(Date.parse(festival.ends_at));
             if (festival && !festival.closed) {
                 const delay = Date.parse(festival.ends_at) - Date.now() + 250;
                 this.deadlineTimer = setTimeout(
@@ -222,6 +227,21 @@ export class FestivalPage {
         } finally {
             this.content.setAttribute('aria-busy', 'false');
         }
+    }
+
+    private startCountdown(endsAt: number): void {
+        const clock = this.content.querySelector('[data-festival-countdown]');
+        const update = () => {
+            const remaining = Math.max(0, endsAt - Date.now());
+            const minutes = Math.ceil(remaining / 60_000);
+            clock.textContent = [
+                formatCount(Math.floor(minutes / 1440), ['день', 'дня', 'дней']),
+                formatCount(Math.floor(minutes / 60) % 24, ['час', 'часа', 'часов']),
+                formatCount(minutes % 60, ['минута', 'минуты', 'минут']),
+            ].join(' · ');
+            if (remaining > 0) this.countdownTimer = setTimeout(update, (remaining % 60_000 || 60_000) + 20);
+        };
+        update();
     }
 
     private participationHint(): string {
@@ -293,15 +313,16 @@ export class FestivalPage {
                     ...rank,
                     wins: Math.max(0, rank.wins - Number(closed && rank.place === 1)),
                     avatar_url: resolveAvatarUrl(rank.avatar_url),
+                    best_pin: rank.best_pin && {
+                        ...rank.best_pin,
+                        image_url: resolveImageUrl(rank.best_pin.image_url),
+                        voteLabel: formatCount(rank.best_pin.votes, ['голос', 'голоса', 'голосов']),
+                    },
                 }));
                 markup = itemsTemplate({
                     podium: closed && ranks.filter(rank => rank.place <= 3).map(rank => ({
                         ...rank,
                         winner: rank.place === 1,
-                        best_pin: rank.best_pin && {
-                            ...rank.best_pin,
-                            image_url: resolveImageUrl(rank.best_pin.image_url),
-                        },
                     })),
                     ranks: closed ? ranks.filter(rank => rank.place > 3) : ranks,
                 });

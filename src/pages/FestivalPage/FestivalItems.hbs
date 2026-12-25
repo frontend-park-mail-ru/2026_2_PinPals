@@ -20,7 +20,7 @@
             {{#if best_pin.image_url}}
             <img src="{{best_pin.image_url}}" alt="" loading="lazy">
             {{/if}}
-            <span>{{best_pin.name}}</span>
+            <span class="festival-rank-best-title">{{best_pin.name}}</span>
         </a>
         {{else}}
         <div class="festival-podium-preview"><span>Превью недоступно</span></div>
@@ -30,9 +30,9 @@
             <strong>{{author}}</strong>
         </div>
         <div class="festival-podium-stats">
-            <span class="festival-rank-count" title="Фестивальные голоса">
+            <span class="festival-rank-count" title="Всего голосов за работы участника">
                 <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
-                <span class="festival-visually-hidden">Фестивальные голоса</span><strong>{{votes}}</strong>
+                <span class="festival-visually-hidden">Всего голосов за работы участника</span><strong>{{votes}}</strong>
             </span>
             <span class="festival-rank-count festival-rank-count--wins" title="Прошлые победы">
                 <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
@@ -54,12 +54,21 @@
     <img class="festival-avatar" src="{{avatar_url}}" loading="lazy" alt="">
     <div class="festival-rank-author">
         <strong>{{author}}</strong>
-        {{#if best_pin}}<a href="/pin/{{best_pin.pin_id}}">Лучшая работа</a>{{/if}}
+        {{#if best_pin}}
+        <a class="festival-rank-best" href="/pin/{{best_pin.pin_id}}" title="Лучшая работа · {{best_pin.voteLabel}}">
+            {{#if best_pin.image_url}}<img src="{{best_pin.image_url}}" alt="" loading="lazy">{{/if}}
+            <span>{{best_pin.name}}</span>
+            <small class="festival-rank-best-votes" aria-label="{{best_pin.voteLabel}}">
+                <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+                <span>{{best_pin.votes}}</span>
+            </small>
+        </a>
+        {{/if}}
     </div>
     <div class="festival-rank-stats">
-        <span class="festival-rank-count" title="Фестивальные голоса">
+        <span class="festival-rank-count" title="Всего голосов за работы участника" aria-label="Всего голосов за работы участника: {{votes}}">
             <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
-            <span class="festival-visually-hidden">Фестивальные голоса</span><strong>{{votes}}</strong>
+            <strong>{{votes}}</strong>
         </span>
         <span class="festival-rank-count festival-rank-count--wins" title="Прошлые победы">
             <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>

@@ -96,6 +96,20 @@
 
 .festival-hero .festival-summary { max-width: min(58ch, 66%); font-size: clamp(16px, 1.6vw, 19px); }
 
+.festival-countdown {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+
+    strong {
+        background: rgb(255 255 252 / .72);
+        padding: 6px 12px;
+        border-radius: 12px;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
 .festival-button,
 .festival-tabs button,
 .festival-archive-link,
@@ -373,10 +387,48 @@
 }
 
 .festival-rank-author {
-    display: grid;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    min-width: 0;
 
     strong { color: var(--festival-ink); font-size: 18px; }
     a { width: fit-content; color: inherit; text-decoration-color: var(--color-accent); text-underline-offset: 3px; }
+}
+
+.festival-rank-author .festival-rank-best {
+    display: inline-flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 8px;
+    border-radius: 10px;
+    background: rgb(255 255 252 / .68);
+    text-decoration: none;
+
+    &:hover .festival-rank-best-title { text-decoration: underline; }
+    img { width: 29px; height: 29px; border-radius: 6px; object-fit: cover; }
+    span { min-width: 0; overflow-wrap: anywhere; }
+}
+
+.festival-rank-best-title,
+.festival-rank-best-votes {
+    font: inherit;
+    line-height: 1.25;
+}
+
+.festival-rank-best-votes {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--festival-ink);
+    white-space: nowrap;
+
+    svg { width: 12px; height: 12px; fill: currentColor; transform: translateY(1.5px); }
 }
 
 .festival-rank-stats { display: flex; flex-wrap: wrap; gap: 6px; }

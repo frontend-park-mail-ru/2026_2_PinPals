@@ -2,7 +2,7 @@
 import { createLink } from '../../components/createLink';
 import './HomePage.scss';
 import { HomeFeed, type HomeSort } from '../../data/homeFeed';
-import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
+import { fetchFestivals } from '../../api/festivals';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
@@ -12,6 +12,7 @@ import type { Router } from '../../routes';
 export class HomePage {
     private pinColumns = new PinColumns();
     private request = new AbortController();
+    private pageEvents = new AbortController();
     router?: Router;
     header: Header | null;
     observer: IntersectionObserver | null;
@@ -42,13 +43,15 @@ export class HomePage {
         let sentinel: HTMLElement | null = null;
         const empty = homePage.querySelector<HTMLElement>('#homeEmpty');
         const loading = wrapper.querySelector('[data-feed-loading]');
+        const banner = wrapper.querySelector<HTMLAnchorElement>('.home-festival-banner');
+        void this.loadFestivalBanner(banner);
 
         // Запрашивает очередную порцию пинов и обновляет видимое состояние ленты.
         const loadPins = async () => {
             if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
             const { signal } = this.request;
-            const skeleton = createLoadingSkeleton('Загрузка ленты');
+            const skeleton = this.createFeedSkeleton();
             loading.append(skeleton);
 
             try {
@@ -110,12 +113,39 @@ export class HomePage {
         return wrapper;
     }
 
+    private async loadFestivalBanner(banner: HTMLAnchorElement) {
+        const { signal } = this.pageEvents;
+        try {
+            const { festivals } = await fetchFestivals('open', 1, 0, signal);
+            const festival = festivals[0];
+            if (signal.aborted || !festival || festival.closed || Date.parse(festival.ends_at) <= Date.now()) return;
+            banner.querySelector('[data-festival-name]').textContent = festival.name;
+            banner.hidden = false;
+        } catch {
+            // При недоступном API фестивалей главная лента остаётся доступной.
+        }
+    }
+
+    private createFeedSkeleton(): HTMLElement {
+        const skeleton = document.createElement('div');
+        skeleton.className = 'pins-grid home-feed-skeleton';
+        skeleton.setAttribute('role', 'status');
+        skeleton.setAttribute('aria-label', 'Загрузка ленты');
+        for (let index = 0; index < 6; index += 1) {
+            const column = document.createElement('div');
+            column.append(document.createElement('span'), document.createElement('span'));
+            skeleton.append(column);
+        }
+        return skeleton;
+    }
+
     // Обновляет верхнюю панель при смене состояния входа.
     refreshHeader() { this.header?.refresh(); }
 
     // Отключает наблюдение за лентой, карточками и верхней панелью.
     destroy() {
         this.request.abort();
+        this.pageEvents.abort();
         this.pinColumns.disconnect();
         this.header?.destroy();
         this.header = null;

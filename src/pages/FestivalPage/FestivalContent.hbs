@@ -7,13 +7,16 @@
     <div class="festival-hero-heading">
         {{#if festival}}
         <p class="festival-dates">
-            <time datetime="{{festival.created_at}}">{{startDate}}</time> — <time datetime="{{endTime}}">{{endDate}}</time>
+            <time datetime="{{festival.created_at}}">{{startDate}}</time> — <time datetime="{{endTime}}">{{endDate}} в {{endClock}}</time>
         </p>
         {{/if}}
         <h1>{{#if festival}}{{festival.name}}{{else}}Прошедшие фестивали{{/if}}</h1>
     </div>
     {{#if festival}}
         {{#if description}}<p class="festival-summary">{{description}}</p>{{/if}}
+        {{#if open}}
+        <p class="festival-countdown"><span>До окончания</span> <strong data-festival-countdown></strong></p>
+        {{/if}}
         {{#if notice}}<p>Фестиваль завершился — итоги уже здесь</p>{{/if}}
     {{else}}
         {{#unless active}}<p>Пока новый фестиваль готовится, загляните в архив</p>{{/unless}}
