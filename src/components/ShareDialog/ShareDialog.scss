@@ -126,6 +126,11 @@
         width: auto;
         min-width: 104px;
         white-space: nowrap;
+        background-color: color-mix(in srgb, var(--color-accent) 75%, black);
+
+        &:hover:enabled {
+            background-color: color-mix(in srgb, var(--color-accent) 65%, black);
+        }
     }
 
     .share-empty {
