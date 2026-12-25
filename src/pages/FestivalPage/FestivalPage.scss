@@ -305,13 +305,13 @@
     transition: opacity .18s ease, transform .23s ease-out;
 }
 
-.festival-vote:is(:hover, :focus-visible) .festival-vote-count {
+.festival-vote--show-count .festival-vote-count {
     opacity: 1;
     transform: translate(0, -50%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .festival-vote-count { transition: none; }
+    .festival-vote-count { transition-duration: 0s; }
 }
 
 .festival-archive,
@@ -360,6 +360,10 @@
     border-radius: 50%;
     background: var(--color-back);
 }
+
+.festival-rank--place-1 { background: linear-gradient(110deg, #faf1d9, #fffcf1); border-color: #eeddb8; }
+.festival-rank--place-2 { background: linear-gradient(110deg, #e6efed, #f7faf9); }
+.festival-rank--place-3 { background: linear-gradient(110deg, #f5e9de, #fdf9f4); border-color: #efdfcf; }
 
 .festival-avatar {
     width: 42px;

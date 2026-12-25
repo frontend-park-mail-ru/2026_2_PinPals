@@ -1,6 +1,6 @@
 {{#with work}}
 <article class="pin-card festival-card">
-    <button type="button" class="festival-vote" data-vote="{{pin_id}}" aria-pressed="{{voted}}" aria-label="{{voteLabel}}" {{#if voteDisabled}}disabled{{/if}}>
+    <button type="button" class="festival-vote" data-vote="{{pin_id}}" aria-pressed="{{voted}}" aria-label="{{voteLabel}}" {{#if voteDisabled}}aria-disabled="true"{{/if}}>
         <span class="festival-vote-count" data-votes aria-hidden="true">{{votes}}</span>
         <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
     </button>
@@ -38,9 +38,9 @@
                 <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
                 <span class="festival-visually-hidden">Прошлые победы</span><strong>{{wins}}</strong>
             </span>
-            <span class="festival-rank-count festival-podium-reward" title="{{rewardLabel}}">
+            <span class="festival-rank-count festival-podium-reward" title="Выигранные монеты">
                 <svg aria-hidden="true"><use href="/img/festival-icons.svg#coins"></use></svg>
-                <span class="festival-visually-hidden">{{rewardLabel}}</span><strong>{{reward}}</strong>
+                <span class="festival-visually-hidden">Выигранные монеты</span><strong>{{reward}}</strong>
             </span>
         </div>
     </article>
@@ -49,7 +49,7 @@
 {{/if}}
 
 {{#each ranks}}
-<article class="festival-rank">
+<article class="festival-rank festival-rank--place-{{place}}">
     <strong class="festival-place" aria-label="{{place}} место">{{place}}</strong>
     <img class="festival-avatar" src="{{avatar_url}}" loading="lazy" alt="">
     <div class="festival-rank-author">

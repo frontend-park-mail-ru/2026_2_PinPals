@@ -293,17 +293,15 @@ export class FestivalPage {
                     avatar_url: resolveAvatarUrl(rank.avatar_url),
                 }));
                 markup = itemsTemplate({
-                    podium: ranks.filter(rank => rank.place <= 3).map(rank => ({
+                    podium: closed && ranks.filter(rank => rank.place <= 3).map(rank => ({
                         ...rank,
                         winner: rank.place === 1,
                         best_pin: rank.best_pin && {
                             ...rank.best_pin,
                             image_url: resolveImageUrl(rank.best_pin.image_url),
                         },
-                        reward: closed ? rank.reward : 26 - rank.place,
-                        rewardLabel: closed ? 'Выигранные монеты' : 'Монеты за это место',
                     })),
-                    ranks: ranks.filter(rank => rank.place > 3),
+                    ranks: closed ? ranks.filter(rank => rank.place > 3) : ranks,
                 });
             } else {
                 const { pins } = await fetchFestivalPins(id, this.sort, PAGE_SIZE, this.offset, signal);
@@ -352,7 +350,52 @@ export class FestivalPage {
         const link = new PinCard({ pin_id: pin.pin_id, image_url: pin.image_url, name: pin.name }).render();
         link.classList.remove('pin-card');
         work.prepend(link);
+        this.bindVoteCount(work.querySelector<HTMLButtonElement>('.festival-vote'));
         return work;
+    }
+
+    private bindVoteCount(button: HTMLButtonElement) {
+        let timer: ReturnType<typeof setTimeout>;
+        let hovered = false;
+        let focused = false;
+        const reveal = () => {
+            clearTimeout(timer);
+            button.classList.add('festival-vote--show-count');
+        };
+        const scheduleHide = () => {
+            clearTimeout(timer);
+            if (hovered || focused) return;
+            timer = setTimeout(() => button.classList.remove('festival-vote--show-count'), 2000);
+        };
+
+        button.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'touch') return;
+            hovered = true;
+            reveal();
+        });
+        button.addEventListener('pointerleave', event => {
+            if (event.pointerType === 'touch') return;
+            hovered = false;
+            scheduleHide();
+        });
+        button.addEventListener('focus', () => {
+            focused = button.matches(':focus-visible');
+            if (focused) reveal();
+        });
+        button.addEventListener('blur', () => {
+            if (!focused) return;
+            focused = false;
+            scheduleHide();
+        });
+        button.addEventListener('click', event => {
+            const touch = event.pointerType === 'touch'
+                || (!event.pointerType && event.detail > 0 && window.matchMedia('(hover: none)').matches);
+            if (!touch) return;
+            hovered = false;
+            focused = false;
+            reveal();
+            scheduleHide();
+        });
     }
 
     private voteLabel(pin: FestivalPin) {
@@ -394,7 +437,7 @@ export class FestivalPage {
         } finally {
             this.pendingVotes.delete(pinId);
             button.removeAttribute('aria-busy');
-            button.disabled = !this.open;
+            if (!this.open) button.setAttribute('aria-disabled', 'true');
         }
     }
 
