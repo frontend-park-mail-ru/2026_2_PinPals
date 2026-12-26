@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Выбор доски и сохранение открытого пина.
 import { addPinToBoard, fetchBoardPreview, fetchMyDesks } from '../../api/boards';
 import type { DomRoot } from '../../types/dom';
@@ -29,7 +30,7 @@ export class PinSaveDialog {
         const modal = this.element.querySelector('#pinSaveModal');
         const list = this.element.querySelector('#pinSaveList');
         this.showSaveMessage('');
-        list.textContent = 'Загружаем доски…';
+        list.replaceChildren(createLoadingSkeleton('Загрузка досок', 'rows'));
         modal.hidden = false;
 
         try {

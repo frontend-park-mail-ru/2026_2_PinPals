@@ -20,7 +20,28 @@
                 <button type="button" data-filter="pin_comment" aria-pressed="false">Комментарии</button>
             </div>
         </details>
-        <label><input type="checkbox"> Звук</label>
+        <button class="notification-sound"
+                type="button"
+                aria-label="Включить звук"
+                aria-pressed="false"
+                title="Звук уведомлений">
+
+            <svg class="sound-icon sound-icon--on"
+                viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M3 9v6h4l5 4V5L7 9H3Z"/>
+                <path d="M16 9a5 5 0 0 1 0 6"/>
+                <path d="M19 5a10 10 0 0 1 0 14"/>
+            </svg>
+
+            <svg class="sound-icon sound-icon--off"
+                viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M3 9v6h4l5 4V5L7 9H3Z"/>
+                <path d="m16 9 5 6m0-6-5 6"/>
+                <path d="m3 3 18 18"/>
+            </svg>
+        </button>
     </div>
     <p class="notifications-status" role="status"></p>
     <div class="notifications-list"></div>

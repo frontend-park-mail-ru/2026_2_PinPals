@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Отрисовка диалогов, сообщений, ответов и превью ссылок в чате.
 import type { Chat, ChatMessage, User } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
@@ -59,7 +60,7 @@ export class ChatView {
         const link = this.element.querySelector<HTMLAnchorElement>('#chatParticipant');
         link.href = `/profile/${participant.user_id}`;
         link.replaceChildren(this.avatar(participant), document.createTextNode(participant.name || participant.user_tag));
-        this.element.querySelector('#chatHistory').textContent = 'Загружаем сообщения…';
+        this.element.querySelector('#chatHistory').replaceChildren(createLoadingSkeleton('Загрузка сообщений', 'rows'));
     }
 
     // Открывает меню выбранного сообщения или закрывает его повторным нажатием.

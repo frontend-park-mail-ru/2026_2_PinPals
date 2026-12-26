@@ -1,3 +1,4 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Загрузка, показ и редактирование комментариев и ответов к пину.
 import { canModerateComments } from '../../api/user';
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/social';
@@ -29,6 +30,7 @@ export class PinComments {
     // Находит элементы формы и подключает обработчики комментариев.
     constructor(private root: DomRoot, private pinId: string, private owner: string, private signal: AbortSignal) {
         this.list = root.querySelector('#pinCommentsList');
+        this.list.append(createLoadingSkeleton('Загрузка комментариев', 'rows'));
         this.input = root.querySelector('#pinCommentInput');
         this.submit = root.querySelector('#pinCommentForm button');
         this.cancel = root.querySelector('#cancelCommentEdit');
@@ -41,6 +43,12 @@ export class PinComments {
         signal.addEventListener('abort', () => resize.disconnect(), { once: true });
         // Обновляет состояние формы при изменении текста.
         this.input.addEventListener('input', () => this.updateForm());
+        // Enter отправляет комментарий, Shift+Enter оставляет стандартный перенос строки.
+        this.input.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            if (!this.submit.disabled) void this.save();
+        });
         // Выходит из режима редактирования комментария.
         this.cancel.addEventListener('click', () => this.edit());
         // Отправляет текст комментария через обработчик формы.
@@ -192,7 +200,6 @@ export class PinComments {
     // Переключает форму между входом, новым сообщением, ответом и правкой.
     private updateForm() {
         const guest = !isAuthenticated();
-        this.root.querySelector('#pinCommentForm').hidden = guest;
         this.root.querySelector('.comment-login').hidden = !guest;
         this.cancel.hidden = (!this.editing && !this.replying) || guest;
         this.cancel.textContent = this.replying

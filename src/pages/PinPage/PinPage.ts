@@ -2,6 +2,9 @@
 import { getSessionProfile, getUserId, isAuthenticated } from '../../data/session';
 import './PinPage.scss';
 import { fetchPinById, fetchPinLikesStatistics, setPinLiked, updatePin, deletePin } from '../../api/pins';
+import { fetchFestivalProfile, fetchPinFestivals, withdrawFestivalPin } from '../../api/festivals';
+import { confirmAction } from '../../components/Modal/confirmAction';
+import { rememberViewedPin } from '../../data/profilePinActivity';
 import { PinRecommendations } from './PinRecommendations';
 import { PinSaveDialog } from './PinSaveDialog';
 import { PinView } from './PinView';
@@ -14,6 +17,8 @@ import type { DomRoot } from '../../types/dom';
 import { getErrorMessage } from '../../utils/errors';
 import { PinComments } from './PinComments';
 import { openShareDialog } from '../../components/ShareDialog/ShareDialog';
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
+import { animateLike } from '../../utils/animateLike';
 
 /** Страница просмотра одного пина. */
 export class PinPage {
@@ -22,12 +27,13 @@ export class PinPage {
     private saveDialog: PinSaveDialog | null = null;
     private mobileLayout = window.matchMedia('(max-width: 1024px)');
     private pageEvents = new AbortController();
+    private adminDeleteUser: string | null = null;
+    private withdrawFestivalId?: number;
     router?: Router;
     pinId: string;
     pin: Pin | null;
     element: DomRoot | null;
     header: Header | null;
-    loadingTimer: ReturnType<typeof setTimeout> | null;
     isDestroyed: boolean;
     interactions: Pick<LikeStatistics, 'is_liked' | 'likes_count'>;
     /**
@@ -42,7 +48,6 @@ export class PinPage {
         this.pin = null;
         this.element = null;
         this.header = null;
-        this.loadingTimer = null;
         this.isDestroyed = false;
         this.interactions = { is_liked: false, likes_count: 0 };
     }
@@ -53,6 +58,7 @@ export class PinPage {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = template({ backUrl, createBoardUrl: `/create-board?pinId=${encodeURIComponent(this.pinId)}` });
         this.element = wrapper.firstElementChild as DomRoot;
+        this.element.querySelector('#pinLoading').append(createLoadingSkeleton('Загрузка пина', 'detail'));
         this.view = new PinView(this.element, this.mobileLayout, this.pinId);
         this.saveDialog = new PinSaveDialog(this.element, this.pinId);
         this.header = new Header({ router: this.router });
@@ -64,14 +70,13 @@ export class PinPage {
 
     /** Загружает данные пина с сервера. */
     async loadData() {
-        this.loadingTimer = setTimeout(/* Показывает состояние загрузки, если ответ задержался. */ () => {
-            this.element?.querySelector('#pinLoading')?.removeAttribute('hidden');
-        }, 600);
-
+        const viewerId = isAuthenticated() ? getUserId() : null;
         try {
-            this.pin = await fetchPinById(this.pinId);
+            this.pin = await fetchPinById(this.pinId, this.pageEvents.signal);
             if (this.isDestroyed || !this.element?.isConnected) return;
             this.renderPin();
+            if (viewerId && viewerId === getUserId() && isAuthenticated()) rememberViewedPin(viewerId, this.pin.pin_id);
+            void this.loadDeletePermission();
             const authorId = this.pin.author?.user_id || this.pin.creator_id;
             const subscribeButton = this.element.querySelector<HTMLButtonElement>(
                 '[data-action="subscribe"]'
@@ -90,6 +95,7 @@ export class PinPage {
             this.recommendations = new PinRecommendations(this.element, this.pinId);
             void this.recommendations.start();
             void this.loadLikes();
+            void this.loadFestivalBadge();
             const comments = new PinComments(this.element, this.pinId, String(authorId), this.pageEvents.signal);
             void comments.load();
         } catch (error: unknown) {
@@ -97,9 +103,46 @@ export class PinPage {
             this.element.querySelector('#pinLoading').hidden = true;
             this.element.querySelector('#pinError').hidden = false;
             this.element.querySelector('#pinErrorMessage').textContent = getErrorMessage(error) || 'Ошибка загрузки';
+        }
+    }
+
+    private async loadFestivalBadge() {
+        const { signal } = this.pageEvents;
+        try {
+            const membership = await fetchPinFestivals(this.pinId, signal);
+            const activeId = membership.active_ids?.[0];
+            if (signal.aborted) return;
+            const badge = this.element.querySelector<HTMLAnchorElement>('#pinFestivalBadge');
+            if (activeId) badge.href = `/festivals/${activeId}`;
+            badge.hidden = !activeId;
+            this.withdrawFestivalId = membership.withdrawable_ids?.find(id => membership.active_ids?.includes(id));
+            this.element.querySelector('[data-action="withdraw-festival-pin"]').hidden = !this.withdrawFestivalId;
+        } catch {
+            // Плашка загружается независимо от данных пина.
+        }
+    }
+
+    private async withdrawFromFestival(button: HTMLButtonElement) {
+        const festivalId = this.withdrawFestivalId;
+        if (!festivalId) return;
+        const { signal } = this.pageEvents;
+        button.disabled = true;
+        try {
+            const confirmed = await confirmAction('Убрать работу и её голоса из фестиваля?', 'Убрать', signal);
+            if (!confirmed || signal.aborted) return;
+            await withdrawFestivalPin(festivalId, this.pinId, signal);
+            if (signal.aborted) return;
+            this.withdrawFestivalId = undefined;
+            button.hidden = true;
+            this.element.querySelector('#pinFestivalBadge').hidden = true;
+            this.view?.showActionMessage('Работа убрана из фестиваля');
+            await this.loadFestivalBadge();
+        } catch (error: unknown) {
+            if (signal.aborted) return;
+            this.view?.showActionMessage(getErrorMessage(error));
+            await this.loadFestivalBadge();
         } finally {
-            clearTimeout(this.loadingTimer);
-            this.loadingTimer = null;
+            button.disabled = false;
         }
     }
 
@@ -120,11 +163,38 @@ export class PinPage {
         const authorId = this.pin.author?.user_id || this.pin.creator_id;
         const { name, avatarUrl } = getSessionProfile();
         this.view?.renderPin(this.pin, String(authorId) === getUserId(), name, avatarUrl);
+        this.view?.setDeletePermission(this.canDeletePin());
         this.view?.updateLike(this.interactions);
+    }
+
+    private canDeletePin(): boolean {
+        const userId = getUserId();
+        const creatorId = this.pin?.author?.user_id ?? this.pin?.creator_id;
+        return Boolean(this.pin && isAuthenticated() && userId &&
+            (userId === String(creatorId) || userId === this.adminDeleteUser));
+    }
+
+    private async loadDeletePermission() {
+        const userId = isAuthenticated() ? getUserId() : null;
+        this.view?.setDeletePermission(this.canDeletePin());
+        if (!this.pin || !userId || this.canDeletePin()) return;
+        const { signal } = this.pageEvents;
+        try {
+            const profile = await fetchFestivalProfile(signal);
+            if (signal.aborted || userId !== getUserId() || !isAuthenticated()) return;
+            this.adminDeleteUser = profile.is_admin ? userId : null;
+            this.view?.setDeletePermission(this.canDeletePin());
+        } catch {
+            // При ошибке остаётся только действие владельца.
+        }
     }
 
     /** Подключает кнопки лайка, поделиться и комментариев. */
     setupEvents() {
+        window.addEventListener('app:session-changed', () => {
+            this.adminDeleteUser = null;
+            void this.loadDeletePermission();
+        }, { signal: this.pageEvents.signal });
         // Переключает лайк при нажатии на кнопку.
         this.element.querySelector<HTMLButtonElement>('[data-action="like"]').addEventListener('click', () => {
             this.changeLike();
@@ -166,6 +236,11 @@ export class PinPage {
         // Скрывает подтверждение при отмене удаления.
         this.element.querySelector('#pinDeleteCancel').addEventListener('click', () => { deleteModal.hidden = true; });
         const moreDialog = this.element.querySelector<HTMLDialogElement>('#pinMoreDialog');
+        const withdraw = this.element.querySelector<HTMLButtonElement>('[data-action="withdraw-festival-pin"]');
+        withdraw.addEventListener('click', () => {
+            moreDialog.close();
+            void this.withdrawFromFestival(withdraw);
+        });
         const editPinAction = this.element.querySelector<HTMLButtonElement>('[data-action="edit-pin"]');
         const deletePinAction = this.element.querySelector<HTMLButtonElement>('[data-action="delete-pin"]');
 
@@ -177,6 +252,11 @@ export class PinPage {
 
         // Открывает подтверждение удаления из мобильного меню.
         deletePinAction?.addEventListener('click', () => {
+            if (!this.canDeletePin()) return;
+            const creatorId = this.pin.author?.user_id ?? this.pin.creator_id;
+            this.element.querySelector('#pinDeleteDescription').textContent = String(creatorId) === getUserId()
+                ? 'Пин будет удалён из ваших досок и больше не будет доступен'
+                : 'Вы удаляете чужой пин как администратор. Он больше не будет доступен пользователям';
             moreDialog?.close();
             deleteModal.hidden = false;
         });
@@ -243,14 +323,14 @@ export class PinPage {
         }
     }
 
-    // Удаляет пин владельца и обрабатывает результат подтверждения.
+    // Удаляет пин после подтверждения владельцем или администратором.
     async deleteCurrentPin() {
-        if (!this.pin || String(this.pin.creator_id) !== getUserId()) return;
+        if (!this.canDeletePin()) return;
         const button = this.element.querySelector<HTMLButtonElement>('#pinDeleteConfirm');
         button.disabled = true;
         try {
             await deletePin(this.pinId);
-            this.router?.navigateBack('/home');
+            if (!this.isDestroyed) this.router?.navigateBack('/home');
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
             button.disabled = false;
@@ -273,6 +353,7 @@ export class PinPage {
             this.interactions.likes_count = result.likes_count;
             this.interactions.is_liked = result.liked_by_me;
             this.view?.updateLike(this.interactions);
+            if (this.interactions.is_liked) animateLike(button);
             this.view?.showActionMessage('');
         } catch (error: unknown) {
             this.view?.showActionMessage(getErrorMessage(error));
@@ -290,7 +371,6 @@ export class PinPage {
     destroy() {
         this.pageEvents.abort();
         this.isDestroyed = true;
-        clearTimeout(this.loadingTimer);
         this.recommendations?.destroy();
         this.saveDialog?.destroy();
         this.view = null;

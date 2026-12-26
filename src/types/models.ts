@@ -51,6 +51,61 @@ export interface PinCursor {
     created_at: string;
 }
 
+export interface Festival {
+    id: number;
+    name: string;
+    description: string;
+    created_at: string;
+    ends_at: string;
+    closed_at: string | null;
+    closed: boolean;
+}
+
+export interface FestivalProfile {
+    is_admin: boolean;
+    coins: number;
+    wins: number;
+}
+
+export interface FestivalQuota {
+    remaining: number;
+    eligible_at: string;
+    can_submit: boolean;
+    status: 'none' | 'participated' | 'won';
+    place: number;
+    reward: number;
+}
+
+export type FestivalSort = 'votes' | 'date' | 'oldest' | 'likes';
+
+export interface FestivalPin {
+    pin_id: number;
+    author_id: number;
+    name: string;
+    image_url: string;
+    likes: number;
+    votes: number;
+    voted: boolean;
+    author: string;
+}
+
+export interface FestivalRank {
+    place: number;
+    author_id: number;
+    author: string;
+    avatar_url: string;
+    votes: number;
+    wins: number;
+    reward: number;
+    best_pin: FestivalPin | null;
+}
+
+export interface FestivalDetails {
+    festival: Festival;
+    notice: string;
+    participation: FestivalQuota | null;
+}
+
 export interface PinSearchResponse {
     pins: Pin[];
     next_cursor?: PinCursor | null;

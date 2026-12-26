@@ -1,0 +1,9 @@
+<nav class="profile-tabs" aria-label="Разделы профиля">
+    <a class="profile-tab {{#if isPinsTab}}is-active{{/if}}" href="{{pinsUrl}}" {{#if isPinsTab}}aria-current="page"{{/if}}>Пины</a>
+    <a class="profile-tab {{#if isBoardsTab}}is-active{{/if}}" href="{{boardsUrl}}" {{#if isBoardsTab}}aria-current="page"{{/if}}>Доски</a>
+    {{#if isOwnProfile}}
+    <a class="profile-tab {{#if isSubscriptionsTab}}is-active{{/if}}" href="/profile/subscriptions" {{#if isSubscriptionsTab}}aria-current="page"{{/if}}>Мои подписки</a>
+    <a class="profile-tab {{#if isLikedTab}}is-active{{/if}}" href="/profile/liked" {{#if isLikedTab}}aria-current="page"{{/if}}>Мне понравилось</a>
+    <a class="profile-tab {{#if isHistoryTab}}is-active{{/if}}" href="/profile/history" {{#if isHistoryTab}}aria-current="page"{{/if}}>История просмотров</a>
+    {{/if}}
+</nav>

@@ -81,7 +81,7 @@
 }
 
 /* Ссылки */
-.forgot-link, .login-link {
+.login-link {
     display: block;
     text-align: left;
     padding: 0 10px;
@@ -93,7 +93,7 @@
     cursor: pointer;
     font-family: var(--font-main), sans-serif;}
 
-.forgot-link:hover ,.login-link:hover{
+.login-link:hover {
     color: var(--color-text);
 }
 

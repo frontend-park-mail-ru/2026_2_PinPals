@@ -46,7 +46,22 @@
                     </h1>
                 {{/if}}
 
-                <span class="profile-followers">{{followersLabel}}</span>
+                <div class="profile-followers" aria-label="Статистика профиля">
+                    <span data-profile-followers aria-label="Подписчики" title="Подписчики">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>
+                        <span>—</span>
+                    </span>
+                    {{#if isOwnProfile}}
+                    <span data-profile-coins hidden>
+                        <svg aria-hidden="true"><use href="/img/festival-icons.svg#coins"></use></svg>
+                        <span></span>
+                    </span>
+                    <span data-profile-wins hidden>
+                        <svg aria-hidden="true"><use href="/img/festival-icons.svg#crown"></use></svg>
+                        <span></span>
+                    </span>
+                    {{/if}}
+                </div>
 
                 {{#if showSubscription}}
                     <div class="profile-user-actions">
@@ -67,21 +82,7 @@
         {{/if}}
 
         <section class="profile-toolbar">
-            <nav class="profile-tabs" aria-label="Разделы профиля">
-                <a
-                        class="profile-tab {{#if isPinsTab}}is-active{{/if}}"
-                        href="{{pinsUrl}}"
-                        {{#if isPinsTab}}aria-current="page"{{/if}}
-                >Пины</a>
-                <a
-                        class="profile-tab {{#if isBoardsTab}}is-active{{/if}}"
-                        href="{{boardsUrl}}"
-                        {{#if isBoardsTab}}aria-current="page"{{/if}}
-                >Доски</a>
-                {{#if isOwnProfile}}
-                    <a class="profile-tab" href="/profile/subscriptions">Мои подписки</a>
-                {{/if}}
-            </nav>
+            {{{profileTabs}}}
 
         <div class="profile-toolbar-actions">
             {{#if isOwnProfile}}
@@ -101,16 +102,18 @@
         </div>
         </section>
 
-        {{#if isPinsTab}}
-            <section class="profile-content" aria-label="Сохранённые пины">
-                <div class="profile-pins-grid" id="profilePinsGrid"></div>
-                <p class="profile-content-state" id="profileContentState" role="status">Загружаем пины…</p>
-            </section>
-        {{else}}
-            <section class="profile-content" aria-label="Сохранённые доски">
+        <section class="profile-content" aria-label="{{contentLabel}}">
+            {{#if isBoardsTab}}
                 <div class="profile-boards-grid" id="profileBoardsGrid"></div>
-                <p class="profile-content-state" id="profileContentState" role="status" hidden></p>
-            </section>
-        {{/if}}
+            {{else if isSubscriptionsTab}}
+                <div class="profile-boards-grid" id="profileSubscriptionsGrid"></div>
+            {{else}}
+                <div class="profile-pins-grid" id="profilePinsGrid"></div>
+            {{/if}}
+            <div class="profile-content-state" id="profileContentState" role="status"></div>
+            {{#if isSubscriptionsTab}}
+                <button class="btn btn-second profile-subscriptions-more" type="button" hidden>Показать ещё</button>
+            {{/if}}
+        </section>
     </main>
 </div>

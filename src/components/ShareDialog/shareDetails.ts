@@ -12,6 +12,27 @@ export function shareKey(userId: string, share: Share) {
     return `share:${userId}:${share.id}:${share.created_at}`;
 }
 
+export function savedShareAddress(userId: string, share: Share): string {
+    try {
+        const value = sessionStorage.getItem(shareKey(userId, share));
+        const url = value ? new URL(value) : null;
+        return url && /^https?:$/.test(url.protocol) && /^\/share\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname) ? url.href : '';
+    } catch {
+        return '';
+    }
+}
+
+export function storeShareAddress(userId: string, share: Share, url?: string) {
+    if (!userId) return;
+    try {
+        const key = shareKey(userId, share);
+        if (url) sessionStorage.setItem(key, url);
+        else sessionStorage.removeItem(key);
+    } catch {
+        // Управление ссылкой доступно и при отключённом хранилище.
+    }
+}
+
 // Получает сведения о пине или доске для карточки ссылки.
 async function loadResource(share: Share, url: string) {
     if (url) {

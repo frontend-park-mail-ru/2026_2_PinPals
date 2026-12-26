@@ -72,7 +72,7 @@ function offlineServiceWorkerPlugin() {
                 .replace(precacheMarker, JSON.stringify(precacheFiles, null, 2));
 
             if (workerSource.includes(cacheMarker) || workerSource.includes(precacheMarker)) {
-                this.error('Service Worker: не удалось подставить все build-маркеры.');
+                this.error('Service Worker: не удалось подставить все build-маркеры');
             }
 
             this.emitFile({ type: 'asset', fileName: 'sw.js', source: (await minify('sw.js', workerSource)).code });

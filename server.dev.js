@@ -1,5 +1,6 @@
 // Локальная имитация API, файлового хранилища и событий для разработки.
 import { registerSocial } from './scripts/mock-social.js';
+import { registerFestivals } from './scripts/mock-festivals.js';
 import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import crypto from 'node:crypto';
@@ -107,7 +108,7 @@ const demoUser = {
     birth_date: '2000-01-01T00:00:00.000Z',
     description: 'Демонстрационный профиль',
     avatar_url: null,
-    created_at: new Date().toISOString(),
+    created_at: new Date(Date.now() - 60 * 86_400_000).toISOString(),
     deleted_at: null,
 };
 demoUser.password_hash = await hashPassword('DemoPass123');
@@ -152,11 +153,11 @@ const DEMO_PIN_IMAGES = [
 ];
 
 // Собирает тестовый пин с изображением из набора примеров.
-function makeDemoPin(id) {
-    const image = DEMO_PIN_IMAGES[(id - 1) % DEMO_PIN_IMAGES.length];
+function makeDemoPin(id, imageId = id, creatorId = demoUser.user_id) {
+    const image = DEMO_PIN_IMAGES[(imageId - 1) % DEMO_PIN_IMAGES.length];
     return {
         pin_id: id,
-        creator_id: demoUser.user_id,
+        creator_id: creatorId,
         image_url: image.url,
         image_width: image.width,
         image_height: image.height,
@@ -168,6 +169,29 @@ function makeDemoPin(id) {
 
 for (let id = 1; id <= DEMO_PIN_IMAGES.length; id += 1) {
     pins.set(id, makeDemoPin(id));
+}
+
+const festivalDemoPins = [1, 2];
+for (const [tag, name, images] of [
+    ['festival_admin', 'Маша', [8, 12]],
+    ['festival_anya', 'Аня', [5, 10]],
+    ['festival_lev', 'Лев', [3, 9]],
+    ['festival_sonya', 'Соня', [4, 13]],
+]) {
+    const participant = {
+        user_id: nextUserId++, user_tag: tag, name, avatar_url: null, created_at: demoUser.created_at,
+        is_admin: tag === 'festival_admin',
+    };
+    usersById.set(participant.user_id, participant);
+    if (participant.is_admin) {
+        participant.password_hash = demoUser.password_hash;
+        users.set(tag, participant);
+    }
+    for (const imageId of images) {
+        const id = nextPinId++;
+        pins.set(id, makeDemoPin(id, imageId, participant.user_id));
+        festivalDemoPins.push(id);
+    }
 }
 
 const defaultDesks = [
@@ -313,7 +337,7 @@ function requireAuth(req, res, next) {
     const user = verified ? usersById.get(verified.userId) : null;
 
     if (!user) {
-        return res.status(401).json({ error: 'unauthorized', message: 'Необходима авторизация.' });
+        return res.status(401).json({ error: 'unauthorized', message: 'Необходима авторизация' });
     }
 
     req.user = user;
@@ -326,7 +350,7 @@ function requireAuth(req, res, next) {
 // Возвращает ошибку для удалённого аккаунта.
 function requireActiveUser(req, res, next) {
     if (req.user?.deleted_at) {
-        return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
+        return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден' });
     }
     return next();
 }
@@ -346,7 +370,7 @@ function requireCsrf(req, res, next) {
             && cookieBuffer.length === headerBuffer.length
             && crypto.timingSafeEqual(cookieBuffer, headerBuffer);
         if (!matches) {
-            return res.status(403).json({ error: 'csrf_failed', message: 'CSRF-токен отсутствует или не совпадает.' });
+            return res.status(403).json({ error: 'csrf_failed', message: 'CSRF-токен отсутствует или не совпадает' });
         }
     }
     return next();
@@ -498,7 +522,7 @@ app.use((req, res, next) => {
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Authorization');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     }
     if (req.method === 'OPTIONS') return res.status(204).end();
     return next();
@@ -507,6 +531,9 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '2mb', strict: true }));
 
 const social = registerSocial(app, { publish, pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf });
+registerFestivals(app, {
+    pins, usersById, likedPins, festivalDemoPins, getRequestUser, requireAuth, requireActiveUser, requireCsrf, assetUrl, validId,
+});
 
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
@@ -587,7 +614,7 @@ app.post('/api/v1/auth/login', async (req, res) => {
     const user = users.get(userTag);
 
     if (!user || user.deleted_at || typeof password !== 'string' || !(await verifyPassword(password, user.password_hash))) {
-        return res.status(401).json({ error: 'invalid_credentials', message: 'Неверный логин или пароль.' });
+        return res.status(401).json({ error: 'invalid_credentials', message: 'Неверный логин или пароль' });
     }
 
     issueSession(req, res, user);
@@ -727,7 +754,7 @@ app.patch('/api/v1/users/me', requireAuth, requireCsrf, requireActiveUser, async
             if (avatarFile.data.length > MAX_IMAGE_BYTES) {
                 return res.status(413).json({
                     error: 'payload_too_large',
-                    message: 'Размер изображения не должен превышать 10 MiB.',
+                    message: 'Размер изображения не должен превышать 10 MiB',
                 });
             }
             const extension = detectImageExtension(avatarFile.data);
@@ -787,7 +814,7 @@ app.post('/api/v1/users/me/avatar', requireAuth, requireCsrf, requireActiveUser,
         if (avatar.data.length > MAX_IMAGE_BYTES) {
             return res.status(413).json({
                 error: 'payload_too_large',
-                message: 'Размер изображения не должен превышать 10 MiB.',
+                message: 'Размер изображения не должен превышать 10 MiB',
             });
         }
         const extension = detectImageExtension(avatar.data);
@@ -878,13 +905,13 @@ function readMultipart(req, maxBytes) {
         const contentType = req.get('Content-Type') || '';
         const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
         if (!/^multipart\/form-data/i.test(contentType) || !boundaryMatch) {
-            reject(Object.assign(new Error('Ожидался multipart/form-data.'), { status: 400 }));
+            reject(Object.assign(new Error('Ожидался multipart/form-data'), { status: 400 }));
             return;
         }
 
         const boundary = (boundaryMatch[1] || boundaryMatch[2]).trim();
         if (!boundary || boundary.length > 200) {
-            reject(Object.assign(new Error('Некорректный multipart boundary.'), { status: 400 }));
+            reject(Object.assign(new Error('Некорректный multipart boundary'), { status: 400 }));
             return;
         }
 
@@ -905,7 +932,7 @@ function readMultipart(req, maxBytes) {
         // Разбирает накопленные поля и файлы после чтения запроса.
         req.on('end', () => {
             if (exceeded) {
-                reject(Object.assign(new Error('Размер изображения или запроса превышает 10 MiB.'), { status: 413 }));
+                reject(Object.assign(new Error('Размер изображения или запроса превышает 10 MiB'), { status: 413 }));
                 return;
             }
             try {
@@ -982,7 +1009,7 @@ app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req
         if (!name) return validationError(res, { name: 'required' });
         if (!image || !image.data.length) return validationError(res, { image: 'required' });
         if (image.data.length > MAX_IMAGE_BYTES) {
-            return res.status(413).json({ error: 'payload_too_large', message: 'Размер изображения не должен превышать 10 MiB.' });
+            return res.status(413).json({ error: 'payload_too_large', message: 'Размер изображения не должен превышать 10 MiB' });
         }
 
         const extension = detectImageExtension(image.data);
@@ -1016,9 +1043,9 @@ app.post('/api/v1/pins', requireAuth, requireCsrf, requireActiveUser, async (req
 // Возвращает данные одного пина.
 app.get('/api/v1/pins/:pinID', (req, res) => {
     const pinId = validId(req.params.pinID);
-    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
+    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина' });
     const pin = pins.get(pinId);
-    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     const result = serializePin(pin);
     const author = usersById.get(Number(pin.creator_id));
     if (author) {
@@ -1038,11 +1065,11 @@ app.get('/api/v1/pins/:pinID', (req, res) => {
 // Проверяет владельца пина и применяет правки.
 app.patch('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
-    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
+    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина' });
     const pin = pins.get(pinId);
-    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     if (Number(pin.creator_id) !== Number(req.user.user_id)) {
-        return res.status(403).json({ error: 'forbidden', message: 'Изменять пин может только его автор.' });
+        return res.status(403).json({ error: 'forbidden', message: 'Изменять пин может только его автор' });
     }
 
     const body = req.body || {};
@@ -1072,17 +1099,17 @@ app.patch('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, (r
 // Удаляет пин и связанные с ним данные.
 app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, async (req, res, next) => {
     const pinId = validId(req.params.pinID);
-    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина.' });
+    if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина' });
     const pin = pins.get(pinId);
-    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
-    if (Number(pin.creator_id) !== Number(req.user.user_id)) {
-        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может только его автор.' });
+    if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
+    if (Number(pin.creator_id) !== Number(req.user.user_id) && !req.user.is_admin) {
+        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может его автор или администратор' });
     }
 
     pins.delete(pinId);
     for (const desk of desks.values()) desk.pin_ids = desk.pin_ids.filter(/* Убирает удалённый пин из привязок доски. */ (id) => Number(id) !== pinId);
     for (const userPins of savedPins.values()) userPins.delete(pinId);
-    likedPins.delete(pinId);
+    likedPins.delete(String(pinId));
 
     // Загруженный пользователем файл больше не нужен. Удаляем его только
     // внутри UPLOAD_DIR; внешние Unsplash URL и прочие пути не затрагиваем.
@@ -1103,7 +1130,7 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
 app.get('/api/v1/pins/:pinID/likes', (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     const user = getRequestUser(req);
     const likes = getSet(likedPins, pinId);
     return res.status(200).json({
@@ -1116,7 +1143,7 @@ app.get('/api/v1/pins/:pinID/likes', (req, res) => {
 app.post('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     const likes = getSet(likedPins, pinId);
     likes.add(req.user.user_id);
     social.notify(pins.get(pinId).creator_id, req.user, 'pin_like', pinId);
@@ -1127,7 +1154,7 @@ app.post('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser
 app.delete('/api/v1/pins/:pinID/like', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const pinId = validId(req.params.pinID);
     if (!pinId) return res.status(400).json({ error: 'invalid_id' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     const likes = getSet(likedPins, pinId);
     likes.delete(req.user.user_id);
     social.removeNotice(pins.get(pinId).creator_id, req.user, 'pin_like', pinId);
@@ -1197,11 +1224,11 @@ app.get('/api/v1/desks/:deskID', (req, res) => {
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
     const desk = desks.get(String(deskId));
-    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
+    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена' });
 
     const user = getRequestUser(req);
     if (!canViewDesk(desk, user)) {
-        return res.status(403).json({ error: 'forbidden', message: 'Доступ к доске запрещён.' });
+        return res.status(403).json({ error: 'forbidden', message: 'Доступ к доске запрещён' });
     }
     return res.status(200).json(serializeDesk(desk, true));
 });
@@ -1211,8 +1238,8 @@ app.patch('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser, 
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
     const desk = desks.get(String(deskId));
-    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
-    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
+    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена' });
+    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски' });
 
     const body = req.body || {};
     const fieldsAllowed = ['name', 'description', 'entry_status', 'avatar_img_url'];
@@ -1247,8 +1274,8 @@ app.delete('/api/v1/desks/:deskID', requireAuth, requireCsrf, requireActiveUser,
     const deskId = validId(req.params.deskID);
     if (!deskId) return res.status(400).json({ error: 'invalid_id' });
     const desk = desks.get(String(deskId));
-    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
-    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
+    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена' });
+    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски' });
     desks.delete(String(deskId));
     return res.status(204).end();
 });
@@ -1259,9 +1286,9 @@ app.post('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requireA
     const pinId = validId(req.params.pinID);
     if (!deskId || !pinId) return res.status(400).json({ error: 'invalid_id' });
     const desk = desks.get(String(deskId));
-    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
-    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена' });
+    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски' });
+    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     if (!desk.pin_ids.includes(pinId)) desk.pin_ids.push(pinId);
     return res.status(204).end();
 });
@@ -1272,9 +1299,9 @@ app.delete('/api/v1/desks/:deskID/pins/:pinID', requireAuth, requireCsrf, requir
     const pinId = validId(req.params.pinID);
     if (!deskId || !pinId) return res.status(400).json({ error: 'invalid_id' });
     const desk = desks.get(String(deskId));
-    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена.' });
-    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски.' });
-    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден.' });
+    if (!desk) return res.status(404).json({ error: 'not_found', message: 'Доска не найдена' });
+    if (!isDeskOwner(desk, req.user)) return res.status(403).json({ error: 'forbidden', message: 'Вы не владелец доски' });
+    if (!pins.has(pinId)) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
     desk.pin_ids = desk.pin_ids.filter(/* Исключает выбранный пин из доски. */ (id) => id !== pinId);
     return res.status(204).end();
 });
@@ -1309,7 +1336,7 @@ function serializeChat(chat, userId) {
 function requireChatMember(req, res, next) {
     const chat = chats.get(Number(req.params.chatID));
     if (!chat || !chat.members.includes(req.user.user_id)) {
-        return res.status(404).json({ error: 'not_found', message: 'Чат не найден.' });
+        return res.status(404).json({ error: 'not_found', message: 'Чат не найден' });
     }
     req.chat = chat;
     return next();
@@ -1318,7 +1345,7 @@ function requireChatMember(req, res, next) {
 // Возвращает публичные поля активного профиля.
 app.get('/api/v1/users/:userID', requireAuth, requireActiveUser, (req, res) => {
     const user = usersById.get(Number(req.params.userID));
-    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
+    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден' });
     return res.json({
         ...chatUser(user),
         followers_count: followersCount(user.user_id),
@@ -1339,10 +1366,10 @@ app.get('/api/v1/chats', requireAuth, requireActiveUser, (req, res) => {
 app.post('/api/v1/chats', requireAuth, requireCsrf, requireActiveUser, (req, res) => {
     const userId = req.body?.user_id;
     if (!Number.isSafeInteger(userId) || userId <= 0 || userId === req.user.user_id) {
-        return res.status(400).json({ error: 'bad_request', message: 'Выберите другого пользователя.' });
+        return res.status(400).json({ error: 'bad_request', message: 'Выберите другого пользователя' });
     }
     const user = usersById.get(userId);
-    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден.' });
+    if (!user || user.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Пользователь не найден' });
     let chat = [...chats.values()].find(/* Ищет существующий диалог этой пары пользователей. */ (item) => item.members.includes(userId) && item.members.includes(req.user.user_id));
     if (chat) return res.status(201).json(serializeChat(chat, req.user.user_id));
     const now = new Date().toISOString();
@@ -1379,13 +1406,13 @@ app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActi
     // body — контракт Go; text поддерживает старую вкладку фронта до обновления.
     const rawBody = req.body?.body ?? req.body?.text;
     const body = typeof rawBody === 'string' ? rawBody.trim() : '';
-    if (!body || Array.from(body).length > 4000) return res.status(400).json({ error: 'bad_request', message: 'Сообщение должно содержать от 1 до 4000 символов.' });
+    if (!body || Array.from(body).length > 4000) return res.status(400).json({ error: 'bad_request', message: 'Сообщение должно содержать от 1 до 4000 символов' });
     const participant = usersById.get(req.chat.members.find(/* Определяет адресата нового сообщения. */ (id) => id !== req.user.user_id));
-    if (!participant || participant.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Собеседник удалил аккаунт.' });
+    if (!participant || participant.deleted_at) return res.status(404).json({ error: 'not_found', message: 'Собеседник удалил аккаунт' });
     const list = chatMessages.get(req.chat.chat_id);
     const relatedTo = req.body.related_to ?? null;
     if (relatedTo !== null && (!Number.isSafeInteger(relatedTo) || !list.some(/* Проверяет, что цитируемое сообщение существует и доступно. */ (item) => item.message_id === relatedTo && !item.deleted_at))) {
-        return res.status(400).json({ error: 'bad_request', message: 'Сообщение для ответа не найдено в этом чате.' });
+        return res.status(400).json({ error: 'bad_request', message: 'Сообщение для ответа не найдено в этом чате' });
     }
     const message = {
         message_id: nextMessageId++, chat_id: req.chat.chat_id, author_id: req.user.user_id,
@@ -1402,8 +1429,8 @@ app.post('/api/v1/chats/:chatID/messages', requireAuth, requireCsrf, requireActi
 // Скрывает удалённое сообщение у обоих участников чата.
 app.delete('/api/v1/chats/:chatID/messages/:messageID', requireAuth, requireCsrf, requireActiveUser, requireChatMember, (req, res) => {
     const message = chatMessages.get(req.chat.chat_id).find(/* Ищет сообщение для удаления в текущем чате. */ (item) => item.message_id === Number(req.params.messageID));
-    if (!message) return res.status(404).json({ error: 'not_found', message: 'Сообщение не найдено.' });
-    if (message.author_id !== req.user.user_id) return res.status(403).json({ error: 'forbidden', message: 'Можно удалить только свои сообщения.' });
+    if (!message) return res.status(404).json({ error: 'not_found', message: 'Сообщение не найдено' });
+    if (message.author_id !== req.user.user_id) return res.status(403).json({ error: 'forbidden', message: 'Можно удалить только свои сообщения' });
     message.body = '';
     message.deleted_at ||= new Date().toISOString();
     publish('chats', req.chat.members, { type: 'message_deleted', chat_id: req.chat.chat_id, message_id: message.message_id });
@@ -1436,11 +1463,11 @@ app.get('/images/:filename', async (req, res, next) => {
     }
 
     if (filename !== req.params.filename || !/^[a-f0-9-]+\.(?:jpg|png|gif|webp)$/i.test(filename)) {
-        return res.status(404).json({ error: 'not_found', message: 'Изображение не найдено.' });
+        return res.status(404).json({ error: 'not_found', message: 'Изображение не найдено' });
     }
     return res.sendFile(path.join(UPLOAD_DIR, filename), /* Возвращает ошибку чтения изображения, если ответ ещё не отправлен. */ (error) => {
         if (error && !res.headersSent) {
-            if (error.statusCode === 404) res.status(404).json({ error: 'not_found', message: 'Изображение не найдено.' });
+            if (error.statusCode === 404) res.status(404).json({ error: 'not_found', message: 'Изображение не найдено' });
             else next(error);
         }
     });
@@ -1451,7 +1478,7 @@ app.get('/images/:filename', async (req, res, next) => {
 // -----------------------------------------------------------------------------
 // Возвращает JSON-ошибку для неизвестного маршрута API.
 app.use('/api', (req, res) => {
-    return res.status(404).json({ error: 'not_found', message: 'API endpoint не найден.' });
+    return res.status(404).json({ error: 'not_found', message: 'API endpoint не найден' });
 });
 
 // Преобразует ошибку обработки запроса в HTTP-ответ.
@@ -1459,13 +1486,13 @@ app.use((error, req, res, _next) => {
     if (res.headersSent) return;
     const status = Number(error.status || error.statusCode) || 500;
     if (status === 413) {
-        return res.status(413).json({ error: 'payload_too_large', message: 'Размер запроса превышает допустимый лимит.' });
+        return res.status(413).json({ error: 'payload_too_large', message: 'Размер запроса превышает допустимый лимит' });
     }
     if (status === 400) {
-        return res.status(400).json({ error: 'bad_request', message: error.message || 'Некорректный запрос.' });
+        return res.status(400).json({ error: 'bad_request', message: error.message || 'Некорректный запрос' });
     }
     console.error('[dev api] request failed:', error);
-    return res.status(500).json({ error: 'internal_server_error', message: 'Внутренняя ошибка dev API.' });
+    return res.status(500).json({ error: 'internal_server_error', message: 'Внутренняя ошибка dev API' });
 });
 
 if (process.argv[1] === __filename) {

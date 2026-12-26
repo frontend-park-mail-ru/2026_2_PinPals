@@ -6,7 +6,7 @@
         </svg>
     </a>
     <main class="pin-detail-main">
-        <p class="pin-loading" id="pinLoading" role="status" hidden>Загружаем пин…</p>
+        <div class="pin-loading" id="pinLoading"></div>
         <div class="pin-error" id="pinError" role="alert" hidden>
             <p id="pinErrorMessage">Не удалось загрузить пин</p>
             <a href="/home">Вернуться на главную</a>
@@ -76,7 +76,7 @@
                                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                                         </button>
                                     </div>
-                                    <p>Пин будет удалён из ваших досок и больше не будет доступен</p>
+                                    <p id="pinDeleteDescription">Пин будет удалён из ваших досок и больше не будет доступен</p>
                                     <p class="profile-modal-message" id="pinDeleteMessage" role="alert" hidden></p>
                                     <div class="profile-modal-actions">
                                         <button class="btn btn-second" id="pinDeleteCancel" type="button">Отмена</button>
@@ -108,10 +108,14 @@
                         </div>
 
                         <div class="pin-copy">
-                            <h1 class="pin-title" id="pinTitle" hidden></h1>
+                            <div class="pin-title-row">
+                                <h1 class="pin-title" id="pinTitle" hidden></h1>
+                                <a class="pin-festival-badge" id="pinFestivalBadge" aria-label="Участвует в фестивале" title="Участвует в фестивале" hidden>
+                                    <svg aria-hidden="true"><use href="/img/festival-icons.svg#star"></use></svg>
+                                </a>
+                            </div>
                             <p class="pin-description" id="pinDescription"></p>
                         </div>
-
                         {{! На узком экране этот блок переносится в диалог комментариев. }}
                         <section class="pin-comments" aria-label="Комментарии">
                             <div class="pin-comments-heading">
@@ -121,14 +125,14 @@
                                     <button class="profile-modal-close" aria-label="Закрыть комментарии"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                                 </form>
                             </div>
-                            <div class="pin-comments-list" id="pinCommentsList">Загружаем комментарии…</div>
+                            <div class="pin-comments-list" id="pinCommentsList"></div>
                             <button class="comment-link" id="cancelCommentEdit" type="button" hidden>Отменить редактирование</button>
-                            <a class="comment-login" href="/login" hidden>Войдите, чтобы оставить комментарий</a>
                             <p id="pinCommentError" class="profile-modal-message" role="alert" hidden></p>
                             <form class="pin-comment-form" id="pinCommentForm">
                                 <label class="visually-hidden" for="pinCommentInput">Добавьте комментарий</label>
                                 <textarea id="pinCommentInput" name="comment" rows="3" disabled placeholder="Добавьте комментарий"></textarea>
                                 <button type="submit" class="send-button" aria-label="Отправить комментарий" disabled></button>
+                                <a class="comment-login" href="/login" aria-label="Войти, чтобы оставить комментарий" hidden></a>
                             </form>
                         </section>
                     </section>
@@ -194,6 +198,12 @@
                 Изменить пин
             </button>
 
+            <button type="button" data-action="withdraw-festival-pin" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 9c1.3-1.4 2.3-3.4 3-6 1.4 5.5 3.5 7.6 9 9-2.6.7-4.6 1.7-6 3M6.5 10.8 3 12c5.5 1.4 7.6 3.5 9 9l1.2-3.5M4 4l16 16"/>
+                </svg>
+                Убрать из фестиваля
+            </button>
             <button type="button" data-action="delete-pin" hidden>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>

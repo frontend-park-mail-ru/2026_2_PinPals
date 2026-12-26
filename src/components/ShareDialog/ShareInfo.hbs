@@ -1,4 +1,4 @@
-{{! Превью публикации, сведения о ссылке и кнопка отзыва. }}
+{{! Превью публикации и сведения о сроке действия ссылки. }}
 <a class="share-preview" href="{{href}}">
     {{#if image}}<img src="{{image}}" alt="">{{/if}}
     <span>
@@ -13,7 +13,3 @@
     <dt>Создана</dt><dd>{{created}}</dd>
     <dt>Действует до</dt><dd>{{expires}}</dd>
 </dl>
-<button class="btn btn-second" type="button" data-revoke>Отозвать</button>
-{{#unless url}}
-    <p>Адрес не сохранён в этом браузере. Можно создать новую ссылку на эту публикацию.</p>
-{{/unless}}
