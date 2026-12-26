@@ -103,10 +103,25 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
 .profile-user-name-edit:hover { text-decoration: underline; }
 
 .profile-followers {
-    color: var(--overlay-input);
-    font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 8px;
+    color: var(--color-text);
+    font-size: 13px;
     white-space: nowrap;
     grid-area: followers;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        line-height: 1.2;
+        &[hidden] { display: none; }
+    }
+
+    svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    :is([data-profile-coins], [data-profile-wins]) svg { color: #8a6023; }
 }
 
 .profile-toolbar {
@@ -120,8 +135,17 @@ img.profile-avatar[src="/img/default-avatar.svg"] {
 
 .profile-toolbar-actions {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 12px;
+}
+
+.profile-subscriptions-more {
+    width: auto;
+    padding-inline: 16px;
+    margin: 12px auto 0;
+
+    &[hidden] { display: none; }
 }
 
 .profile-edit-link {

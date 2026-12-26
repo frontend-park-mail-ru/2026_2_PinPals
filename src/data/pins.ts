@@ -6,12 +6,12 @@ import { getUserId } from './session';
 import type { Pin, PinCursor } from '../types/models';
 
 // Выдаёт страницы пинов по очереди, пока API возвращает новые курсоры.
-export async function* pinPages(signal?: AbortSignal): AsyncGenerator<Pin[]> {
+export async function* pinPages(signal?: AbortSignal, maxPages = Math.ceil(2000 / PAGE_SIZE)): AsyncGenerator<Pin[]> {
     // Запоминаем полученные курсоры, чтобы остановиться, если сервер вернёт тот же курсор повторно.
     const seenCursors = new Set<string>();
     let cursor: PinCursor | null = null;
 
-    for (let page = 0; page < Math.ceil(2000 / PAGE_SIZE); page += 1) {
+    for (let page = 0; page < maxPages && !signal?.aborted; page += 1) {
         const data = await fetchPins(PAGE_SIZE, cursor, signal);
         const pagePins = data.pins || [];
         yield pagePins;
@@ -28,19 +28,19 @@ export async function* pinPages(signal?: AbortSignal): AsyncGenerator<Pin[]> {
 }
 
 // Выбираем пины автора из общей выдачи по идентификатору создателя.
-export async function loadUserPins(userId: string | number): Promise<Pin[]> {
+export async function loadUserPins(userId: string | number, signal?: AbortSignal, maxPages?: number): Promise<Pin[]> {
     const result: Pin[] = [];
-    for await (const page of pinPages()) {
+    for await (const page of pinPages(signal, maxPages)) {
         result.push(...page.filter(/* Выбирает публикации нужного автора. */ (pin) => String(pin.creator_id) === String(userId)));
     }
     return result;
 }
 
 // Собирает пины вошедшего пользователя.
-export async function loadMyPins(): Promise<Pin[]> {
+export async function loadMyPins(signal?: AbortSignal, maxPages?: number): Promise<Pin[]> {
     const userId = getUserId();
     if (!userId) throw new Error('Войдите в аккаунт, чтобы выбрать свои пины');
-    return loadUserPins(userId);
+    return loadUserPins(userId, signal, maxPages);
 }
 
 // Создаёт пин и при наличии доски пытается добавить его на неё.

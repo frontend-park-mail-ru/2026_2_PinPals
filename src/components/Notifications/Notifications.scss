@@ -2,6 +2,7 @@
 :root { --notifications-width: clamp(350px, 31.5vw, 460px); }
 
 .notifications {
+    --notifications-available-height: calc(100dvh - var(--header-height) - 24px);
     position: fixed;
     top: calc(var(--header-height) + 10px);
     right: 16px;
@@ -11,7 +12,7 @@
     z-index: 1200;
     width: var(--notifications-width);
     max-width: calc(100vw - 32px);
-    max-height: calc(100dvh - var(--header-height) - 24px);
+    max-height: var(--notifications-available-height);
 
     box-sizing: border-box;
     overflow-y: auto;
@@ -26,6 +27,10 @@
 
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
     font: 16px/1.35 var(--font-main);
+}
+
+.notifications:not(.notifications--page) {
+    min-height: min(19rem, var(--notifications-available-height));
 }
 
 .notifications-header {
@@ -193,6 +198,18 @@ body[data-unread-notifications] .header-notifications-unread { display: inline; 
         cursor: pointer;
 
         &:hover, &:focus-visible, &[aria-pressed="true"] { background: var(--color-search); }
+    }
+}
+
+@media (max-height: 420px) {
+    .notifications:not(.notifications--page) .notification-options {
+        align-items: flex-start;
+    }
+
+    .notifications:not(.notifications--page) .notification-filter-options {
+        position: static;
+        margin-top: 4px;
+        box-sizing: border-box;
     }
 }
 

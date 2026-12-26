@@ -1,7 +1,8 @@
 // Главная лента с подгрузкой пинов по мере прокрутки.
 import { createLink } from '../../components/createLink';
 import './HomePage.scss';
-import { HomeFeed } from '../../data/homeFeed';
+import { HomeFeed, type HomeSort } from '../../data/homeFeed';
+import { fetchFestivals } from '../../api/festivals';
 import { PinColumns } from '../../components/PinCard/pinColumns';
 import { Header } from '../../components/Header/Header';
 import template from './HomePage.hbs';
@@ -10,6 +11,8 @@ import type { Router } from '../../routes';
 
 export class HomePage {
     private pinColumns = new PinColumns();
+    private request = new AbortController();
+    private pageEvents = new AbortController();
     router?: Router;
     header: Header | null;
     observer: IntersectionObserver | null;
@@ -35,35 +38,44 @@ export class HomePage {
         const grid = wrapper.querySelector<HTMLElement>('.pins-grid');
         const loadError = wrapper.querySelector<HTMLElement>('#pinsLoadError');
 
-        const feed = new HomeFeed();
+        let feed = new HomeFeed('popular', this.request.signal);
         let isLoading = false;
         let sentinel: HTMLElement | null = null;
+        const empty = homePage.querySelector<HTMLElement>('#homeEmpty');
+        const loading = wrapper.querySelector('[data-feed-loading]');
+        const banner = wrapper.querySelector<HTMLAnchorElement>('.home-festival-banner');
+        void this.loadFestivalBanner(banner);
 
         // Запрашивает очередную порцию пинов и обновляет видимое состояние ленты.
         const loadPins = async () => {
             if (!grid || isLoading || !feed.hasMore) return;
             isLoading = true;
+            const { signal } = this.request;
+            const skeleton = grid.childElementCount === 0 ? this.createFeedSkeleton() : null;
+            if (skeleton) loading.append(skeleton);
 
             try {
                 const pins = await feed.next();
+                if (signal.aborted) return;
                 if (grid.isConnected && pins.length) this.pinColumns.append(grid, pins);
                 if (!pins.length && !grid.querySelector('.pin-card')) {
-                    const empty = homePage.querySelector('#homeEmpty');
                     empty.replaceChildren('Поделитесь первой идеей', createLink('pin'));
                     empty.removeAttribute('hidden');
                 }
             } catch {
-                if (loadError) {
+                if (!signal.aborted && loadError) {
                     loadError.textContent = 'Не удалось загрузить пины. Проверьте подключение и обновите страницу';
                     loadError.hidden = false;
                 }
             } finally {
-                isLoading = false;
-                // Если sentinel всё ещё на экране, observer сам не сработает,
-                // поэтому перезапускаем наблюдение, чтобы подгрузка продолжилась.
-                if (feed.hasMore && sentinel && this.observer) {
-                    this.observer.unobserve(sentinel);
-                    this.observer.observe(sentinel);
+                skeleton?.remove();
+                if (!signal.aborted) {
+                    isLoading = false;
+                    // Переподключаем наблюдение, если маркер всё ещё виден.
+                    if (sentinel && this.observer) {
+                        this.observer.unobserve(sentinel);
+                        if (feed.hasMore) this.observer.observe(sentinel);
+                    }
                 }
             }
         };
@@ -74,8 +86,7 @@ export class HomePage {
             sentinel = document.createElement('div');
             sentinel.className = 'pins-load-more-sentinel';
             sentinel.setAttribute('aria-hidden', 'true');
-            sentinel.dataset.loadMore = '';
-            grid.append(sentinel);
+            grid.after(sentinel);
 
             this.observer = new IntersectionObserver(/* Подгружает ленту при прокрутке к её маркеру. */ (entries) => {
                 if (!sentinel?.isConnected) { this.observer?.disconnect(); return; }
@@ -85,7 +96,57 @@ export class HomePage {
             this.observer.observe(sentinel);
         }
 
+        const sort = wrapper.querySelector<HTMLDetailsElement>('.home-feed-sort');
+        sort.addEventListener('focusout', event => {
+            if (!sort.contains(event.relatedTarget as Node)) sort.open = false;
+        });
+        sort.addEventListener('click', event => {
+            const option = (event.target as Element).closest<HTMLButtonElement>('button[data-sort]');
+            if (!option) return;
+            sort.querySelector('summary').focus();
+            sort.open = false;
+            if (option.getAttribute('aria-pressed') === 'true') return;
+            sort.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+            option.setAttribute('aria-pressed', 'true');
+            this.request.abort();
+            this.request = new AbortController();
+            feed = new HomeFeed(option.dataset.sort as HomeSort, this.request.signal);
+            isLoading = false;
+            this.pinColumns.disconnect();
+            grid.replaceChildren();
+            loading.replaceChildren();
+            loadError.hidden = true;
+            empty.hidden = true;
+            void loadPins();
+        });
+
         return wrapper;
+    }
+
+    private async loadFestivalBanner(banner: HTMLAnchorElement) {
+        const { signal } = this.pageEvents;
+        try {
+            const { festivals } = await fetchFestivals('open', 1, 0, signal);
+            const festival = festivals[0];
+            if (signal.aborted || !festival || festival.closed || Date.parse(festival.ends_at) <= Date.now()) return;
+            banner.querySelector('[data-festival-name]').textContent = festival.name;
+            banner.hidden = false;
+        } catch {
+            // При недоступном API фестивалей главная лента остаётся доступной.
+        }
+    }
+
+    private createFeedSkeleton(): HTMLElement {
+        const skeleton = document.createElement('div');
+        skeleton.className = 'pins-grid home-feed-skeleton';
+        skeleton.setAttribute('role', 'status');
+        skeleton.setAttribute('aria-label', 'Загрузка ленты');
+        for (let index = 0; index < 6; index += 1) {
+            const column = document.createElement('div');
+            column.append(document.createElement('span'), document.createElement('span'));
+            skeleton.append(column);
+        }
+        return skeleton;
     }
 
     // Обновляет верхнюю панель при смене состояния входа.
@@ -93,6 +154,8 @@ export class HomePage {
 
     // Отключает наблюдение за лентой, карточками и верхней панелью.
     destroy() {
+        this.request.abort();
+        this.pageEvents.abort();
         this.pinColumns.disconnect();
         this.header?.destroy();
         this.header = null;

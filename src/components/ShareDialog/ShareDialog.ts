@@ -2,7 +2,8 @@
 import './ShareDialog.scss';
 import template from './ShareDialog.hbs';
 import { createShare } from '../../api/social';
-import { isAuthenticated } from '../../data/session';
+import { getUserId, isAuthenticated } from '../../data/session';
+import { storeShareAddress } from './shareDetails';
 import { setupShareToChat } from './shareToChat';
 import type { Share } from '../../types/models';
 import type { DomRoot } from '../../types/dom';
@@ -62,8 +63,10 @@ export function openShareDialog(
         status.textContent = '';
 
         try {
+            const userId = getUserId();
             const share = await createShare(type, id, 0);
             const url = new URL(share.url, location.origin).href;
+            storeShareAddress(userId, share, url);
 
             showAddress(url);
 

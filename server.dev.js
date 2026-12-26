@@ -1,5 +1,6 @@
 // Локальная имитация API, файлового хранилища и событий для разработки.
 import { registerSocial } from './scripts/mock-social.js';
+import { registerFestivals } from './scripts/mock-festivals.js';
 import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import crypto from 'node:crypto';
@@ -107,7 +108,7 @@ const demoUser = {
     birth_date: '2000-01-01T00:00:00.000Z',
     description: 'Демонстрационный профиль',
     avatar_url: null,
-    created_at: new Date().toISOString(),
+    created_at: new Date(Date.now() - 60 * 86_400_000).toISOString(),
     deleted_at: null,
 };
 demoUser.password_hash = await hashPassword('DemoPass123');
@@ -152,11 +153,11 @@ const DEMO_PIN_IMAGES = [
 ];
 
 // Собирает тестовый пин с изображением из набора примеров.
-function makeDemoPin(id) {
-    const image = DEMO_PIN_IMAGES[(id - 1) % DEMO_PIN_IMAGES.length];
+function makeDemoPin(id, imageId = id, creatorId = demoUser.user_id) {
+    const image = DEMO_PIN_IMAGES[(imageId - 1) % DEMO_PIN_IMAGES.length];
     return {
         pin_id: id,
-        creator_id: demoUser.user_id,
+        creator_id: creatorId,
         image_url: image.url,
         image_width: image.width,
         image_height: image.height,
@@ -168,6 +169,29 @@ function makeDemoPin(id) {
 
 for (let id = 1; id <= DEMO_PIN_IMAGES.length; id += 1) {
     pins.set(id, makeDemoPin(id));
+}
+
+const festivalDemoPins = [1, 2];
+for (const [tag, name, images] of [
+    ['festival_admin', 'Маша', [8, 12]],
+    ['festival_anya', 'Аня', [5, 10]],
+    ['festival_lev', 'Лев', [3, 9]],
+    ['festival_sonya', 'Соня', [4, 13]],
+]) {
+    const participant = {
+        user_id: nextUserId++, user_tag: tag, name, avatar_url: null, created_at: demoUser.created_at,
+        is_admin: tag === 'festival_admin',
+    };
+    usersById.set(participant.user_id, participant);
+    if (participant.is_admin) {
+        participant.password_hash = demoUser.password_hash;
+        users.set(tag, participant);
+    }
+    for (const imageId of images) {
+        const id = nextPinId++;
+        pins.set(id, makeDemoPin(id, imageId, participant.user_id));
+        festivalDemoPins.push(id);
+    }
 }
 
 const defaultDesks = [
@@ -498,7 +522,7 @@ app.use((req, res, next) => {
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Authorization');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     }
     if (req.method === 'OPTIONS') return res.status(204).end();
     return next();
@@ -507,6 +531,9 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '2mb', strict: true }));
 
 const social = registerSocial(app, { publish, pins, desks, usersById, requireAuth, requireActiveUser, requireCsrf });
+registerFestivals(app, {
+    pins, usersById, likedPins, festivalDemoPins, getRequestUser, requireAuth, requireActiveUser, requireCsrf, assetUrl, validId,
+});
 
 // -----------------------------------------------------------------------------
 // Auth — соответствует PR #61.
@@ -1075,14 +1102,14 @@ app.delete('/api/v1/pins/:pinID', requireAuth, requireCsrf, requireActiveUser, a
     if (!pinId) return res.status(400).json({ error: 'invalid_id', message: 'Некорректный ID пина' });
     const pin = pins.get(pinId);
     if (!pin) return res.status(404).json({ error: 'not_found', message: 'Пин не найден' });
-    if (Number(pin.creator_id) !== Number(req.user.user_id)) {
-        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может только его автор' });
+    if (Number(pin.creator_id) !== Number(req.user.user_id) && !req.user.is_admin) {
+        return res.status(403).json({ error: 'forbidden', message: 'Удалять пин может его автор или администратор' });
     }
 
     pins.delete(pinId);
     for (const desk of desks.values()) desk.pin_ids = desk.pin_ids.filter(/* Убирает удалённый пин из привязок доски. */ (id) => Number(id) !== pinId);
     for (const userPins of savedPins.values()) userPins.delete(pinId);
-    likedPins.delete(pinId);
+    likedPins.delete(String(pinId));
 
     // Загруженный пользователем файл больше не нужен. Удаляем его только
     // внутри UPLOAD_DIR; внешние Unsplash URL и прочие пути не затрагиваем.

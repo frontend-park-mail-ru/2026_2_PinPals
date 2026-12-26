@@ -22,7 +22,7 @@ export async function apiRequest<T = unknown>(path: string, options: RequestInit
         headers.set('Content-Type', 'application/json');
     }
 
-    if (['POST', 'PATCH', 'DELETE'].includes(options.method?.toUpperCase() || '')) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method?.toUpperCase() || '')) {
         const csrfToken = getCsrfToken();
         if (csrfToken) {
             headers.set('X-CSRF-Token', csrfToken);

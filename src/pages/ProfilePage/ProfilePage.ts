@@ -1,28 +1,34 @@
+import { createLoadingSkeleton } from '../../components/createLoadingSkeleton';
 // Загрузка своего или чужого профиля и содержимого его вкладок.
 import { getUserId, getSessionProfile, saveSession } from '../../data/session';
 
 import './ProfilePage.scss';
-import { fetchMyProfile } from '../../api/user';
+import { fetchMyProfile, fetchMySubscriptions } from '../../api/user';
+import { fetchFestivalProfile } from '../../api/festivals';
+import { PAGE_SIZE } from '../../api/pageSize';
 import { loadAuthorSummary } from '../../data/profile';
 import { fetchUserPublicDesks, fetchMyDesks } from '../../api/boards';
 import { loadUserPins } from '../../data/pins';
+import { likedPinPages, viewedPinPages } from '../../data/profilePinActivity';
 import { Header } from '../../components/Header/Header';
 import { syncSubscriptionStorage } from '../../data/subscriptions';
 import { bindSubscriptionButton } from '../../components/SubscriptionButton/bindSubscriptionButton';
 import { appendBoardCards } from '../../components/BoardCard/appendBoardCards';
+import { appendAuthorCards } from '../../components/BoardCard/appendAuthorCards';
 import { ProfileView } from './ProfileView';
+import type { ProfileTab } from './ProfileView';
 import type { Desk, User } from '../../types/models';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 import { getErrorMessage, isApiError } from '../../utils/errors';
 
 /**
- * Страница профиля с вкладками «Пины» и «Доски».
+ * Страница профиля и его вкладок.
  */
 export class ProfilePage {
     private view: ProfileView | null = null;
     router?: Router;
-    activeTab: 'pins' | 'boards';
+    activeTab: ProfileTab;
     element: DomRoot | null;
     header: Header | null;
     isDestroyed: boolean;
@@ -30,18 +36,19 @@ export class ProfilePage {
     userId: string | null;
     pinId: string | null;
     private subscriptionEvents = new AbortController();
+    private subscriptionsOffset = 0;
     /**
      * @param {Object} options
      * @param {import('../../routes').Router} options.router
-     * @param {'pins'|'boards'} [options.activeTab='pins']
+     * @param {ProfileTab} [options.activeTab='pins']
      */
     // Определяет владельца профиля, выбранную вкладку и параметры переходов.
-    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: 'pins' | 'boards'; userId?: string | number | null; pinId?: string | null } = {}) {
+    constructor({ router, activeTab = 'pins', userId = null, pinId = null }: { router?: Router; activeTab?: ProfileTab; userId?: string | number | null; pinId?: string | null } = {}) {
         this.router = router;
         const id = userId == null ? null : String(userId);
         this.userId = id === getUserId() ? null : id;
         this.pinId = pinId;
-        this.activeTab = activeTab === 'boards' ? 'boards' : 'pins';
+        this.activeTab = this.userId && activeTab !== 'boards' ? 'pins' : activeTab;
         this.element = null;
         this.header = null;
         this.isDestroyed = false;
@@ -56,11 +63,20 @@ export class ProfilePage {
     render() {
         this.view = new ProfileView(this.userId, this.activeTab, this.pinId, getSessionProfile());
         this.element = this.view.element;
+        const state = this.element.querySelector('#profileContentState');
+        state.hidden = false;
+        state.append(createLoadingSkeleton('Загрузка профиля', this.activeTab === 'subscriptions' || this.activeTab === 'boards' ? 'rows' : 'gallery'));
         this.header = new Header({ router: this.router });
         this.element.prepend(this.header.render());
 
         this.setupEvents();
         this.loadContent();
+        if (!this.userId) {
+            const { signal } = this.subscriptionEvents;
+            void fetchFestivalProfile(signal).then(profile => {
+                if (!signal.aborted) this.view?.renderFestivalStats(profile);
+            }).catch(() => { /* Остальной профиль доступен независимо от статистики фестивалей. */ });
+        }
         return this.element;
     }
 
@@ -83,10 +99,14 @@ export class ProfilePage {
                 const pins = await loadUserPins(this.profile.user_id);
                 if (this.isDestroyed || !this.element?.isConnected) return;
                 this.view?.renderPins(pins);
-            } else {
+            } else if (this.activeTab === 'boards') {
                 const boards = await fetchMyDesks();
                 if (this.isDestroyed || !this.element?.isConnected) return;
                 this.renderBoards(boards);
+            } else if (this.activeTab === 'subscriptions') {
+                await this.loadSubscriptions();
+            } else {
+                await this.loadPinActivity();
             }
         } catch (error: unknown) {
             if (this.isDestroyed || !this.element?.isConnected) return;
@@ -97,6 +117,45 @@ export class ProfilePage {
             }
             this.view?.showContentMessage(getErrorMessage(error) || 'Не удалось загрузить данные профиля');
         }
+    }
+
+    private async loadSubscriptions() {
+        const { signal } = this.subscriptionEvents;
+        const more = this.element.querySelector<HTMLButtonElement>('.profile-subscriptions-more');
+        const grid = this.element.querySelector<HTMLElement>('#profileSubscriptionsGrid');
+        more.hidden = true;
+        const state = this.element.querySelector('#profileContentState');
+        state.hidden = false;
+        state.replaceChildren(createLoadingSkeleton('Загрузка подписок', 'rows'));
+        try {
+            const { users = [] } = await fetchMySubscriptions(this.subscriptionsOffset, PAGE_SIZE, signal);
+            if (signal.aborted) return;
+            void appendAuthorCards(grid, users, signal);
+            this.subscriptionsOffset += users.length;
+            this.view?.showContentMessage(this.subscriptionsOffset ? '' : 'Подпишитесь на любимых авторов, и они появятся здесь');
+            more.textContent = 'Показать ещё';
+            more.hidden = users.length < PAGE_SIZE;
+        } catch (error: unknown) {
+            if (signal.aborted) return;
+            this.view?.showContentMessage(getErrorMessage(error));
+            more.textContent = 'Повторить';
+            more.hidden = false;
+        }
+    }
+
+    private async loadPinActivity() {
+        const { signal } = this.subscriptionEvents;
+        const liked = this.activeTab === 'liked';
+        const pages = liked ? likedPinPages(signal) : viewedPinPages(String(this.profile.user_id), signal);
+        let hasPins = false;
+        for await (const pins of pages) {
+            if (signal.aborted) return;
+            if (!pins.length) continue;
+            hasPins = true;
+            this.view?.appendPins(pins);
+        }
+        if (signal.aborted) return;
+        this.view?.showContentMessage(hasPins ? '' : liked ? 'Здесь появятся пины, которым вы поставите лайк' : 'Здесь появятся пины, которые вы откроете');
     }
 
     /** Загружает сведения об авторе и содержимое выбранной вкладки. */
@@ -136,6 +195,7 @@ export class ProfilePage {
 
     /** Подключает обработчики элементов страницы. */
     setupEvents() {
+        this.element.querySelector('.profile-subscriptions-more')?.addEventListener('click', () => void this.loadSubscriptions());
         if (this.userId) {
             // Перезагружает доступное содержимое автора после смены подписки.
             window.addEventListener('app:subscription-changed', () => { this.loadAuthorContent(); }, {

@@ -29,7 +29,7 @@ export class PinColumns {
     });
 
     // Добавляет карточки в сетку и начинает следить за изменением их размеров.
-    append(grid: HTMLElement, pins: Pin[], renderCard = /* Создаёт обычную карточку, если шаблон карточки не передан. */ (pin: Pin) => new PinCard(pin).render()) {
+    append<T extends Pick<Pin, 'pin_id' | 'image_url' | 'name'>>(grid: HTMLElement, pins: T[], renderCard: (pin: T) => HTMLElement = pin => new PinCard(pin).render()) {
         grid.classList.add('pin-columns');
         grid.style.setProperty('--pin-row-height', rowHeight + 'px');
         // Создаёт карточку и подключает измерение её размеров.

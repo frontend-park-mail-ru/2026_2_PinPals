@@ -7,7 +7,7 @@
             </svg>
         </a>
 
-        <h1 class="create-pin-title">{{#if isEditing}}Редактирование пина{{else}}Создание пина{{/if}}</h1>
+        <h1 class="create-pin-title">{{#if isEditing}}Редактирование пина{{else}}{{#if festival}}Новый пин для фестиваля{{else}}Создание пина{{/if}}{{/if}}</h1>
     </div>
 
     <main class="create-pin-main">
@@ -73,7 +73,7 @@
 
                 <p class="create-pin-error" id="createPinError" role="alert" hidden></p>
                 <div class="create-pin-actions">
-                    <button class="create-pin-submit" id="createPinSubmit" type="submit">{{#if isEditing}}Сохранить{{else}}Создать{{/if}}</button>
+                    <button class="create-pin-submit" id="createPinSubmit" type="submit">{{#if isEditing}}Сохранить{{else}}{{#if festival}}Создать и отправить{{else}}Создать{{/if}}{{/if}}</button>
                     <a class="create-pin-cancel" href="{{backUrl}}" {{#if isEditing}}{{#if useRouterBack}}data-router-back="{{backUrl}}"{{/if}}{{/if}}>Отмена</a>
                 </div>
             </div>

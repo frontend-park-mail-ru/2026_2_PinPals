@@ -12,6 +12,7 @@ import type { User } from '../../types/models';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 import { getErrorMessage, isApiError } from '../../utils/errors';
+import { ProfileShares } from './ProfileShares';
 
 /** Страница редактирования и удаления профиля. */
 export class ProfileEditPage {
@@ -21,6 +22,8 @@ export class ProfileEditPage {
     profile: User | null;
     isDestroyed: boolean;
     private avatarUpload: AvatarUpload | null = null;
+    private shares: ProfileShares;
+    private events = new AbortController();
     /**
      * @param {Object} [options]
      * @param {import('../../routes').Router} [options.router]
@@ -52,6 +55,7 @@ export class ProfileEditPage {
         if (submitButton) submitButton.disabled = true;
         if (deleteButton) deleteButton.disabled = true;
         this.loadProfile();
+        this.shares = new ProfileShares(this.element.querySelector<HTMLElement>('.profile-shares'), this.events.signal);
         return this.element;
     }
 
@@ -249,6 +253,7 @@ export class ProfileEditPage {
 
     // Завершает работу формы, предпросмотра и верхней панели.
     destroy() {
+        this.events.abort();
         this.isDestroyed = true;
         this.avatarUpload?.destroy();
         this.avatarUpload = null;

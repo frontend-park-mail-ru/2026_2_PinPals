@@ -1,5 +1,5 @@
 // Отрисовка карточек авторов с коллажами из их пинов.
-import { renderCollageCard } from '../../components/BoardCard/BoardCard';
+import { renderCollageCard } from './BoardCard';
 import { pinPages } from '../../data/pins';
 import type { User } from '../../types/models';
 import { resolveAvatarUrl } from '../../utils/images';

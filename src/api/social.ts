@@ -11,9 +11,9 @@ interface Page<T> {
 }
 
 // Загружает страницу записей до указанного идентификатора.
-function fetchPage<T>(path: string, beforeId?: number) {
+function fetchPage<T>(path: string, beforeId?: number, signal?: AbortSignal) {
     const query = beforeId ? `?before_id=${beforeId}` : '';
-    return apiRequest<Page<T>>(path + query);
+    return apiRequest<Page<T>>(path + query, { signal });
 }
 
 // Запрашивает страницу комментариев выбранного пина.
@@ -74,8 +74,8 @@ export function fetchShare(token: string) {
 }
 
 // Загружает страницу созданных пользователем ссылок.
-export function fetchShares(beforeId?: number) {
-    return fetchPage<Share>(`${social}/shares`, beforeId);
+export function fetchShares(beforeId?: number, signal?: AbortSignal) {
+    return fetchPage<Share>(`${social}/shares`, beforeId, signal);
 }
 
 // Отзывает ссылку по её идентификатору.

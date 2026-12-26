@@ -1,0 +1,18 @@
+<article class="profile-share-entry">
+    <details>
+        <summary>
+            <strong>{{kind}} №{{resource_id}}</strong>
+            <span>Создана {{created}}</span>
+        </summary>
+        <div data-share-details></div>
+        {{#if url}}
+        <label class="profile-share-address">Публичная ссылка
+            <input type="url" value="{{url}}" readonly>
+        </label>
+        <button class="btn btn-second" type="button" data-copy-share>Копировать</button>
+        {{else}}
+        <p>Адрес доступен в той вкладке, где была создана ссылка</p>
+        {{/if}}
+    </details>
+    <button class="btn btn-second" type="button" data-revoke-share>Отозвать</button>
+</article>

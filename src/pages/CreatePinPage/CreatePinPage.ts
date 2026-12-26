@@ -8,6 +8,7 @@ import template from './CreatePinPage.hbs';
 import type { Router } from '../../routes';
 import type { DomRoot } from '../../types/dom';
 import { getErrorMessage } from '../../utils/errors';
+import { fetchFestivalQuota, fetchPinFestivals, submitFestivalPin } from '../../api/festivals';
 
 /**
  * Страница создания пина.
@@ -17,6 +18,9 @@ export class CreatePinPage {
     header: Header | null;
     element: DomRoot | null;
     private imageUpload: PinImageUpload | null = null;
+    private festivalId: number | null;
+    private createdPinId: string | number | null = null;
+    private pageEvents = new AbortController();
     boardId: string | null;
     /**
      * @param {Object} [options]
@@ -27,7 +31,11 @@ export class CreatePinPage {
         this.router = router;
         this.header = null;
         this.element = null;
-        this.boardId = new URLSearchParams(window.location.search).get('board');
+        const params = new URLSearchParams(window.location.search);
+        const festival = params.get('festival');
+        this.festivalId = festival && /^[1-9]\d{0,9}$/.test(festival) && Number(festival) <= 2_147_483_647
+            ? Number(festival) : null;
+        this.boardId = this.festivalId ? null : params.get('board');
     }
 
     /**
@@ -37,7 +45,11 @@ export class CreatePinPage {
      */
     render() {
         const wrapper = document.createElement('div');
-        wrapper.innerHTML = template({ backUrl: '/profile/pins', useRouterBack: true });
+        wrapper.innerHTML = template({
+            backUrl: this.festivalId ? `/festivals/${this.festivalId}` : '/profile/pins',
+            useRouterBack: true,
+            festival: this.festivalId,
+        });
         this.element = wrapper.firstElementChild as DomRoot;
         this.imageUpload = new PinImageUpload(this.element);
 
@@ -105,10 +117,16 @@ export class CreatePinPage {
 
         error.hidden = true;
         imageError.textContent = '';
+        if (submitButton.disabled) return;
 
         if (!isAuthenticated()) {
             error.textContent = 'Войдите в аккаунт, чтобы создать пин';
             error.hidden = false;
+            return;
+        }
+
+        if (this.festivalId && this.createdPinId) {
+            await this.publishToFestival(submitButton, error, true);
             return;
         }
 
@@ -150,6 +168,11 @@ export class CreatePinPage {
         submitButton.textContent = 'Создание…';
 
         try {
+            if (this.festivalId) {
+                const quota = await fetchFestivalQuota(this.festivalId, this.pageEvents.signal);
+                if (this.pageEvents.signal.aborted) return;
+                if (!quota.can_submit) throw new Error('Отправка работ недоступна. Проверьте условия участия на странице фестиваля.');
+            }
             const { pinId, savedToBoard } = await createPinInBoard({
                 name: titleInput.value.trim(),
                 description: descriptionInput.value.trim(),
@@ -159,6 +182,13 @@ export class CreatePinPage {
                     .filter(Boolean),
                 fileObject: file,
             }, this.boardId);
+
+            if (this.pageEvents.signal.aborted) return;
+            if (this.festivalId && pinId) {
+                this.createdPinId = pinId;
+                await this.publishToFestival(submitButton, error);
+                return;
+            }
 
             if (this.boardId && pinId) {
                 const target = savedToBoard
@@ -174,7 +204,27 @@ export class CreatePinPage {
             error.hidden = false;
 
             submitButton.disabled = false;
-            submitButton.textContent = 'Создать';
+            submitButton.textContent = this.festivalId ? 'Создать и отправить' : 'Создать';
+        }
+    }
+
+    private async publishToFestival(button: HTMLButtonElement, error: HTMLElement, retry = false) {
+        button.disabled = true;
+        button.textContent = 'Отправляем на фестиваль…';
+        const { signal } = this.pageEvents;
+        try {
+            const membership = retry && await fetchPinFestivals(this.createdPinId, signal, this.festivalId);
+            if (signal.aborted) return;
+            if (!membership || !membership.participating) await submitFestivalPin(this.festivalId, this.createdPinId);
+            if (!signal.aborted) this.router.navigateTo(`/festivals/${this.festivalId}`);
+        } catch (failure: unknown) {
+            if (this.pageEvents.signal.aborted) return;
+            error.textContent = `Пин уже создан. Не удалось отправить его на фестиваль. ${getErrorMessage(failure)}`;
+            error.hidden = false;
+            this.element.querySelector('.create-pin-upload-column').hidden = true;
+            for (const field of this.element.querySelectorAll('.create-pin-field')) field.hidden = true;
+            button.disabled = false;
+            button.textContent = 'Повторить отправку';
         }
     }
 
@@ -189,6 +239,7 @@ export class CreatePinPage {
      * Освобождает URL предпросмотра и шапку.
      */
     destroy() {
+        this.pageEvents.abort();
         this.imageUpload?.destroy();
         this.imageUpload = null;
         this.header?.destroy();

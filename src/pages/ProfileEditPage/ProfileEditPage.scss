@@ -303,3 +303,58 @@
         width: 100%;
     }
 }
+
+.profile-shares {
+    margin-block: 22px;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--color-input);
+
+    h2 { margin: 0 0 12px; }
+    [data-share-status]:empty { display: none; }
+}
+
+.profile-share-entry {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: start;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--color-back);
+
+    details { flex: 1 1 200px; min-width: 0; }
+    summary { cursor: pointer; overflow-wrap: anywhere; }
+    summary span { display: block; }
+    .btn { flex: 0 0 auto; width: auto; padding-inline: 14px; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+    dd { margin: 0; }
+}
+
+.profile-share-address {
+    display: grid;
+    gap: 4px;
+    margin-block: 10px;
+
+    input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid var(--color-search);
+        border-radius: 10px;
+        font: inherit;
+    }
+}
+
+.profile-shares .share-preview {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    color: inherit;
+
+    img { width: 62px; height: 62px; object-fit: cover; border-radius: 10px; }
+    > span { display: grid; }
+}
+
+.profile-shares [data-share-more][hidden] { display: none; }
