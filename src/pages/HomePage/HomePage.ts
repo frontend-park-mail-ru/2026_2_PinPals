@@ -38,7 +38,7 @@ export class HomePage {
         const grid = wrapper.querySelector<HTMLElement>('.pins-grid');
         const loadError = wrapper.querySelector<HTMLElement>('#pinsLoadError');
 
-        let feed = new HomeFeed('newest', this.request.signal);
+        let feed = new HomeFeed('popular', this.request.signal);
         let isLoading = false;
         let sentinel: HTMLElement | null = null;
         const empty = homePage.querySelector<HTMLElement>('#homeEmpty');
